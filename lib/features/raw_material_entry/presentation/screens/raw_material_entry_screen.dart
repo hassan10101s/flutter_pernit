@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
@@ -37,17 +38,13 @@ class _RawMaterialEntryView extends StatelessWidget {
     return BlocConsumer<RawMaterialEntryCubit, RawMaterialEntryState>(
       listener: (context, state) {
         if (state is RawMaterialEntrySubmitSuccess) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(l10n.entrySubmitSuccess)));
+          PernitFeedback.success(context, l10n.entrySubmitSuccess);
         } else if (state is RawMaterialEntrySubmitError) {
-          final message = FailureMessageLocalizer.messageFor(
+          final message = FailureMessageLocalizer.messageForFailure(
             AppLocalizations.of(context)!,
-            state.failure.messageKey,
+            state.failure,
           );
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          PernitFeedback.error(context, message);
         }
       },
       builder: (context, state) {
@@ -57,47 +54,51 @@ class _RawMaterialEntryView extends StatelessWidget {
 
         return ColoredBox(
           color: PernitColors.background,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(20.r),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 1100.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PernitPanelHeader(
-                      icon: Icons.move_to_inbox_outlined,
-                      title: l10n.entryTitle,
-                      subtitle: l10n.entrySubtitle,
-                    ),
-                    SizedBox(height: 14.h),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: PernitButton(
-                        label: l10n.entrySubmit,
-                        icon: Icons.add_rounded,
-                        fullWidth: false,
-                        onPressed: () => _openEntrySheet(
-                          context,
-                          state: state,
-                          isSubmitting: isSubmitting,
-                          isRefreshing: isRefreshing,
-                          onRefresh: cubit.refreshLookups,
-                          onSubmit: cubit.submit,
+          child: RefreshIndicator(
+            onRefresh: () => cubit.load(status: state.selectedStatus),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(20.r),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 1100.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PernitPanelHeader(
+                        icon: Icons.move_to_inbox_outlined,
+                        title: l10n.entryTitle,
+                        subtitle: l10n.entrySubtitle,
+                      ),
+                      SizedBox(height: 14.h),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: PernitButton(
+                          label: l10n.entrySubmit,
+                          icon: Icons.add_rounded,
+                          fullWidth: false,
+                          onPressed: () => _openEntrySheet(
+                            context,
+                            state: state,
+                            isSubmitting: isSubmitting,
+                            isRefreshing: isRefreshing,
+                            onRefresh: cubit.refreshLookups,
+                            onSubmit: cubit.submit,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 14.h),
-                    RawMaterialEntryStatusFilterBar(
-                      selectedStatus: state.selectedStatus,
-                      onStatusSelected: cubit.selectStatus,
-                    ),
-                    SizedBox(height: 12.h),
-                    RawMaterialEntryContent(
-                      state: state,
-                      onRetry: () => cubit.load(status: state.selectedStatus),
-                    ),
-                  ],
+                      SizedBox(height: 14.h),
+                      RawMaterialEntryStatusFilterBar(
+                        selectedStatus: state.selectedStatus,
+                        onStatusSelected: cubit.selectStatus,
+                      ),
+                      SizedBox(height: 12.h),
+                      RawMaterialEntryContent(
+                        state: state,
+                        onRetry: () => cubit.load(status: state.selectedStatus),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -118,7 +119,7 @@ class _RawMaterialEntryView extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: PernitColors.transparent,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,

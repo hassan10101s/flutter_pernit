@@ -87,7 +87,7 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                 backgroundColor: PernitColors.background,
                 borderColor: PernitColors.border,
                 foregroundColor: widget.isRefreshingLookups
-                    ? Colors.transparent
+                    ? PernitColors.transparent
                     : PernitColors.textInk,
                 child: widget.isRefreshingLookups
                     ? SizedBox.square(
@@ -121,6 +121,7 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       hint: l10n.rawMaterialHint,
                       icon: Icons.category_outlined,
                       options: widget.lookups.rawMaterials,
+                      selectedOption: _rawMaterial,
                       onSelected: (option) {
                         setState(() {
                           _rawMaterial = option;
@@ -136,6 +137,7 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       hint: l10n.entryPurchaseOrderDetailHint,
                       icon: Icons.receipt_long_outlined,
                       options: widget.lookups.purchaseOrderDetails,
+                      selectedOption: _purchaseOrderDetail,
                       onSelected: _selectPurchaseOrderDetail,
                     ),
                   ),
@@ -146,6 +148,7 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       hint: l10n.entryWarehouseHint,
                       icon: Icons.warehouse_outlined,
                       options: widget.lookups.warehouses,
+                      selectedOption: _warehouse,
                       onSelected: (option) {
                         setState(() {
                           _warehouse = option;
@@ -325,6 +328,7 @@ class _LookupAutocompleteField extends StatelessWidget {
   final String hint;
   final IconData icon;
   final List<LookupOption> options;
+  final LookupOption? selectedOption;
   final ValueChanged<LookupOption> onSelected;
   final ValueChanged<String>? onTextChanged;
 
@@ -333,6 +337,7 @@ class _LookupAutocompleteField extends StatelessWidget {
     required this.hint,
     required this.icon,
     required this.options,
+    this.selectedOption,
     required this.onSelected,
     this.onTextChanged,
   });
@@ -340,6 +345,12 @@ class _LookupAutocompleteField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Autocomplete<LookupOption>(
+      key: ValueKey(
+        'lookup-$label-${selectedOption?.id}-${selectedOption?.label}',
+      ),
+      initialValue: selectedOption == null
+          ? null
+          : TextEditingValue(text: selectedOption!.label),
       displayStringForOption: (option) => option.label,
       optionsBuilder: (value) {
         final query = value.text.trim().toLowerCase();
@@ -372,7 +383,10 @@ class _LookupAutocompleteField extends StatelessWidget {
             elevation: 3,
             borderRadius: BorderRadius.circular(8.r),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: 240.h, maxWidth: 360.w),
+              constraints: BoxConstraints(
+                maxHeight: 240.h,
+                maxWidth: MediaQuery.sizeOf(context).width - 32.w,
+              ),
               child: ListView.builder(
                 padding: EdgeInsets.zero,
                 shrinkWrap: true,
@@ -381,10 +395,18 @@ class _LookupAutocompleteField extends StatelessWidget {
                   final option = visibleOptions.elementAt(index);
                   return ListTile(
                     dense: true,
-                    title: Text(option.label),
+                    title: Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     subtitle: option.subtitle == null
                         ? null
-                        : Text(option.subtitle!),
+                        : Text(
+                            option.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                     onTap: () => onSelected(option),
                   );
                 },

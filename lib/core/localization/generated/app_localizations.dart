@@ -176,6 +176,12 @@ abstract class AppLocalizations {
   /// **'The username or password is incorrect.'**
   String get failureUnauthorized;
 
+  /// No description provided for @failureSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please sign in again.'**
+  String get failureSessionExpired;
+
   /// No description provided for @failureForbidden.
   ///
   /// In en, this message translates to:
@@ -223,6 +229,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get failureUnknown;
+
+  /// No description provided for @failureRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get failureRetry;
 
   /// No description provided for @homeTitle.
   ///
@@ -1982,11 +1994,977 @@ abstract class AppLocalizations {
   /// **'Note: report may be incomplete (limited to {count} items)'**
   String inventoryPdfTruncatedNote(Object count);
 
+  /// No description provided for @prodQualityResolvingProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolving product...'**
+  String get prodQualityResolvingProduct;
+
+  /// No description provided for @prodQualityNoParametersForProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'No analysis parameters match this sample\'s product. Cannot submit result.'**
+  String get prodQualityNoParametersForProduct;
+
   /// No description provided for @inventoryPdfExportError.
   ///
   /// In en, this message translates to:
   /// **'Failed to export PDF. Please try again.'**
   String get inventoryPdfExportError;
+
+  /// No description provided for @commercialHubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage purchases, sales, and raw material entry.'**
+  String get commercialHubSubtitle;
+
+  /// No description provided for @rawMaterialEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material entry'**
+  String get rawMaterialEntryTitle;
+
+  /// No description provided for @rawMaterialEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register received raw materials.'**
+  String get rawMaterialEntrySubtitle;
+
+  /// No description provided for @purchaseOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase orders'**
+  String get purchaseOrdersTitle;
+
+  /// No description provided for @purchaseOrdersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and manage purchase orders.'**
+  String get purchaseOrdersSubtitle;
+
+  /// No description provided for @salesOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders'**
+  String get salesOrdersTitle;
+
+  /// No description provided for @salesOrdersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and manage sales orders.'**
+  String get salesOrdersSubtitle;
+
+  /// No description provided for @purchaseOrderCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create purchase order'**
+  String get purchaseOrderCreate;
+
+  /// No description provided for @purchaseOrderEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit purchase order'**
+  String get purchaseOrderEdit;
+
+  /// No description provided for @purchaseOrderSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get purchaseOrderSupplier;
+
+  /// No description provided for @purchaseOrderSupplierHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by supplier name'**
+  String get purchaseOrderSupplierHint;
+
+  /// No description provided for @purchaseOrderExpectedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected date'**
+  String get purchaseOrderExpectedDate;
+
+  /// No description provided for @purchaseOrderExpectedDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY-MM-DD'**
+  String get purchaseOrderExpectedDateHint;
+
+  /// No description provided for @purchaseOrderNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get purchaseOrderNotes;
+
+  /// No description provided for @purchaseOrderNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional notes'**
+  String get purchaseOrderNotesHint;
+
+  /// No description provided for @purchaseOrderSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save order'**
+  String get purchaseOrderSave;
+
+  /// No description provided for @purchaseOrderDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this purchase order?'**
+  String get purchaseOrderDeleteConfirm;
+
+  /// No description provided for @purchaseOrderNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase orders.'**
+  String get purchaseOrderNoOrders;
+
+  /// No description provided for @purchaseOrderDetailCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line item'**
+  String get purchaseOrderDetailCreate;
+
+  /// No description provided for @purchaseOrderDetailEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit line item'**
+  String get purchaseOrderDetailEdit;
+
+  /// No description provided for @purchaseOrderDetailRawMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material'**
+  String get purchaseOrderDetailRawMaterial;
+
+  /// No description provided for @purchaseOrderDetailRawMaterialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search raw material'**
+  String get purchaseOrderDetailRawMaterialHint;
+
+  /// No description provided for @purchaseOrderDetailQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get purchaseOrderDetailQuantity;
+
+  /// No description provided for @purchaseOrderDetailQuantityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter quantity'**
+  String get purchaseOrderDetailQuantityHint;
+
+  /// No description provided for @purchaseOrderDetailUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get purchaseOrderDetailUnit;
+
+  /// No description provided for @purchaseOrderDetailUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select unit'**
+  String get purchaseOrderDetailUnitHint;
+
+  /// No description provided for @purchaseOrderDetailPriceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get purchaseOrderDetailPriceUnit;
+
+  /// No description provided for @purchaseOrderDetailPriceUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter unit price'**
+  String get purchaseOrderDetailPriceUnitHint;
+
+  /// No description provided for @purchaseOrderDetailDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this line item?'**
+  String get purchaseOrderDetailDeleteConfirm;
+
+  /// No description provided for @purchaseOrderDetailNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No line items.'**
+  String get purchaseOrderDetailNoItems;
+
+  /// No description provided for @purchaseOrderReceivedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get purchaseOrderReceivedQuantity;
+
+  /// No description provided for @purchaseOrderAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get purchaseOrderAvailable;
+
+  /// No description provided for @salesOrderCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create sales order'**
+  String get salesOrderCreate;
+
+  /// No description provided for @salesOrderEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sales order'**
+  String get salesOrderEdit;
+
+  /// No description provided for @salesOrderCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get salesOrderCustomer;
+
+  /// No description provided for @salesOrderCustomerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by customer name'**
+  String get salesOrderCustomerHint;
+
+  /// No description provided for @salesOrderWarehouseSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source warehouse'**
+  String get salesOrderWarehouseSource;
+
+  /// No description provided for @salesOrderWarehouseSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select warehouse'**
+  String get salesOrderWarehouseSourceHint;
+
+  /// No description provided for @salesOrderDeliveryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get salesOrderDeliveryDate;
+
+  /// No description provided for @salesOrderDeliveryDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY-MM-DD'**
+  String get salesOrderDeliveryDateHint;
+
+  /// No description provided for @salesOrderOrderNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order no.'**
+  String get salesOrderOrderNo;
+
+  /// No description provided for @salesOrderOrderNoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter order number'**
+  String get salesOrderOrderNoHint;
+
+  /// No description provided for @salesOrderNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get salesOrderNotes;
+
+  /// No description provided for @salesOrderNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional notes'**
+  String get salesOrderNotesHint;
+
+  /// No description provided for @salesOrderTotalOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Total ordered'**
+  String get salesOrderTotalOrdered;
+
+  /// No description provided for @salesOrderTotalLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Total loaded'**
+  String get salesOrderTotalLoaded;
+
+  /// No description provided for @salesOrderSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save order'**
+  String get salesOrderSave;
+
+  /// No description provided for @salesOrderDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this sales order?'**
+  String get salesOrderDeleteConfirm;
+
+  /// No description provided for @salesOrderNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales orders.'**
+  String get salesOrderNoOrders;
+
+  /// No description provided for @salesOrderDetailCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get salesOrderDetailCreate;
+
+  /// No description provided for @salesOrderDetailEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get salesOrderDetailEdit;
+
+  /// No description provided for @salesOrderDetailProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get salesOrderDetailProduct;
+
+  /// No description provided for @salesOrderDetailProductHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search product'**
+  String get salesOrderDetailProductHint;
+
+  /// No description provided for @salesOrderDetailQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get salesOrderDetailQuantity;
+
+  /// No description provided for @salesOrderDetailQuantityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter quantity'**
+  String get salesOrderDetailQuantityHint;
+
+  /// No description provided for @salesOrderDetailPriceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get salesOrderDetailPriceUnit;
+
+  /// No description provided for @salesOrderDetailPriceUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter unit price'**
+  String get salesOrderDetailPriceUnitHint;
+
+  /// No description provided for @salesOrderDetailDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this line item?'**
+  String get salesOrderDetailDeleteConfirm;
+
+  /// No description provided for @salesOrderDetailNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No line items.'**
+  String get salesOrderDetailNoItems;
+
+  /// No description provided for @salesOrderLoadedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get salesOrderLoadedQuantity;
+
+  /// No description provided for @salesOrderStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change status'**
+  String get salesOrderStatusTitle;
+
+  /// No description provided for @salesOrderStatusCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current status'**
+  String get salesOrderStatusCurrent;
+
+  /// No description provided for @salesOrderStatusUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update status'**
+  String get salesOrderStatusUpdate;
+
+  /// No description provided for @salesOrderStatusConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Change status to {status}?'**
+  String salesOrderStatusConfirm(String status);
+
+  /// No description provided for @salesOrderStatusSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Status updated.'**
+  String get salesOrderStatusSuccess;
+
+  /// No description provided for @orderStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get orderStatusDraft;
+
+  /// No description provided for @orderStatusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get orderStatusConfirmed;
+
+  /// No description provided for @orderStatusLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get orderStatusLoading;
+
+  /// No description provided for @orderStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get orderStatusCompleted;
+
+  /// No description provided for @orderStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get orderStatusPartial;
+
+  /// No description provided for @orderStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get orderStatusCancelled;
+
+  /// No description provided for @orderStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get orderStatusPlanned;
+
+  /// No description provided for @orderStatusReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get orderStatusReserved;
+
+  /// No description provided for @orderStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get orderStatusInProgress;
+
+  /// No description provided for @productionOrdersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production orders'**
+  String get productionOrdersTitle;
+
+  /// No description provided for @productionOrdersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage production orders.'**
+  String get productionOrdersSubtitle;
+
+  /// No description provided for @productionMaterialsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production materials'**
+  String get productionMaterialsTitle;
+
+  /// No description provided for @productionCurrentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Current production'**
+  String get productionCurrentTitle;
+
+  /// No description provided for @productionStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status & actions'**
+  String get productionStatusTitle;
+
+  /// No description provided for @productionCreateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Create order'**
+  String get productionCreateOrder;
+
+  /// No description provided for @productionEditOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order'**
+  String get productionEditOrder;
+
+  /// No description provided for @productionProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get productionProductName;
+
+  /// No description provided for @productionProductNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter product name'**
+  String get productionProductNameHint;
+
+  /// No description provided for @productionFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula'**
+  String get productionFormula;
+
+  /// No description provided for @productionFormulaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search formula'**
+  String get productionFormulaHint;
+
+  /// No description provided for @productionTotalTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Total tons'**
+  String get productionTotalTons;
+
+  /// No description provided for @productionTotalTonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter total tons'**
+  String get productionTotalTonsHint;
+
+  /// No description provided for @productionScheduledStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled start'**
+  String get productionScheduledStart;
+
+  /// No description provided for @productionScheduledStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY-MM-DD'**
+  String get productionScheduledStartHint;
+
+  /// No description provided for @productionWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods warehouse'**
+  String get productionWarehouse;
+
+  /// No description provided for @productionWarehouseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select warehouse'**
+  String get productionWarehouseHint;
+
+  /// No description provided for @productionOrderNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order no.'**
+  String get productionOrderNo;
+
+  /// No description provided for @productionOrderDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this production order?'**
+  String get productionOrderDeleteConfirm;
+
+  /// No description provided for @productionNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No production orders.'**
+  String get productionNoOrders;
+
+  /// No description provided for @productionMaterialCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add material'**
+  String get productionMaterialCreate;
+
+  /// No description provided for @productionMaterialEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit material'**
+  String get productionMaterialEdit;
+
+  /// No description provided for @productionMaterialRawMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material'**
+  String get productionMaterialRawMaterial;
+
+  /// No description provided for @productionMaterialRawMaterialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search received raw material'**
+  String get productionMaterialRawMaterialHint;
+
+  /// No description provided for @productionMaterialQuantityTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity (tons)'**
+  String get productionMaterialQuantityTons;
+
+  /// No description provided for @productionMaterialQuantityTonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter tons'**
+  String get productionMaterialQuantityTonsHint;
+
+  /// No description provided for @productionMaterialDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this material?'**
+  String get productionMaterialDeleteConfirm;
+
+  /// No description provided for @productionNoMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials for this order.'**
+  String get productionNoMaterials;
+
+  /// No description provided for @productionStatusCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current status'**
+  String get productionStatusCurrent;
+
+  /// No description provided for @productionStatusUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update status'**
+  String get productionStatusUpdate;
+
+  /// No description provided for @productionStatusConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Change status to {status}?'**
+  String productionStatusConfirm(String status);
+
+  /// No description provided for @productionStatusSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Status updated.'**
+  String get productionStatusSuccess;
+
+  /// No description provided for @productionReserveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm material reservation?'**
+  String get productionReserveConfirm;
+
+  /// No description provided for @productionReserveSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials reserved.'**
+  String get productionReserveSuccess;
+
+  /// No description provided for @productionCurrentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active production orders.'**
+  String get productionCurrentEmpty;
+
+  /// No description provided for @prodStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get prodStatusPlanned;
+
+  /// No description provided for @prodStatusReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get prodStatusReserved;
+
+  /// No description provided for @prodStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get prodStatusInProgress;
+
+  /// No description provided for @prodStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get prodStatusCompleted;
+
+  /// No description provided for @prodStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get prodStatusCancelled;
+
+  /// No description provided for @inventoryRawWarehouseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw warehouse'**
+  String get inventoryRawWarehouseTab;
+
+  /// No description provided for @inventoryProductWarehouseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Product warehouse'**
+  String get inventoryProductWarehouseTab;
+
+  /// No description provided for @rawInventoryManualMovementTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual movement'**
+  String get rawInventoryManualMovementTab;
+
+  /// No description provided for @productInventoryStockTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Product stock'**
+  String get productInventoryStockTab;
+
+  /// No description provided for @productInventoryReceiveTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive from production'**
+  String get productInventoryReceiveTab;
+
+  /// No description provided for @productInventoryManualMovementTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual movement'**
+  String get productInventoryManualMovementTab;
+
+  /// No description provided for @inventoryMovementHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock movement history'**
+  String get inventoryMovementHistoryTitle;
+
+  /// No description provided for @inventoryMovementManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual stock movement'**
+  String get inventoryMovementManualTitle;
+
+  /// No description provided for @inventoryMovementIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get inventoryMovementIn;
+
+  /// No description provided for @inventoryMovementOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get inventoryMovementOut;
+
+  /// No description provided for @inventoryMovementType.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement type'**
+  String get inventoryMovementType;
+
+  /// No description provided for @inventoryMovementQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement quantity'**
+  String get inventoryMovementQuantity;
+
+  /// No description provided for @inventoryMovementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this manual stock movement?'**
+  String get inventoryMovementConfirm;
+
+  /// No description provided for @inventoryMovementSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock movement was saved.'**
+  String get inventoryMovementSuccess;
+
+  /// No description provided for @inventoryMovementSelectStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a stock item first.'**
+  String get inventoryMovementSelectStock;
+
+  /// No description provided for @inventoryMovementRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item, choose movement type, and enter a quantity greater than zero.'**
+  String get inventoryMovementRequired;
+
+  /// No description provided for @inventoryMovementEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements recorded for this item.'**
+  String get inventoryMovementEmpty;
+
+  /// No description provided for @inventoryMovementUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get inventoryMovementUser;
+
+  /// No description provided for @inventoryMovementTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get inventoryMovementTime;
+
+  /// No description provided for @inventoryMovementReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get inventoryMovementReference;
+
+  /// No description provided for @inventoryMovementManualReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual movement'**
+  String get inventoryMovementManualReference;
+
+  /// No description provided for @inventoryMovementLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more movements'**
+  String get inventoryMovementLoadMore;
+
+  /// No description provided for @productReceiveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No accepted production quality decisions are waiting for warehouse receipt.'**
+  String get productReceiveEmpty;
+
+  /// No description provided for @productReceiveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive into stock'**
+  String get productReceiveAction;
+
+  /// No description provided for @productReceiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive {quantity} into finished-goods stock?'**
+  String productReceiveConfirm(String quantity);
+
+  /// No description provided for @productReceiveSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods were received into stock.'**
+  String get productReceiveSuccess;
+
+  /// No description provided for @productReceiveRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining to receive: {quantity}'**
+  String productReceiveRemaining(String quantity);
+
+  /// No description provided for @productReceiveWarehouseMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a finished-goods warehouse before receiving.'**
+  String get productReceiveWarehouseMissing;
+
+  /// No description provided for @productReceiveAlreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This production order has no remaining quantity to receive.'**
+  String get productReceiveAlreadyDone;
+
+  /// No description provided for @productReceiveDetailLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading production receive details...'**
+  String get productReceiveDetailLoading;
+
+  /// No description provided for @commonSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get commonSearch;
+
+  /// No description provided for @commonFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get commonFilter;
+
+  /// No description provided for @commonAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get commonAllStatuses;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get commonCreate;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get commonLoading;
+
+  /// No description provided for @commonError.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred.'**
+  String get commonError;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results.'**
+  String get commonNoResults;
+
+  /// No description provided for @commonFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get commonFieldRequired;
+
+  /// No description provided for @orderSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by order number or name...'**
+  String get orderSearchHint;
+
+  /// No description provided for @orderStatusFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by status'**
+  String get orderStatusFilter;
 }
 
 class _AppLocalizationsDelegate

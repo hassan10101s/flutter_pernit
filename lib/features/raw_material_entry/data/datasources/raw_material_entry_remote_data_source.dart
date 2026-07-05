@@ -63,9 +63,38 @@ abstract class RawMaterialEntryRemoteDataSource {
 
   Future<RawMaterialStockPageModel> fetchRawMaterialStock({required int page});
 
+  Future<RawMaterialStockMovementPageModel> fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  });
+
+  Future<RawMaterialStockMovementModel> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  );
+
   Future<ProductStockPageModel> fetchProductStock({required int page});
 
+  Future<ProductStockMovementPageModel> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  });
+
+  Future<ProductStockMovementModel> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  );
+
   Future<ProductStockItemModel> addProductStock(ProductStockDraft draft);
+
+  Future<ProductionStockReceiveCandidatePageModel>
+  fetchProductionStockReceiveCandidates({required int page});
+
+  Future<ProductionStockReceiveDetailModel> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  );
+
+  Future<void> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  );
 }
 
 class DioRawMaterialEntryRemoteDataSource
@@ -77,6 +106,10 @@ class DioRawMaterialEntryRemoteDataSource
   CancelToken? _workspaceCancelToken;
   CancelToken? _rawStockCancelToken;
   CancelToken? _productStockCancelToken;
+  CancelToken? _rawMovementCancelToken;
+  CancelToken? _productMovementCancelToken;
+  CancelToken? _productionReceiveCancelToken;
+  CancelToken? _productionReceiveDetailCancelToken;
 
   DioRawMaterialEntryRemoteDataSource(this._dio);
 
@@ -313,6 +346,45 @@ class DioRawMaterialEntryRemoteDataSource
   }
 
   @override
+  Future<RawMaterialStockMovementPageModel> fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) async {
+    _rawMovementCancelToken?.cancel();
+    _rawMovementCancelToken = CancelToken();
+    final response = await _dio.get<dynamic>(
+      ApiConstants.rawMaterialInventoryMovements,
+      queryParameters: {
+        'ordering': '-created_at',
+        'page': page,
+        'inventory_raw_material': inventoryRawMaterialId,
+      },
+      cancelToken: _rawMovementCancelToken,
+    );
+    return RawMaterialStockMovementPageModel.fromJson(
+      response.data,
+      page: page,
+    );
+  }
+
+  @override
+  Future<RawMaterialStockMovementModel> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  ) async {
+    final response = await _dio.post<dynamic>(
+      ApiConstants.rawMaterialInventoryMovements,
+      data: {
+        'inventory_raw_material': draft.inventoryRawMaterialId,
+        'move_type': draft.moveType.apiValue,
+        'quantity': draft.quantity.toString(),
+      },
+    );
+    return RawMaterialStockMovementModel.fromJson(
+      _mapFromPayload(response.data),
+    );
+  }
+
+  @override
   Future<ProductStockPageModel> fetchProductStock({required int page}) async {
     _productStockCancelToken?.cancel();
     _productStockCancelToken = CancelToken();
@@ -328,6 +400,41 @@ class DioRawMaterialEntryRemoteDataSource
   }
 
   @override
+  Future<ProductStockMovementPageModel> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  }) async {
+    _productMovementCancelToken?.cancel();
+    _productMovementCancelToken = CancelToken();
+    final response = await _dio.get<dynamic>(
+      ApiConstants.productInventoryMovements,
+      queryParameters: {
+        'ordering': '-created_at',
+        'page': page,
+        'inventory_product': inventoryProductId,
+      },
+      cancelToken: _productMovementCancelToken,
+    );
+    return ProductStockMovementPageModel.fromJson(response.data, page: page);
+  }
+
+  @override
+  Future<ProductStockMovementModel> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  ) async {
+    final response = await _dio.post<dynamic>(
+      ApiConstants.productInventoryMovements,
+      data: {
+        'inventory_product_id': draft.inventoryProductId,
+        'move_type': draft.moveType.apiValue,
+        'quantity': draft.quantity.toString(),
+        'reference_type': 'manual_inventory',
+      },
+    );
+    return ProductStockMovementModel.fromJson(_mapFromPayload(response.data));
+  }
+
+  @override
   Future<ProductStockItemModel> addProductStock(ProductStockDraft draft) async {
     final response = await _dio.post<dynamic>(
       ApiConstants.addProductStock,
@@ -338,6 +445,71 @@ class DioRawMaterialEntryRemoteDataSource
       },
     );
     return ProductStockItemModel.fromJson(_mapFromPayload(response.data));
+  }
+
+  @override
+  Future<ProductionStockReceiveCandidatePageModel>
+  fetchProductionStockReceiveCandidates({required int page}) async {
+    _productionReceiveCancelToken?.cancel();
+    _productionReceiveCancelToken = CancelToken();
+    final response = await _dio.get<dynamic>(
+      ApiConstants.productionQualityChecks,
+      queryParameters: {
+        'ordering': '-created_at',
+        'page': page,
+        'status': 'accepted',
+      },
+      cancelToken: _productionReceiveCancelToken,
+    );
+    return ProductionStockReceiveCandidatePageModel.fromJson(
+      response.data,
+      page: page,
+    );
+  }
+
+  @override
+  Future<ProductionStockReceiveDetailModel> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  ) async {
+    _productionReceiveDetailCancelToken?.cancel();
+    _productionReceiveDetailCancelToken = CancelToken();
+    final sampleResponse = await _dio.get<dynamic>(
+      '${ApiConstants.productionLabSamples}${candidate.sampleId}/',
+      cancelToken: _productionReceiveDetailCancelToken,
+    );
+    final sampleJson = _mapFromPayload(sampleResponse.data);
+    final productionOrderId = _readInt(sampleJson['production_order']);
+    if (productionOrderId == null || productionOrderId <= 0) {
+      throw DioException(
+        requestOptions: sampleResponse.requestOptions,
+        response: sampleResponse,
+        message: 'Missing production_order for production receive candidate',
+      );
+    }
+    final orderResponse = await _dio.get<dynamic>(
+      '${ApiConstants.productionOrders}$productionOrderId/',
+      cancelToken: _productionReceiveDetailCancelToken,
+    );
+    return ProductionStockReceiveDetailModel.fromPayload(
+      candidate: candidate,
+      sampleJson: sampleJson,
+      orderJson: _mapFromPayload(orderResponse.data),
+    );
+  }
+
+  @override
+  Future<void> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  ) async {
+    await _dio.post<dynamic>(
+      ApiConstants.productionOrderReceiveFinishedGoods(draft.productionOrderId),
+      data: {
+        'accepted_quantity': draft.acceptedQuantity.toString(),
+        'rejected_quantity': '0',
+        'quarantine_quantity': '0',
+        'warehouse': draft.warehouseId,
+      },
+    );
   }
 
   Map<String, Object?> _lookupQuery(String? search, {String? ordering}) {
@@ -415,5 +587,15 @@ class DioRawMaterialEntryRemoteDataSource
       return payload;
     }
     return const {};
+  }
+
+  int? _readInt(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return int.tryParse(value?.toString() ?? '');
   }
 }

@@ -130,6 +130,54 @@ class LoadRawMaterialStockUseCase {
   }
 }
 
+class LoadRawMaterialStockMovementsUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const LoadRawMaterialStockMovementsUseCase(this._repository);
+
+  Future<ApiResult<RawMaterialStockMovementPage>> call({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) {
+    if (inventoryRawMaterialId <= 0) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.fetchRawMaterialStockMovements(
+      inventoryRawMaterialId: inventoryRawMaterialId,
+      page: page,
+    );
+  }
+}
+
+class CreateRawMaterialStockMovementUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const CreateRawMaterialStockMovementUseCase(this._repository);
+
+  Future<ApiResult<RawMaterialStockMovement>> call(
+    RawMaterialStockMovementDraft draft,
+  ) {
+    if (!draft.isValid) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.createRawMaterialStockMovement(draft);
+  }
+}
+
 class LoadProductStockUseCase {
   final RawMaterialEntryRepository _repository;
 
@@ -137,6 +185,54 @@ class LoadProductStockUseCase {
 
   Future<ApiResult<ProductStockPage>> call({required int page}) {
     return _repository.fetchProductStock(page: page);
+  }
+}
+
+class LoadProductStockMovementsUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const LoadProductStockMovementsUseCase(this._repository);
+
+  Future<ApiResult<ProductStockMovementPage>> call({
+    required int inventoryProductId,
+    required int page,
+  }) {
+    if (inventoryProductId <= 0) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.fetchProductStockMovements(
+      inventoryProductId: inventoryProductId,
+      page: page,
+    );
+  }
+}
+
+class CreateProductStockMovementUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const CreateProductStockMovementUseCase(this._repository);
+
+  Future<ApiResult<ProductStockMovement>> call(
+    ProductStockMovementDraft draft,
+  ) {
+    if (!draft.isValid) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.createProductStockMovement(draft);
   }
 }
 
@@ -171,5 +267,59 @@ class AddProductStockUseCase {
       );
     }
     return _repository.addProductStock(draft);
+  }
+}
+
+class LoadProductionStockReceiveCandidatesUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const LoadProductionStockReceiveCandidatesUseCase(this._repository);
+
+  Future<ApiResult<ProductionStockReceiveCandidatePage>> call({
+    required int page,
+  }) {
+    return _repository.fetchProductionStockReceiveCandidates(page: page);
+  }
+}
+
+class LoadProductionStockReceiveDetailUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const LoadProductionStockReceiveDetailUseCase(this._repository);
+
+  Future<ApiResult<ProductionStockReceiveDetail>> call(
+    ProductionStockReceiveCandidate candidate,
+  ) {
+    if (candidate.sampleId <= 0) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.fetchProductionReceiveDetail(candidate);
+  }
+}
+
+class ReceiveProductionFinishedGoodsUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const ReceiveProductionFinishedGoodsUseCase(this._repository);
+
+  Future<ApiResult<bool>> call(ProductionFinishedGoodsReceiveDraft draft) {
+    if (!draft.isValid) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.receiveProductionFinishedGoods(draft);
   }
 }

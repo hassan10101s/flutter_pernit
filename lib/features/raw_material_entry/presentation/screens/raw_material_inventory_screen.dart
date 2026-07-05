@@ -11,16 +11,19 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/export/inventory_pdf_exporter.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../domain/entities/inventory_workflow.dart';
 import '../../domain/entities/raw_material_entry.dart';
 import '../bloc/raw_material_inventory_cubit.dart';
 import '../bloc/raw_material_inventory_state.dart';
+import '../widgets/inventory_pdf_fab.dart';
 import '../widgets/raw_material_workflow_card.dart';
-import 'product_inventory_screen.dart';
 
 class RawMaterialInventoryScreen extends StatelessWidget {
   const RawMaterialInventoryScreen({super.key});
@@ -51,13 +54,11 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
     return BlocConsumer<RawMaterialInventoryCubit, RawMaterialInventoryState>(
       listener: (context, state) {
         if (state is RawMaterialInventoryError) {
-          final message = FailureMessageLocalizer.messageFor(
+          final message = FailureMessageLocalizer.messageForFailure(
             l10n,
-            state.failure.messageKey,
+            state.failure,
           );
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          PernitFeedback.error(context, message);
         }
       },
       builder: (context, state) {
@@ -65,39 +66,50 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _InventoryHeader(
-              state: state,
-              onRefresh: cubit.load,
-              onPdf: () => _exportRawPdf(context, state, l10n),
-            ),
+            _InventoryHeader(state: state),
             Expanded(
-              child: switch (state) {
-                RawMaterialInventoryLoading(:final entries, :final stockItems)
-                    when entries.isEmpty && stockItems.isEmpty =>
-                  const Center(child: CircularProgressIndicator()),
-                _ =>
-                  _selectedTab == 0
-                      ? _CurrentStockTab(state: state)
-                      : _RawMaterialReceivingTab(state: state, cubit: cubit),
-              },
+              child: Stack(
+                children: [
+                  RefreshIndicator(
+                    onRefresh: cubit.load,
+                    child: switch (state) {
+                      RawMaterialInventoryLoading(
+                        :final entries,
+                        :final stockItems,
+                      )
+                          when entries.isEmpty && stockItems.isEmpty =>
+                        const _InventoryLoadingList(),
+                      _ => switch (_selectedTab) {
+                        0 => _CurrentStockTab(state: state),
+                        1 => _RawMaterialReceivingTab(
+                          state: state,
+                          cubit: cubit,
+                        ),
+                        _ => _RawMaterialManualMovementTab(
+                          state: state,
+                          cubit: cubit,
+                        ),
+                      },
+                    },
+                  ),
+                  if (_selectedTab == 0)
+                    PositionedDirectional(
+                      end: 16.w,
+                      bottom: 16.h,
+                      child: InventoryPdfFab(
+                        tooltip: l10n.inventoryDownloadPdf,
+                        heroTag: 'raw-inventory-pdf',
+                        onPressed: state is RawMaterialInventoryLoading
+                            ? null
+                            : () => _exportRawPdf(context, state, l10n),
+                      ),
+                    ),
+                ],
+              ),
             ),
             _RawBottomBar(
               selectedIndex: _selectedTab,
-              onSelected: (index) async {
-                if (index == 2) {
-                  final result = await Navigator.of(context)
-                      .push<ProductReturnArgs>(
-                        MaterialPageRoute(
-                          builder: (_) => const ProductInventoryScreen(),
-                        ),
-                      );
-                  if (result != null && mounted && result.tabIndex < 2) {
-                    setState(() => _selectedTab = result.tabIndex);
-                  }
-                } else {
-                  setState(() => _selectedTab = index);
-                }
-              },
+              onSelected: (index) => setState(() => _selectedTab = index),
             ),
           ],
         );
@@ -160,9 +172,7 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.inventoryPdfExportError)));
+        PernitFeedback.error(context, l10n.inventoryPdfExportError);
       }
     }
   }
@@ -190,8 +200,8 @@ class _RawBottomBar extends StatelessWidget {
           label: l10n.rawInventoryReceivingTab,
         ),
         PernitBottomSegmentedBarItem(
-          icon: Icons.add_box_outlined,
-          label: l10n.rawInventoryFinishedProductTab,
+          icon: Icons.swap_horiz_rounded,
+          label: l10n.rawInventoryManualMovementTab,
         ),
       ],
     );
@@ -200,14 +210,8 @@ class _RawBottomBar extends StatelessWidget {
 
 class _InventoryHeader extends StatelessWidget {
   final RawMaterialInventoryState state;
-  final VoidCallback onRefresh;
-  final VoidCallback onPdf;
 
-  const _InventoryHeader({
-    required this.state,
-    required this.onRefresh,
-    required this.onPdf,
-  });
+  const _InventoryHeader({required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -252,18 +256,6 @@ class _InventoryHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-              IconButton(
-                tooltip: l10n.inventoryDownloadPdf,
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                onPressed: state is RawMaterialInventoryLoading ? null : onPdf,
-              ),
-              IconButton.filledTonal(
-                tooltip: l10n.rawWorkflowRefresh,
-                onPressed: state is RawMaterialInventoryLoading
-                    ? null
-                    : onRefresh,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
             ],
           ),
         ),
@@ -281,7 +273,12 @@ class _CurrentStockTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (state.stockItems.isEmpty) {
-      return _InventoryEmptyState(message: l10n.rawInventoryCurrentEmpty);
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _InventoryEmptyState(message: l10n.rawInventoryCurrentEmpty),
+        ],
+      );
     }
 
     final byWarehouse = <String, List<RawMaterialStockItem>>{};
@@ -290,6 +287,8 @@ class _CurrentStockTab extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(bottom: 76.h),
       children: [
         for (final warehouse in byWarehouse.entries) ...[
           _WarehouseStockCard(
@@ -298,6 +297,21 @@ class _CurrentStockTab extends StatelessWidget {
           ),
           SizedBox(height: 10.h),
         ],
+      ],
+    );
+  }
+}
+
+class _InventoryLoadingList extends StatelessWidget {
+  const _InventoryLoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: 220.h),
+        const Center(child: CircularProgressIndicator()),
       ],
     );
   }
@@ -315,7 +329,7 @@ class _WarehouseStockCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -365,56 +379,59 @@ class _StockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.rawMaterialName),
-                SizedBox(height: 2.h),
-                Row(
-                  children: [
-                    _DetailChip(
-                      label:
-                          '${l10n.inventoryTotal}: ${item.quantity.toStringAsFixed(3)}',
-                    ),
-                    SizedBox(width: 6.w),
-                    _DetailChip(
-                      label:
-                          '${l10n.inventoryAvailable}: ${item.availableQuantity.toStringAsFixed(3)}',
-                      color: PernitColors.success,
-                    ),
-                    SizedBox(width: 6.w),
-                    _DetailChip(
-                      label:
-                          '${l10n.inventoryReserved}: ${item.reservedQuantity.toStringAsFixed(3)}',
-                      color: PernitColors.warning,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  item.unitName ?? '',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: PernitColors.textSubtle,
+    return InkWell(
+      onTap: () => _openRawMovementHistorySheet(context, item),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.rawMaterialName),
+                  SizedBox(height: 2.h),
+                  Wrap(
+                    spacing: 6.w,
+                    runSpacing: 4.h,
+                    children: [
+                      _DetailChip(
+                        label:
+                            '${l10n.inventoryTotal}: ${item.quantity.toStringAsFixed(3)}',
+                      ),
+                      _DetailChip(
+                        label:
+                            '${l10n.inventoryAvailable}: ${item.availableQuantity.toStringAsFixed(3)}',
+                        color: PernitColors.success,
+                      ),
+                      _DetailChip(
+                        label:
+                            '${l10n.inventoryReserved}: ${item.reservedQuantity.toStringAsFixed(3)}',
+                        color: PernitColors.warning,
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  SizedBox(height: 2.h),
+                  Text(
+                    item.unitName ?? '',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: PernitColors.textSubtle,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Directionality(
-            textDirection: ui.TextDirection.ltr,
-            child: Text(
-              '${item.availableQuantity.toStringAsFixed(3)} ${item.unitName ?? ''}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: PernitColors.success),
+            Directionality(
+              textDirection: ui.TextDirection.ltr,
+              child: Text(
+                '${item.availableQuantity.toStringAsFixed(3)} ${item.unitName ?? ''}',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: PernitColors.success),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -442,6 +459,399 @@ class _DetailChip extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _openRawMovementHistorySheet(
+  BuildContext context,
+  RawMaterialStockItem item,
+) {
+  final cubit = context.read<RawMaterialInventoryCubit>();
+  cubit.loadMovementsForStock(item);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: PernitColors.surface,
+    builder: (_) => BlocProvider.value(
+      value: cubit,
+      child: _RawMovementHistorySheet(item: item),
+    ),
+  );
+}
+
+class _RawMovementHistorySheet extends StatelessWidget {
+  final RawMaterialStockItem item;
+
+  const _RawMovementHistorySheet({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        12.h,
+        16.w,
+        16.h + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: BlocBuilder<RawMaterialInventoryCubit, RawMaterialInventoryState>(
+        builder: (context, state) {
+          final isLoading =
+              state is RawMaterialInventoryWorking &&
+              state.action == RawMaterialInventoryAction.loadingMovements &&
+              state.activeStockItemId == item.id;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PernitSheetHeader(
+                title: l10n.inventoryMovementHistoryTitle,
+                subtitle: Text(
+                  '${item.rawMaterialName}${l10n.separatorDot}${item.warehouseName}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: PernitColors.textMuted,
+                  ),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Flexible(
+                child: _RawMovementList(
+                  movements: state.stockMovements,
+                  isLoading: isLoading && state.stockMovements.isEmpty,
+                  hasMore: state.movementHasNextPage,
+                  onLoadMore: context
+                      .read<RawMaterialInventoryCubit>()
+                      .loadMoreMovements,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RawMovementList extends StatelessWidget {
+  final List<RawMaterialStockMovement> movements;
+  final bool isLoading;
+  final bool hasMore;
+  final VoidCallback onLoadMore;
+
+  const _RawMovementList({
+    required this.movements,
+    required this.isLoading,
+    required this.hasMore,
+    required this.onLoadMore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (movements.isEmpty) {
+      return _InventoryEmptyState(message: l10n.inventoryMovementEmpty);
+    }
+    return ListView.separated(
+      shrinkWrap: true,
+      itemBuilder: (context, index) {
+        if (index == movements.length) {
+          return Center(
+            child: PernitButton(
+              label: l10n.inventoryMovementLoadMore,
+              icon: Icons.expand_more_rounded,
+              fullWidth: false,
+              onPressed: onLoadMore,
+            ),
+          );
+        }
+        return _RawMovementTile(movement: movements[index]);
+      },
+      separatorBuilder: (_, _) => SizedBox(height: 8.h),
+      itemCount: movements.length + (hasMore ? 1 : 0),
+    );
+  }
+}
+
+class _RawMovementTile extends StatelessWidget {
+  final RawMaterialStockMovement movement;
+
+  const _RawMovementTile({required this.movement});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isIn = movement.moveType == InventoryMovementType.inbound;
+    final createdAt = movement.createdAt == null
+        ? null
+        : DateFormat('yyyy-MM-dd HH:mm').format(movement.createdAt!);
+    return Container(
+      padding: EdgeInsets.all(10.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: PernitColors.borderMuted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isIn ? Icons.call_received_rounded : Icons.call_made_rounded,
+                color: isIn ? PernitColors.success : PernitColors.danger,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  _movementTypeLabel(l10n, movement.moveType),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              Directionality(
+                textDirection: ui.TextDirection.ltr,
+                child: Text(
+                  '${movement.quantity.toStringAsFixed(3)} ${movement.unitName ?? ''}',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: isIn ? PernitColors.success : PernitColors.danger,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Wrap(
+            spacing: 6.w,
+            runSpacing: 4.h,
+            children: [
+              if (createdAt != null)
+                _DetailChip(label: '${l10n.inventoryMovementTime}: $createdAt'),
+              _DetailChip(
+                label:
+                    '${l10n.inventoryMovementUser}: ${movement.userName ?? '-'}',
+              ),
+              _DetailChip(
+                label:
+                    '${l10n.inventoryMovementReference}: ${_referenceLabel(l10n, movement.referenceType, movement.referenceId)}',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RawMaterialManualMovementTab extends StatefulWidget {
+  final RawMaterialInventoryState state;
+  final RawMaterialInventoryCubit cubit;
+
+  const _RawMaterialManualMovementTab({
+    required this.state,
+    required this.cubit,
+  });
+
+  @override
+  State<_RawMaterialManualMovementTab> createState() =>
+      _RawMaterialManualMovementTabState();
+}
+
+class _RawMaterialManualMovementTabState
+    extends State<_RawMaterialManualMovementTab> {
+  final _quantityController = TextEditingController();
+  int? _stockItemId;
+  var _moveType = InventoryMovementType.inbound;
+  String? _error;
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = widget.state;
+    final stockItems = state.stockItems;
+    final selectedItem = _selectedStockItem(stockItems);
+    final isSubmitting =
+        state is RawMaterialInventoryWorking &&
+        state.action == RawMaterialInventoryAction.creatingMovement;
+
+    return ListView(
+      children: [
+        Container(
+          padding: EdgeInsets.all(12.r),
+          decoration: BoxDecoration(
+            color: PernitColors.surface,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: PernitColors.borderMuted),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.inventoryMovementManualTitle,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              SizedBox(height: 10.h),
+              DropdownButtonFormField<int>(
+                isExpanded: true,
+                initialValue: _validDropdownValue(
+                  _stockItemId,
+                  stockItems.map((item) => item.id),
+                ),
+                items: [
+                  for (final item in stockItems)
+                    DropdownMenuItem(
+                      value: item.id,
+                      child: Text(
+                        _stockItemLabel(item),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: isSubmitting
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _stockItemId = value;
+                          _error = null;
+                        });
+                        final item = _selectedStockItem(stockItems);
+                        if (item != null) {
+                          widget.cubit.loadMovementsForStock(item);
+                        }
+                      },
+                decoration: InputDecoration(
+                  labelText: l10n.rawInventoryCurrentTab,
+                  prefixIcon: const Icon(Icons.inventory_2_outlined),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              DropdownButtonFormField<InventoryMovementType>(
+                isExpanded: true,
+                initialValue: _moveType,
+                items: [
+                  DropdownMenuItem(
+                    value: InventoryMovementType.inbound,
+                    child: Text(l10n.inventoryMovementIn),
+                  ),
+                  DropdownMenuItem(
+                    value: InventoryMovementType.outbound,
+                    child: Text(l10n.inventoryMovementOut),
+                  ),
+                ],
+                onChanged: isSubmitting
+                    ? null
+                    : (value) => setState(() {
+                        _moveType = value ?? InventoryMovementType.inbound;
+                        _error = null;
+                      }),
+                decoration: InputDecoration(
+                  labelText: l10n.inventoryMovementType,
+                  prefixIcon: const Icon(Icons.swap_horiz_rounded),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              TextField(
+                controller: _quantityController,
+                enabled: !isSubmitting,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
+                ],
+                decoration: InputDecoration(
+                  labelText: l10n.inventoryMovementQuantity,
+                  prefixIcon: const Icon(Icons.numbers_outlined),
+                  suffixText: selectedItem?.unitName,
+                ),
+              ),
+              if (_error != null) ...[
+                SizedBox(height: 6.h),
+                Text(
+                  _error!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+                ),
+              ],
+              SizedBox(height: 10.h),
+              PernitButton(
+                label: l10n.commonSave,
+                icon: Icons.save_outlined,
+                isLoading: isSubmitting,
+                onPressed: isSubmitting ? null : _submit,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 12.h),
+        if (selectedItem == null)
+          _InventoryEmptyState(message: l10n.inventoryMovementSelectStock)
+        else
+          _RawMovementList(
+            movements: state.stockMovements,
+            isLoading:
+                state is RawMaterialInventoryWorking &&
+                state.action == RawMaterialInventoryAction.loadingMovements,
+            hasMore: state.movementHasNextPage,
+            onLoadMore: widget.cubit.loadMoreMovements,
+          ),
+      ],
+    );
+  }
+
+  RawMaterialStockItem? _selectedStockItem(
+    List<RawMaterialStockItem> stockItems,
+  ) {
+    final id = _stockItemId;
+    if (id == null) {
+      return null;
+    }
+    for (final item in stockItems) {
+      if (item.id == id) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final quantity = double.tryParse(_quantityController.text.trim());
+    if (_stockItemId == null || quantity == null || quantity <= 0) {
+      setState(() => _error = l10n.inventoryMovementRequired);
+      return;
+    }
+    final confirmed = await showPernitConfirmationDialog(
+      context: context,
+      title: l10n.inventoryMovementManualTitle,
+      message: l10n.inventoryMovementConfirm,
+      cancelLabel: l10n.commonCancel,
+      confirmLabel: l10n.commonConfirm,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    final succeeded = await widget.cubit.createManualMovement(
+      RawMaterialStockMovementDraft(
+        inventoryRawMaterialId: _stockItemId!,
+        moveType: _moveType,
+        quantity: quantity,
+      ),
+    );
+    if (succeeded && mounted) {
+      _quantityController.clear();
+      setState(() => _error = null);
+      PernitFeedback.success(context, l10n.inventoryMovementSuccess);
+    }
   }
 }
 
@@ -506,10 +916,9 @@ class _RawMaterialReceivingTab extends StatelessWidget {
       ),
     );
     if (succeeded == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.rawInventorySuccess),
-        ),
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawInventorySuccess,
       );
     }
   }
@@ -563,27 +972,15 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.rawInventoryActualWeight,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                PernitSheetHeader(
+                  title: l10n.rawInventoryActualWeight,
+                  canClose: !isSubmitting,
+                  subtitle: Text(
+                    '${widget.entry.rawMaterialName}${l10n.separatorDot}'
+                    '${l10n.rawWorkflowBatch(widget.entry.id)}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: PernitColors.textMuted,
                     ),
-                    IconButton(
-                      onPressed: isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${widget.entry.rawMaterialName}${l10n.separatorDot}'
-                  '${l10n.rawWorkflowBatch(widget.entry.id)}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PernitColors.textMuted,
                   ),
                 ),
                 SizedBox(height: 12.h),
@@ -714,24 +1111,14 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
       setState(() => _error = l10n.rawInventoryImageRequired);
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPernitConfirmationDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.rawInventoryActualWeight),
-        content: Text(l10n.rawInventoryConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.screenCancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.commonConfirm),
-          ),
-        ],
-      ),
+      title: l10n.rawInventoryActualWeight,
+      message: l10n.rawInventoryConfirm,
+      cancelLabel: l10n.screenCancelAction,
+      confirmLabel: l10n.commonConfirm,
     );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
     final succeeded = await context
@@ -759,7 +1146,7 @@ class _SupplierWeightTile extends StatelessWidget {
       padding: EdgeInsets.all(10.r),
       decoration: BoxDecoration(
         color: PernitColors.background,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(8.r),
       ),
       child: Row(
         children: [
@@ -794,12 +1181,12 @@ class _ScaleImagePicker extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return InkWell(
       onTap: enabled ? onPick : null,
-      borderRadius: BorderRadius.circular(11.r),
+      borderRadius: BorderRadius.circular(8.r),
       child: Container(
         padding: EdgeInsets.all(10.r),
         decoration: BoxDecoration(
           color: PernitColors.surface,
-          borderRadius: BorderRadius.circular(11.r),
+          borderRadius: BorderRadius.circular(8.r),
           border: Border.all(
             color: image == null ? PernitColors.warning : PernitColors.success,
           ),
@@ -862,7 +1249,7 @@ class _InventoryEmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -878,4 +1265,43 @@ class _InventoryEmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+String _movementTypeLabel(
+  AppLocalizations l10n,
+  InventoryMovementType moveType,
+) {
+  return moveType == InventoryMovementType.inbound
+      ? l10n.inventoryMovementIn
+      : l10n.inventoryMovementOut;
+}
+
+String _referenceLabel(
+  AppLocalizations l10n,
+  String? referenceType,
+  String? referenceId,
+) {
+  final type = referenceType?.trim();
+  if (type == null || type.isEmpty || type == 'manual_inventory') {
+    return l10n.inventoryMovementManualReference;
+  }
+  final id = referenceId?.trim();
+  return id == null || id.isEmpty ? type : '$type #$id';
+}
+
+String _stockItemLabel(RawMaterialStockItem item) {
+  return '${item.rawMaterialName} - ${item.warehouseName}';
+}
+
+T? _validDropdownValue<T>(T? value, Iterable<T> allowedValues) {
+  if (value == null) {
+    return null;
+  }
+  var matches = 0;
+  for (final item in allowedValues) {
+    if (item == value) {
+      matches++;
+    }
+  }
+  return matches == 1 ? value : null;
 }

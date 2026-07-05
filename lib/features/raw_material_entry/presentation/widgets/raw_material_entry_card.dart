@@ -18,19 +18,14 @@ class RawMaterialEntryCard extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 254),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(40),
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: PernitColors.borderSoft),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x12000000),
+            color: PernitColors.shadowSoft,
             blurRadius: 12,
             offset: Offset(0, 3),
-          ),
-          BoxShadow(
-            color: Color(0x08D90909),
-            blurRadius: 6,
-            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -51,7 +46,7 @@ class RawMaterialEntryCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: const Color(0xFF0F172A),
+                          color: PernitColors.textInk,
                           fontSize: 18,
                           height: 28 / 18,
                           fontWeight: FontWeight.w700,
@@ -74,7 +69,7 @@ class RawMaterialEntryCard extends StatelessWidget {
           ),
           const Divider(height: 1, color: PernitColors.borderSoft),
           Container(
-            color: const Color(0x80F8FAFC),
+            color: PernitColors.background,
             padding: const EdgeInsets.fromLTRB(0, 6, 0, 9),
             child: _ProgressStepper(entry: entry, l10n: l10n),
           ),
@@ -206,7 +201,7 @@ class _InfoColumn extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: const Color(0xFF334155),
+              color: PernitColors.textMuted,
               fontSize: 14,
               height: 20 / 14,
               fontWeight: FontWeight.w600,
@@ -231,7 +226,7 @@ class _InfoTinyLabel extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: const Color(0xFF94A3B8),
+        color: PernitColors.textSubtle,
         fontSize: 10,
         height: 1.1,
         fontWeight: FontWeight.w700,
@@ -253,7 +248,7 @@ class _InfoTinyValue extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: const Color(0xBF334155),
+        color: PernitColors.textMuted,
         fontSize: 9,
         height: 10 / 9,
         fontWeight: FontWeight.w600,
@@ -289,7 +284,7 @@ class _ProgressStepper extends StatelessWidget {
         label: l10n.cardStepperSampled,
         icon: Icons.science_outlined,
         detail: firstSample != null
-            ? '${l10n.cardStepperBy(firstSample.takenBy)} • $sampleCount ${l10n.rawQualitySamplesCount(sampleCount)}'
+            ? '${l10n.cardStepperBy(firstSample.takenBy)} - $sampleCount ${l10n.rawQualitySamplesCount(sampleCount)}'
             : l10n.cardStepperPending,
         time: firstSample != null ? _figmaTime(firstSample.takenAt) : '',
       ),
@@ -326,7 +321,7 @@ class _ProgressStepper extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 96,
+      height: 104,
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -338,11 +333,11 @@ class _ProgressStepper extends StatelessWidget {
               children: [
                 Expanded(
                   flex: activeIndex.clamp(0, 4),
-                  child: Container(height: 2, color: const Color(0xFF2BEE79)),
+                  child: Container(height: 2, color: PernitColors.success),
                 ),
                 Expanded(
                   flex: 4 - activeIndex.clamp(0, 4),
-                  child: Container(height: 2, color: const Color(0xFFFEF08A)),
+                  child: Container(height: 2, color: PernitColors.borderMuted),
                 ),
               ],
             ),
@@ -377,24 +372,24 @@ class _StepperStep extends StatelessWidget {
         state == _StepVisualState.activeGreen;
     final isRed = state == _StepVisualState.rejected;
     final circleFill = state == _StepVisualState.completed
-        ? const Color(0xFF2BEE79)
+        ? PernitColors.success
         : isRed
-        ? const Color(0xFFFF5F66)
-        : Colors.white;
+        ? PernitColors.danger
+        : PernitColors.surface;
     final borderColor = isGreen
-        ? const Color(0xFF2BEE79)
+        ? PernitColors.success
         : isRed
-        ? const Color(0xFFFF5F66)
-        : const Color(0xFFFEF08A);
+        ? PernitColors.danger
+        : PernitColors.borderMuted;
     final textColor = isRed
-        ? const Color(0xFFFF5F66)
+        ? PernitColors.textMuted
         : isGreen
-        ? const Color(0xFF2BEE79)
-        : const Color(0xFF94A3B8);
+        ? PernitColors.success
+        : PernitColors.textSubtle;
     final iconColor = state == _StepVisualState.completed
-        ? Colors.white
+        ? PernitColors.textInverse
         : isRed
-        ? Colors.black
+        ? PernitColors.textInverse
         : borderColor;
 
     return Column(
@@ -422,10 +417,10 @@ class _StepperStep extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: borderColor, width: 2),
             boxShadow: [
-              const BoxShadow(color: Colors.white, spreadRadius: 4),
+              const BoxShadow(color: PernitColors.surface, spreadRadius: 4),
               if (state == _StepVisualState.activeGreen)
                 const BoxShadow(
-                  color: Color(0x22000000),
+                  color: PernitColors.shadowSoft,
                   blurRadius: 12,
                   offset: Offset(0, 4),
                 ),
@@ -436,7 +431,7 @@ class _StepperStep extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           info.detail,
-          maxLines: 2,
+          maxLines: 1,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -456,7 +451,7 @@ class _StepperStep extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: const Color(0xFF94A3B8),
+              color: PernitColors.textSubtle,
               fontSize: 8,
               height: 9 / 8,
               fontWeight: FontWeight.w500,
@@ -577,7 +572,7 @@ String _designStatusLabel(
 }
 
 const _metaStyle = TextStyle(
-  color: Colors.black,
+  color: PernitColors.textInk,
   fontSize: 12,
   height: 16 / 12,
   fontWeight: FontWeight.w400,

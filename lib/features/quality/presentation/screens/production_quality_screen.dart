@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
-import '../../data/datasources/production_quality_remote_data_source.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
+import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
+import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../bloc/production_quality_cubit.dart';
 import '../bloc/production_quality_state.dart';
@@ -49,9 +54,7 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
             l10n,
             state.failure!.messageKey,
           );
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          PernitFeedback.error(context, message);
         }
       },
       builder: (context, state) {
@@ -60,105 +63,49 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
                 state.samples.isEmpty &&
                 state.results.isEmpty &&
                 state.checks.isEmpty)) {
-          return const Center(child: CircularProgressIndicator());
+          return const ColoredBox(
+            color: PernitColors.background,
+            child: Center(child: CircularProgressIndicator()),
+          );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _ProductionTabs(
-              selectedIndex: _selectedTab,
-              onSelected: (index) => setState(() => _selectedTab = index),
-            ),
-            SizedBox(height: 12.h),
-            Expanded(
-              child: switch (_selectedTab) {
-                0 => _SamplesTab(state: state),
-                1 => _ResultsTab(state: state),
-                _ => _ChecksTab(state: state),
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ProductionTabs extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  const _ProductionTabs({
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final items = [
-      (Icons.colorize_outlined, l10n.prodQualitySamplesTab),
-      (Icons.science_outlined, l10n.prodQualityResultsTab),
-      (Icons.fact_check_outlined, l10n.prodQualityChecksTab),
-    ];
-
-    return Container(
-      padding: EdgeInsets.all(4.r),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Row(
-        children: [
-          for (var index = 0; index < items.length; index++) ...[
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(9.r),
-                onTap: () => onSelected(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: EdgeInsets.symmetric(
-                    vertical: 10.h,
-                    horizontal: 4.w,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selectedIndex == index
-                        ? PernitColors.primary
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9.r),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        items[index].$1,
-                        size: 19.r,
-                        color: selectedIndex == index
-                            ? Colors.white
-                            : PernitColors.textMuted,
-                      ),
-                      SizedBox(height: 3.h),
-                      Text(
-                        items[index].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: selectedIndex == index
-                              ? Colors.white
-                              : PernitColors.textStrong,
-                        ),
-                      ),
-                    ],
-                  ),
+        return ColoredBox(
+          color: PernitColors.background,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                  child: switch (_selectedTab) {
+                    0 => _SamplesTab(state: state),
+                    1 => _ResultsTab(state: state),
+                    _ => _ChecksTab(state: state),
+                  },
                 ),
               ),
-            ),
-            if (index < items.length - 1) SizedBox(width: 4.w),
-          ],
-        ],
-      ),
+              PernitBottomSegmentedBar(
+                selectedIndex: _selectedTab,
+                onSelected: (index) => setState(() => _selectedTab = index),
+                items: [
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.colorize_outlined,
+                    label: l10n.prodQualitySamplesTab,
+                  ),
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.science_outlined,
+                    label: l10n.prodQualityResultsTab,
+                  ),
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.fact_check_outlined,
+                    label: l10n.prodQualityChecksTab,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -221,7 +168,7 @@ class _SamplesTab extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
-      builder: (_) => _CreateSampleSheet(
+      builder: (_) => CreateSampleSheet(
         onCreated: (orderId, quantityTaken) {
           if (!context.mounted) return;
           context.read<ProductionQualityCubit>().createSample(
@@ -294,7 +241,7 @@ class _ResultsTab extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
-      builder: (_) => _CreateResultSheet(
+      builder: (_) => CreateResultSheet(
         loadedSamples: currentSamples,
         onCreated: (sampleId, parameterId, value) {
           if (!context.mounted) return;
@@ -365,7 +312,7 @@ class _SampleCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -412,7 +359,7 @@ class _ResultCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -476,7 +423,7 @@ class _CheckCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -521,18 +468,19 @@ class _CheckCard extends StatelessWidget {
   }
 }
 
-class _CreateSampleSheet extends StatefulWidget {
+class CreateSampleSheet extends StatefulWidget {
   final void Function(int orderId, String? quantityTaken) onCreated;
 
-  const _CreateSampleSheet({required this.onCreated});
+  const CreateSampleSheet({super.key, required this.onCreated});
 
   @override
-  State<_CreateSampleSheet> createState() => _CreateSampleSheetState();
+  State<CreateSampleSheet> createState() => _CreateSampleSheetState();
 }
 
-class _CreateSampleSheetState extends State<_CreateSampleSheet> {
+class _CreateSampleSheetState extends State<CreateSampleSheet> {
   final _quantityController = TextEditingController();
   int? _selectedOrderId;
+  PernitLookupItem<int>? _selectedOrderItem;
 
   @override
   void dispose() {
@@ -541,25 +489,20 @@ class _CreateSampleSheetState extends State<_CreateSampleSheet> {
   }
 
   Future<List<PernitLookupItem<int>>> _fetchOrders(String query) async {
-    final dataSource = sl<ProductionQualityRemoteDataSource>();
-    final orders = await dataSource.fetchProductionOrders(search: query);
-    return orders.map((o) {
-      final id = (o['id'] as num).toInt();
-      final orderNo = o['order_no'] as String? ?? '';
-      final formulaName = o['formula_name'] as String?;
-      final status = o['status'] as String?;
-      final totalTons = o['total_tons'] as String?;
-      final parts = <String>[orderNo];
-      if (formulaName != null && formulaName.isNotEmpty) {
-        parts.add(formulaName);
+    final cubit = context.read<ProductionQualityCubit>();
+    final orders = await cubit.searchProductionOrders(search: query);
+    return orders.map((ProductionOrderLookup o) {
+      final parts = <String>[o.orderNo];
+      if (o.formulaName != null && o.formulaName!.isNotEmpty) {
+        parts.add(o.formulaName!);
       }
-      if (totalTons != null && totalTons.isNotEmpty) {
-        parts.add('$totalTons t');
+      if (o.totalTons != null && o.totalTons!.isNotEmpty) {
+        parts.add('${o.totalTons} t');
       }
       return PernitLookupItem<int>(
-        value: id,
-        label: orderNo,
-        subtitle: parts.length > 1 ? parts.sublist(1).join(' | ') : status,
+        value: o.id,
+        label: o.orderNo,
+        subtitle: parts.length > 1 ? parts.sublist(1).join(' | ') : o.status,
       );
     }).toList();
   }
@@ -573,35 +516,29 @@ class _CreateSampleSheetState extends State<_CreateSampleSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.prodQualityCreateSample,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
+          PernitSheetHeader(title: l10n.prodQualityCreateSample),
           SizedBox(height: 16.h),
           PernitLookupAutocompleteField<int>(
             fetchItems: _fetchOrders,
-            selectedItem: _selectedOrderId != null
-                ? PernitLookupItem<int>(
-                    value: _selectedOrderId!,
-                    label: _selectedOrderId.toString(),
-                  )
-                : null,
-            onSelected: (item) => _selectedOrderId = item.value,
+            selectedItem: _selectedOrderItem,
+            onSelected: (item) {
+              setState(() {
+                _selectedOrderId = item.value;
+                _selectedOrderItem = item;
+              });
+            },
+            onCleared: () {
+              setState(() {
+                _selectedOrderId = null;
+                _selectedOrderItem = null;
+              });
+            },
             labelText: l10n.prodQualityProductionOrder,
             hintText: l10n.prodQualityProductionOrderHint,
             emptyText: l10n.prodQualityNoOrders,
             errorText: l10n.failureUnknown,
             loadingText: l10n.rawWorkflowRefresh,
+            retryText: l10n.failureRetry,
           ),
           SizedBox(height: 12.h),
           TextField(
@@ -610,20 +547,24 @@ class _CreateSampleSheetState extends State<_CreateSampleSheet> {
               labelText: l10n.prodQualityQuantityTaken,
               hintText: l10n.prodQualityQuantityTakenHint,
             ),
-            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
+            ],
           ),
           SizedBox(height: 20.h),
           PernitButton(
             label: l10n.prodQualityCreateSampleAction,
-            onPressed: () {
-              if (_selectedOrderId == null) return;
-              final quantity = _quantityController.text.trim();
-              widget.onCreated(
-                _selectedOrderId!,
-                quantity.isNotEmpty ? quantity : null,
-              );
-              Navigator.of(context).pop();
-            },
+            onPressed: _selectedOrderId == null
+                ? null
+                : () {
+                    final quantity = _quantityController.text.trim();
+                    widget.onCreated(
+                      _selectedOrderId!,
+                      quantity.isNotEmpty ? quantity : null,
+                    );
+                    Navigator.of(context).pop();
+                  },
           ),
         ],
       ),
@@ -631,23 +572,29 @@ class _CreateSampleSheetState extends State<_CreateSampleSheet> {
   }
 }
 
-class _CreateResultSheet extends StatefulWidget {
+class CreateResultSheet extends StatefulWidget {
   final List<ProductionLabSample> loadedSamples;
   final void Function(int sampleId, int parameterId, String value) onCreated;
 
-  const _CreateResultSheet({
+  const CreateResultSheet({
+    super.key,
     required this.loadedSamples,
     required this.onCreated,
   });
 
   @override
-  State<_CreateResultSheet> createState() => _CreateResultSheetState();
+  State<CreateResultSheet> createState() => _CreateResultSheetState();
 }
 
-class _CreateResultSheetState extends State<_CreateResultSheet> {
+class _CreateResultSheetState extends State<CreateResultSheet> {
   final _valueController = TextEditingController();
+  int _sampleResolveRequestId = 0;
   int? _selectedSampleId;
   int? _selectedParameterId;
+  int? _selectedSampleProductId;
+  PernitLookupItem<int>? _selectedSampleItem;
+  PernitLookupItem<int>? _selectedParameterItem;
+  bool _isResolvingProduct = false;
 
   @override
   void dispose() {
@@ -673,77 +620,173 @@ class _CreateResultSheetState extends State<_CreateResultSheet> {
   }
 
   Future<List<PernitLookupItem<int>>> _fetchParameters(String query) async {
-    final dataSource = sl<ProductionQualityRemoteDataSource>();
-    final params = await dataSource.fetchAnalysisParameters();
-    final filtered = params.where((p) {
-      final name = (p['name'] as String? ?? '').toLowerCase();
-      return name.contains(query.toLowerCase());
+    final cubit = context.read<ProductionQualityCubit>();
+    final allParams = cubit.state.analysisParameters;
+    var filtered = allParams;
+    if (_selectedSampleProductId != null) {
+      filtered = allParams
+          .where((p) => p.productId == _selectedSampleProductId)
+          .toList();
+    }
+    final matched = filtered.where((p) {
+      return p.parameterName.toLowerCase().contains(query.toLowerCase());
     }).toList();
-    return filtered
+    return matched
         .map(
-          (p) => PernitLookupItem<int>(
-            value: (p['id'] as num).toInt(),
-            label: p['name'] as String? ?? '',
+          (ProductionAnalysisParameterLookup p) => PernitLookupItem<int>(
+            value: p.id,
+            label: p.parameterName,
+            subtitle: p.productId.toString(),
           ),
         )
         .toList();
   }
 
+  void _onSampleSelected(PernitLookupItem<int> item) async {
+    final requestId = ++_sampleResolveRequestId;
+    final sample = widget.loadedSamples
+        .where((s) => s.id == item.value)
+        .firstOrNull;
+
+    setState(() {
+      _selectedSampleId = item.value;
+      _selectedParameterId = null;
+      _selectedSampleProductId = null;
+      _selectedSampleItem = item;
+      _selectedParameterItem = null;
+      _isResolvingProduct = true;
+    });
+
+    if (sample == null) {
+      if (!mounted || requestId != _sampleResolveRequestId) return;
+      setState(() => _isResolvingProduct = false);
+      return;
+    }
+
+    final cubit = context.read<ProductionQualityCubit>();
+    final productId = await cubit.resolveOrderProductId(
+      sample.productionOrderId,
+    );
+
+    if (!mounted || requestId != _sampleResolveRequestId) return;
+
+    setState(() {
+      _selectedSampleProductId = productId;
+      _isResolvingProduct = false;
+    });
+  }
+
+  bool get _canSubmit =>
+      _selectedSampleId != null &&
+      _selectedSampleProductId != null &&
+      _selectedParameterId != null &&
+      _valueController.text.trim().isNotEmpty &&
+      !_isResolvingProduct;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<ProductionQualityCubit>();
+    final productResolved = _selectedSampleProductId != null;
+    final hasMatchingParams =
+        productResolved &&
+        cubit.state.analysisParameters.any(
+          (p) => p.productId == _selectedSampleProductId,
+        );
+    final productResolveFailed =
+        _selectedSampleId != null && !_isResolvingProduct && !productResolved;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.prodQualityCreateResult,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
+          PernitSheetHeader(title: l10n.prodQualityCreateResult),
           SizedBox(height: 16.h),
           PernitLookupAutocompleteField<int>(
             fetchItems: _fetchSamples,
-            selectedItem: _selectedSampleId != null
-                ? PernitLookupItem<int>(
-                    value: _selectedSampleId!,
-                    label: '#$_selectedSampleId',
-                  )
-                : null,
-            onSelected: (item) => _selectedSampleId = item.value,
+            selectedItem: _selectedSampleItem,
+            onSelected: _onSampleSelected,
+            onCleared: () {
+              _sampleResolveRequestId++;
+              setState(() {
+                _selectedSampleId = null;
+                _selectedParameterId = null;
+                _selectedSampleProductId = null;
+                _selectedSampleItem = null;
+                _selectedParameterItem = null;
+                _isResolvingProduct = false;
+              });
+            },
             labelText: l10n.prodQualitySampleLabelSelect,
             hintText: l10n.prodQualitySampleSearchHint,
             emptyText: l10n.prodQualityNoSamples,
             errorText: l10n.failureUnknown,
             loadingText: l10n.rawWorkflowRefresh,
+            retryText: l10n.failureRetry,
           ),
           SizedBox(height: 12.h),
-          PernitLookupAutocompleteField<int>(
-            fetchItems: _fetchParameters,
-            selectedItem: _selectedParameterId != null
-                ? PernitLookupItem<int>(
-                    value: _selectedParameterId!,
-                    label: _selectedParameterId.toString(),
-                  )
-                : null,
-            onSelected: (item) => _selectedParameterId = item.value,
-            labelText: l10n.prodQualityParameter,
-            hintText: l10n.prodQualityParameterHint,
-            emptyText: l10n.prodQualityNoParameters,
-            errorText: l10n.failureUnknown,
-            loadingText: l10n.rawWorkflowRefresh,
-          ),
+          if (_isResolvingProduct)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 14.r,
+                    height: 14.r,
+                    child: CircularProgressIndicator(strokeWidth: 2.r),
+                  ),
+                  SizedBox(width: 8.w),
+                  Text(
+                    l10n.prodQualityResolvingProduct,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          if (productResolveFailed)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Text(
+                l10n.prodQualityNoParametersForProduct,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+              ),
+            ),
+          if (productResolved && !hasMatchingParams)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Text(
+                l10n.prodQualityNoParametersForProduct,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+              ),
+            ),
+          if (productResolved && hasMatchingParams)
+            PernitLookupAutocompleteField<int>(
+              fetchItems: _fetchParameters,
+              selectedItem: _selectedParameterItem,
+              onSelected: (item) {
+                setState(() {
+                  _selectedParameterId = item.value;
+                  _selectedParameterItem = item;
+                });
+              },
+              onCleared: () {
+                setState(() {
+                  _selectedParameterId = null;
+                  _selectedParameterItem = null;
+                });
+              },
+              labelText: l10n.prodQualityParameter,
+              hintText: l10n.prodQualityParameterHint,
+              emptyText: l10n.prodQualityNoParameters,
+              errorText: l10n.failureUnknown,
+              loadingText: l10n.rawWorkflowRefresh,
+              retryText: l10n.failureRetry,
+            ),
           SizedBox(height: 12.h),
           TextField(
             controller: _valueController,
@@ -751,23 +794,21 @@ class _CreateResultSheetState extends State<_CreateResultSheet> {
               labelText: l10n.prodQualityMeasuredValue,
               hintText: l10n.prodQualityMeasuredValueHint,
             ),
+            onChanged: (_) => setState(() {}),
           ),
           SizedBox(height: 20.h),
           PernitButton(
             label: l10n.prodQualityCreateResultAction,
-            onPressed: () {
-              if (_selectedSampleId == null ||
-                  _selectedParameterId == null ||
-                  _valueController.text.trim().isEmpty) {
-                return;
-              }
-              widget.onCreated(
-                _selectedSampleId!,
-                _selectedParameterId!,
-                _valueController.text.trim(),
-              );
-              Navigator.of(context).pop();
-            },
+            onPressed: _canSubmit
+                ? () {
+                    widget.onCreated(
+                      _selectedSampleId!,
+                      _selectedParameterId!,
+                      _valueController.text.trim(),
+                    );
+                    Navigator.of(context).pop();
+                  }
+                : null,
           ),
         ],
       ),
@@ -816,7 +857,7 @@ class _EmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -827,7 +868,13 @@ class _EmptyState extends StatelessWidget {
             color: PernitColors.textMuted,
           ),
           SizedBox(height: 8.h),
-          Text(message, textAlign: TextAlign.center),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: PernitColors.textMuted),
+          ),
         ],
       ),
     );

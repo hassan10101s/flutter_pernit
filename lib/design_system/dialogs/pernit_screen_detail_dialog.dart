@@ -159,72 +159,18 @@ class _PernitScreenDetailDialogState extends State<PernitScreenDetailDialog> {
     int? index,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final titleController = TextEditingController(text: record?.title ?? '');
-    final fieldKeys = _formFieldKeys(record);
-    final fieldControllers = {
-      for (final key in fieldKeys)
-        key: TextEditingController(text: record?.fields[key] ?? ''),
-    };
-
     final saved = await showDialog<PernitScreenRecord>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          record == null
-              ? l10n.screenAddDialogTitle(widget.item.label)
-              : l10n.screenEditDialogTitle(widget.item.label),
-        ),
-        content: SizedBox(
-          width: 420.w,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleController,
-                decoration: InputDecoration(labelText: l10n.screenNameField),
-              ),
-              for (final entry in fieldControllers.entries) ...[
-                verticalSpace(10),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: TextField(
-                    controller: entry.value,
-                    decoration: InputDecoration(labelText: entry.key),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.screenCancelAction),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop(
-                PernitScreenRecord.api(
-                  title: titleController.text.trim().isEmpty
-                      ? widget.item.label
-                      : titleController.text.trim(),
-                  fields: {
-                    for (final entry in fieldControllers.entries)
-                      entry.key: entry.value.text.trim(),
-                  },
-                ),
-              );
-            },
-            child: Text(l10n.screenSaveAction),
-          ),
-        ],
+      builder: (_) => _RecordFormDialog(
+        title: record == null
+            ? l10n.screenAddDialogTitle(widget.item.label)
+            : l10n.screenEditDialogTitle(widget.item.label),
+        fallbackTitle: widget.item.label,
+        initialTitle: record?.title ?? '',
+        fieldKeys: _formFieldKeys(record),
+        initialFields: record?.fields ?? const {},
       ),
     );
-
-    titleController.dispose();
-    for (final controller in fieldControllers.values) {
-      controller.dispose();
-    }
 
     if (saved == null || !mounted) {
       return;
@@ -287,6 +233,108 @@ class _PernitScreenDetailDialogState extends State<PernitScreenDetailDialog> {
     }
 
     widget.onDelete(index);
+  }
+}
+
+class _RecordFormDialog extends StatefulWidget {
+  final String title;
+  final String fallbackTitle;
+  final String initialTitle;
+  final List<String> fieldKeys;
+  final Map<String, String> initialFields;
+
+  const _RecordFormDialog({
+    required this.title,
+    required this.fallbackTitle,
+    required this.initialTitle,
+    required this.fieldKeys,
+    required this.initialFields,
+  });
+
+  @override
+  State<_RecordFormDialog> createState() => _RecordFormDialogState();
+}
+
+class _RecordFormDialogState extends State<_RecordFormDialog> {
+  late final TextEditingController _titleController;
+  late final Map<String, TextEditingController> _fieldControllers;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle);
+    _fieldControllers = {
+      for (final key in widget.fieldKeys)
+        key: TextEditingController(text: widget.initialFields[key] ?? ''),
+    };
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    for (final controller in _fieldControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final size = MediaQuery.sizeOf(context);
+
+    return AlertDialog(
+      insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
+      title: Text(widget.title),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 420.w,
+          maxHeight: size.height * 0.6,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _titleController,
+                decoration: InputDecoration(labelText: l10n.screenNameField),
+              ),
+              for (final entry in _fieldControllers.entries) ...[
+                verticalSpace(10),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: TextField(
+                    controller: entry.value,
+                    decoration: InputDecoration(labelText: entry.key),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.screenCancelAction),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.screenSaveAction)),
+      ],
+    );
+  }
+
+  void _save() {
+    Navigator.of(context).pop(
+      PernitScreenRecord.api(
+        title: _titleController.text.trim().isEmpty
+            ? widget.fallbackTitle
+            : _titleController.text.trim(),
+        fields: {
+          for (final entry in _fieldControllers.entries)
+            entry.key: entry.value.text.trim(),
+        },
+      ),
+    );
   }
 }
 

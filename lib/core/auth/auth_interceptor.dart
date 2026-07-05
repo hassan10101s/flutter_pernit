@@ -63,9 +63,23 @@ class AuthInterceptor extends Interceptor {
       return;
     }
 
-    final tokenPair = await _refreshTokens(refreshToken);
+    final TokenPair? tokenPair;
+    try {
+      tokenPair = await _refreshTokens(refreshToken);
+    } on DioException catch (refreshError) {
+      if (_isInvalidRefreshResponse(refreshError.response?.statusCode)) {
+        await _tokenManager.clearTokens();
+        handler.next(err);
+        return;
+      }
+      handler.next(refreshError);
+      return;
+    } on Object {
+      handler.next(err);
+      return;
+    }
+
     if (tokenPair == null || !tokenPair.isComplete) {
-      await _tokenManager.clearTokens();
       handler.next(err);
       return;
     }
@@ -88,22 +102,18 @@ class AuthInterceptor extends Interceptor {
   }
 
   Future<TokenPair?> _refreshTokens(String refreshToken) async {
-    try {
-      return _refreshMutex.run(() async {
-        final tokenPair = await _tokenRefreshGateway.refreshToken(refreshToken);
-        if (!tokenPair.isComplete) {
-          return null;
-        }
+    return _refreshMutex.run(() async {
+      final tokenPair = await _tokenRefreshGateway.refreshToken(refreshToken);
+      if (!tokenPair.isComplete) {
+        return null;
+      }
 
-        await _tokenManager.saveTokens(
-          accessToken: tokenPair.accessToken,
-          refreshToken: tokenPair.refreshToken,
-        );
-        return tokenPair;
-      });
-    } on Object {
-      return null;
-    }
+      await _tokenManager.saveTokens(
+        accessToken: tokenPair.accessToken,
+        refreshToken: tokenPair.refreshToken,
+      );
+      return tokenPair;
+    });
   }
 
   bool _isPublicAuthEndpoint(String path) {
@@ -111,5 +121,9 @@ class AuthInterceptor extends Interceptor {
         path.endsWith(ApiConstants.logout) ||
         path.endsWith(ApiConstants.tokenRefresh) ||
         path.endsWith(ApiConstants.tokenVerify);
+  }
+
+  bool _isInvalidRefreshResponse(int? statusCode) {
+    return statusCode == 400 || statusCode == 401 || statusCode == 403;
   }
 }

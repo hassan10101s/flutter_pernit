@@ -26,9 +26,9 @@ class RawMaterialEntryContent extends StatelessWidget {
       RawMaterialEntryLoading() => const _RawMaterialEntryLoadingView(),
       RawMaterialEntryError(failure: final failure) =>
         _RawMaterialEntryErrorView(
-          message: FailureMessageLocalizer.messageFor(
+          message: FailureMessageLocalizer.messageForFailure(
             AppLocalizations.of(context)!,
-            failure.messageKey,
+            failure,
           ),
           onRetry: onRetry,
         ),
@@ -89,12 +89,12 @@ class _LoadingTile extends StatelessWidget {
     return Container(
       height: 254,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: PernitColors.borderSoft),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000),
+            color: PernitColors.shadowSoft,
             blurRadius: 8,
             offset: Offset(0, 2),
           ),
@@ -195,9 +195,9 @@ class _StatePanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: PernitColors.borderSoft),
       ),
       child: Column(
         children: [

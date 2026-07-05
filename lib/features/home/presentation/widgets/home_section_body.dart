@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../core/routing/routes.dart';
+import '../../../../design_system/cards/pernit_menu_card.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
 import '../../../auth/domain/entities/auth_user.dart';
 import '../../../production/presentation/screens/production_screen.dart';
-import '../../../quality/presentation/screens/quality_screen.dart';
-import '../../../raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
+import '../../../quality/presentation/screens/production_quality_screen.dart';
+import '../../../quality/presentation/screens/raw_material_quality_screen.dart';
+import '../../../raw_material_entry/presentation/bloc/product_inventory_cubit.dart';
+import '../../../raw_material_entry/presentation/screens/product_inventory_screen.dart';
 import '../../../raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../domain/entities/home_menu_section.dart';
@@ -25,11 +31,63 @@ class HomeSectionBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     if (section == HomeMenuSection.commercial) {
-      return const SafeArea(child: RawMaterialEntryScreen());
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(20.r),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PernitPanelHeader(
+                icon: Icons.move_to_inbox_outlined,
+                title: l10n.menuCommercial,
+                subtitle: l10n.commercialHubSubtitle,
+              ),
+              verticalSpace(16),
+              PernitMenuCard(
+                icon: Icons.post_add_outlined,
+                title: l10n.rawMaterialEntryTitle,
+                subtitle: l10n.rawMaterialEntrySubtitle,
+                onTap: () =>
+                    Navigator.pushNamed(context, Routes.rawMaterialEntry),
+              ),
+              verticalSpace(12),
+              PernitMenuCard(
+                icon: Icons.shopping_cart_outlined,
+                title: l10n.purchaseOrdersTitle,
+                subtitle: l10n.purchaseOrdersSubtitle,
+                onTap: () =>
+                    Navigator.pushNamed(context, Routes.purchaseOrders),
+              ),
+              verticalSpace(12),
+              PernitMenuCard(
+                icon: Icons.point_of_sale_outlined,
+                title: l10n.salesOrdersTitle,
+                subtitle: l10n.salesOrdersSubtitle,
+                onTap: () => Navigator.pushNamed(context, Routes.salesOrders),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
-    if (section == HomeMenuSection.inventory) {
+    if (section == HomeMenuSection.rawInventory) {
       return const RawMaterialInventoryScreen();
+    }
+
+    if (section == HomeMenuSection.productInventory) {
+      return BlocProvider(
+        create: (_) => sl<ProductInventoryCubit>()..load(),
+        child: const ProductInventoryPanel(),
+      );
+    }
+
+    if (section == HomeMenuSection.rawQuality) {
+      return const RawMaterialQualityScreen();
+    }
+
+    if (section == HomeMenuSection.productQuality) {
+      return const ProductionQualityScreen();
     }
 
     return SafeArea(
@@ -39,7 +97,6 @@ class HomeSectionBody extends StatelessWidget {
           child: switch (section) {
             HomeMenuSection.overview => _OverviewPanel(user: user),
             HomeMenuSection.settings => const SettingsScreen(),
-            HomeMenuSection.quality => const QualityScreen(),
             HomeMenuSection.production => const ProductionScreen(),
             _ => _PlaceholderPanel(
               title: _moduleTitle(l10n, section),
@@ -53,8 +110,10 @@ class HomeSectionBody extends StatelessWidget {
 
   IconData _moduleIcon(HomeMenuSection section) {
     return switch (section) {
-      HomeMenuSection.inventory => Icons.inventory_2_outlined,
-      HomeMenuSection.quality => Icons.verified_outlined,
+      HomeMenuSection.rawInventory => Icons.inventory_2_outlined,
+      HomeMenuSection.productInventory => Icons.warehouse_outlined,
+      HomeMenuSection.rawQuality => Icons.colorize_outlined,
+      HomeMenuSection.productQuality => Icons.fact_check_outlined,
       HomeMenuSection.production => Icons.factory_outlined,
       HomeMenuSection.commercial => Icons.move_to_inbox_outlined,
       HomeMenuSection.overview ||
@@ -65,8 +124,10 @@ class HomeSectionBody extends StatelessWidget {
   String _moduleTitle(AppLocalizations l10n, HomeMenuSection section) {
     return switch (section) {
       HomeMenuSection.overview => l10n.menuOverview,
-      HomeMenuSection.inventory => l10n.menuInventory,
-      HomeMenuSection.quality => l10n.menuQuality,
+      HomeMenuSection.rawInventory => l10n.inventoryRawWarehouseTab,
+      HomeMenuSection.productInventory => l10n.inventoryProductWarehouseTab,
+      HomeMenuSection.rawQuality => l10n.qualityRawMaterialsTitle,
+      HomeMenuSection.productQuality => l10n.qualityProductionTitle,
       HomeMenuSection.production => l10n.menuProduction,
       HomeMenuSection.commercial => l10n.menuCommercial,
       HomeMenuSection.settings => l10n.menuSettings,

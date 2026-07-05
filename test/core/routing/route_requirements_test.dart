@@ -1,0 +1,39 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_pernit/core/routing/route_requirements.dart';
+import 'package:flutter_pernit/core/routing/routes.dart';
+
+void main() {
+  const declaredRoutes = <String>{
+    Routes.startup,
+    Routes.login,
+    Routes.home,
+    Routes.rawMaterialEntry,
+    Routes.inventory,
+    Routes.quality,
+    Routes.rawMaterialQuality,
+    Routes.productionQuality,
+    Routes.production,
+    Routes.productionOrders,
+    Routes.productionOrderDetail,
+    Routes.productionMaterials,
+    Routes.productionCurrent,
+    Routes.productionStatus,
+    Routes.settings,
+    Routes.notifications,
+    Routes.purchaseOrders,
+    Routes.purchaseOrderForm,
+    Routes.purchaseOrderDetail,
+    Routes.salesOrders,
+    Routes.salesOrderForm,
+    Routes.salesOrderDetail,
+    Routes.salesOrderStatus,
+  };
+
+  test('route requirements cover every declared route exactly once', () {
+    expect(routeRequirements.keys.toSet(), declaredRoutes);
+
+    for (final entry in routeRequirements.entries) {
+      expect(entry.value.routeName, entry.key);
+    }
+  });
+}

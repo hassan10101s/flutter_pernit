@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/extensions/navigation_extensions.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_action_icon_button.dart';
 import '../../../../features/notifications/presentation/widgets/notification_badge_widget.dart';
 import '../../../auth/domain/entities/auth_user.dart';
 import '../../../auth/presentation/bloc/logout_cubit.dart';
@@ -13,13 +13,15 @@ import '../../../auth/presentation/bloc/logout_state.dart';
 import '../../domain/entities/home_menu_section.dart';
 import '../widgets/home_desktop_menu.dart';
 import '../widgets/home_desktop_section_header.dart';
+import '../widgets/home_menu_section_presentation.dart';
 import '../widgets/home_mobile_menu.dart';
 import '../widgets/home_section_body.dart';
 
 class HomeScreen extends StatefulWidget {
   final AuthUser user;
+  final HomeMenuSection? initialSection;
 
-  const HomeScreen({super.key, required this.user});
+  const HomeScreen({super.key, required this.user, this.initialSection});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -27,6 +29,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  HomeMenuSection? _appliedInitialSection;
 
   void _selectSection(int index) {
     if (index == _selectedIndex) {
@@ -42,6 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final sections = HomeMenuPolicy(widget.user.groups).visibleSections();
+    if (_appliedInitialSection != widget.initialSection) {
+      _selectedIndex = _indexForInitialSection(sections);
+      _appliedInitialSection = widget.initialSection;
+    }
     final selectedIndex = _selectedIndex.clamp(0, sections.length - 1).toInt();
     final selectedSection = sections[selectedIndex];
 
@@ -69,8 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         selectedIndex: selectedIndex,
                         isLoggingOut: isLoggingOut,
                         labelForSection: (section) =>
-                            _labelForSection(l10n, section),
-                        iconForSection: _iconForSection,
+                            homeMenuLabelForSection(l10n, section),
+                        iconForSection: homeMenuIconForSection,
                         onSelected: _selectSection,
                         onLogout: () => context.read<LogoutCubit>().logout(),
                       ),
@@ -84,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             HomeDesktopSectionHeader(
                               title: _labelForSection(l10n, selectedSection),
-                              icon: _iconForSection(selectedSection),
+                              icon: homeMenuIconForSection(selectedSection),
                               actions: [
                                 NotificationBadgeWidget(
                                   onTap: () =>
@@ -115,19 +122,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   NotificationBadgeWidget(
                     onTap: () => context.pushNamed(Routes.notifications),
                   ),
-                  IconButton(
+                  PernitActionIconButton(
                     tooltip: l10n.homeLogoutTooltip,
                     onPressed: isLoggingOut
                         ? null
                         : () => context.read<LogoutCubit>().logout(),
-                    icon: isLoggingOut
-                        ? SizedBox.square(
-                            dimension: 18.r,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(Icons.logout_rounded),
+                    icon: Icons.logout_rounded,
+                    foregroundColor: PernitColors.danger,
+                    isLoading: isLoggingOut,
                   ),
                 ],
               ),
@@ -138,8 +140,9 @@ class _HomeScreenState extends State<HomeScreen> {
               bottomNavigationBar: HomeMobileMenu(
                 sections: sections,
                 selectedIndex: selectedIndex,
-                labelForSection: (section) => _labelForSection(l10n, section),
-                iconForSection: _iconForSection,
+                labelForSection: (section) =>
+                    homeMenuLabelForSection(l10n, section),
+                iconForSection: homeMenuIconForSection,
                 onSelected: _selectSection,
               ),
             );
@@ -149,25 +152,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  IconData _iconForSection(HomeMenuSection section) {
-    return switch (section) {
-      HomeMenuSection.overview => Icons.dashboard_outlined,
-      HomeMenuSection.inventory => Icons.inventory_2_outlined,
-      HomeMenuSection.quality => Icons.verified_outlined,
-      HomeMenuSection.production => Icons.factory_outlined,
-      HomeMenuSection.commercial => Icons.move_to_inbox_outlined,
-      HomeMenuSection.settings => Icons.settings_outlined,
-    };
+  String _labelForSection(AppLocalizations l10n, HomeMenuSection section) {
+    return homeMenuLabelForSection(l10n, section);
   }
 
-  String _labelForSection(AppLocalizations l10n, HomeMenuSection section) {
-    return switch (section) {
-      HomeMenuSection.overview => l10n.menuOverview,
-      HomeMenuSection.inventory => l10n.menuInventory,
-      HomeMenuSection.quality => l10n.menuQuality,
-      HomeMenuSection.production => l10n.menuProduction,
-      HomeMenuSection.commercial => l10n.menuCommercial,
-      HomeMenuSection.settings => l10n.menuSettings,
-    };
+  int _indexForInitialSection(List<HomeMenuSection> sections) {
+    final initialSection = widget.initialSection;
+    if (initialSection == null) {
+      return _selectedIndex.clamp(0, sections.length - 1).toInt();
+    }
+    final index = sections.indexOf(initialSection);
+    return index < 0 ? 0 : index;
   }
 }

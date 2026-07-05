@@ -12,6 +12,10 @@ class ApiConstants {
   static const receivedRawMaterials = '/v1/auth/erp/received-raw-materials/';
   static const rawMaterialInventory = '/v1/auth/erp/inventory-raw-materials/';
   static const productInventory = '/v1/auth/erp/inventory-products/';
+  static const rawMaterialInventoryMovements =
+      '/v1/auth/erp/inventory-movement-raw-materials/';
+  static const productInventoryMovements =
+      '/v1/auth/erp/inventory-movement-products/';
   static const warehouses = '/v1/auth/erp/warehouses/';
   static const allDrivers = '/v1/auth/erp/all-drivers/';
   static const rawMaterialLabSamples =
@@ -29,6 +33,22 @@ class ApiConstants {
   static const productionAnalysisParameters =
       '/v1/auth/erp/analysis-parameters-production/';
   static const productionOrders = '/v1/auth/erp/production-orders/';
+  static const productionOrderDetails =
+      '/v1/auth/erp/production-order-details/';
+  static const salesOrders = '/v1/auth/erp/sales-orders/';
+  static const salesOrderDetails = '/v1/auth/erp/sales-order-details/';
+  static const suppliers = '/v1/auth/erp/suppliers/';
+  static const customers = '/v1/auth/erp/customers/';
+  static const formulas = '/v1/auth/erp/formulas/';
+  static const units = '/v1/auth/erp/units/';
+
+  static String productionOrderReserveMaterials(int id) {
+    return '$productionOrders$id/reserve_materials/';
+  }
+
+  static String productionOrderReceiveFinishedGoods(int id) {
+    return '$productionOrders$id/receive-finished-goods/';
+  }
 
   static String rawMaterialAnalysisWorkspace(int sampleId) {
     return '$rawMaterialLabSamples$sampleId/analysis-workspace/';

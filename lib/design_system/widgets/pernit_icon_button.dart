@@ -22,7 +22,7 @@ class PernitIconButton extends StatelessWidget {
     this.tooltip,
     this.size = 40,
     this.iconSize = 22,
-    this.backgroundColor = Colors.transparent,
+    this.backgroundColor = PernitColors.transparent,
     this.foregroundColor = PernitColors.textInk,
     this.borderColor,
     this.shape = const CircleBorder(),
@@ -39,7 +39,7 @@ class PernitIconButton extends StatelessWidget {
         color: backgroundColor,
         shape: effectiveShape,
         elevation: elevated ? 1 : 0,
-        shadowColor: Colors.black.withValues(alpha: 0.14),
+        shadowColor: PernitColors.shadowSoft,
         child: InkWell(
           customBorder: effectiveShape,
           onTap: onPressed,

@@ -4,7 +4,7 @@ import '../tokens/pernit_colors.dart';
 
 class PernitFloatingActionButton extends StatelessWidget {
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String? tooltip;
   final String heroTag;
   final double size;
@@ -21,7 +21,7 @@ class PernitFloatingActionButton extends StatelessWidget {
     this.size = 56,
     this.iconSize = 30,
     this.backgroundColor = PernitColors.textInk,
-    this.foregroundColor = Colors.white,
+    this.foregroundColor = PernitColors.textInverse,
   });
 
   @override

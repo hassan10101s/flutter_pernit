@@ -49,6 +49,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get failureUnauthorized => 'The username or password is incorrect.';
 
   @override
+  String get failureSessionExpired =>
+      'Your session expired. Please sign in again.';
+
+  @override
   String get failureForbidden =>
       'You do not have permission to access this area.';
 
@@ -74,6 +78,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failureUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get failureRetry => 'Retry';
 
   @override
   String get homeTitle => 'Home';
@@ -1061,6 +1068,506 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get prodQualityResolvingProduct => 'Resolving product...';
+
+  @override
+  String get prodQualityNoParametersForProduct =>
+      'No analysis parameters match this sample\'s product. Cannot submit result.';
+
+  @override
   String get inventoryPdfExportError =>
       'Failed to export PDF. Please try again.';
+
+  @override
+  String get commercialHubSubtitle =>
+      'Manage purchases, sales, and raw material entry.';
+
+  @override
+  String get rawMaterialEntryTitle => 'Raw material entry';
+
+  @override
+  String get rawMaterialEntrySubtitle => 'Register received raw materials.';
+
+  @override
+  String get purchaseOrdersTitle => 'Purchase orders';
+
+  @override
+  String get purchaseOrdersSubtitle => 'Create and manage purchase orders.';
+
+  @override
+  String get salesOrdersTitle => 'Sales orders';
+
+  @override
+  String get salesOrdersSubtitle => 'Create and manage sales orders.';
+
+  @override
+  String get purchaseOrderCreate => 'Create purchase order';
+
+  @override
+  String get purchaseOrderEdit => 'Edit purchase order';
+
+  @override
+  String get purchaseOrderSupplier => 'Supplier';
+
+  @override
+  String get purchaseOrderSupplierHint => 'Search by supplier name';
+
+  @override
+  String get purchaseOrderExpectedDate => 'Expected date';
+
+  @override
+  String get purchaseOrderExpectedDateHint => 'YYYY-MM-DD';
+
+  @override
+  String get purchaseOrderNotes => 'Notes';
+
+  @override
+  String get purchaseOrderNotesHint => 'Optional notes';
+
+  @override
+  String get purchaseOrderSave => 'Save order';
+
+  @override
+  String get purchaseOrderDeleteConfirm => 'Delete this purchase order?';
+
+  @override
+  String get purchaseOrderNoOrders => 'No purchase orders.';
+
+  @override
+  String get purchaseOrderDetailCreate => 'Add line item';
+
+  @override
+  String get purchaseOrderDetailEdit => 'Edit line item';
+
+  @override
+  String get purchaseOrderDetailRawMaterial => 'Raw material';
+
+  @override
+  String get purchaseOrderDetailRawMaterialHint => 'Search raw material';
+
+  @override
+  String get purchaseOrderDetailQuantity => 'Quantity';
+
+  @override
+  String get purchaseOrderDetailQuantityHint => 'Enter quantity';
+
+  @override
+  String get purchaseOrderDetailUnit => 'Unit';
+
+  @override
+  String get purchaseOrderDetailUnitHint => 'Select unit';
+
+  @override
+  String get purchaseOrderDetailPriceUnit => 'Unit price';
+
+  @override
+  String get purchaseOrderDetailPriceUnitHint => 'Enter unit price';
+
+  @override
+  String get purchaseOrderDetailDeleteConfirm => 'Delete this line item?';
+
+  @override
+  String get purchaseOrderDetailNoItems => 'No line items.';
+
+  @override
+  String get purchaseOrderReceivedQuantity => 'Received';
+
+  @override
+  String get purchaseOrderAvailable => 'Available';
+
+  @override
+  String get salesOrderCreate => 'Create sales order';
+
+  @override
+  String get salesOrderEdit => 'Edit sales order';
+
+  @override
+  String get salesOrderCustomer => 'Customer';
+
+  @override
+  String get salesOrderCustomerHint => 'Search by customer name';
+
+  @override
+  String get salesOrderWarehouseSource => 'Source warehouse';
+
+  @override
+  String get salesOrderWarehouseSourceHint => 'Select warehouse';
+
+  @override
+  String get salesOrderDeliveryDate => 'Delivery date';
+
+  @override
+  String get salesOrderDeliveryDateHint => 'YYYY-MM-DD';
+
+  @override
+  String get salesOrderOrderNo => 'Order no.';
+
+  @override
+  String get salesOrderOrderNoHint => 'Enter order number';
+
+  @override
+  String get salesOrderNotes => 'Notes';
+
+  @override
+  String get salesOrderNotesHint => 'Optional notes';
+
+  @override
+  String get salesOrderTotalOrdered => 'Total ordered';
+
+  @override
+  String get salesOrderTotalLoaded => 'Total loaded';
+
+  @override
+  String get salesOrderSave => 'Save order';
+
+  @override
+  String get salesOrderDeleteConfirm => 'Delete this sales order?';
+
+  @override
+  String get salesOrderNoOrders => 'No sales orders.';
+
+  @override
+  String get salesOrderDetailCreate => 'Add product';
+
+  @override
+  String get salesOrderDetailEdit => 'Edit product';
+
+  @override
+  String get salesOrderDetailProduct => 'Product';
+
+  @override
+  String get salesOrderDetailProductHint => 'Search product';
+
+  @override
+  String get salesOrderDetailQuantity => 'Quantity';
+
+  @override
+  String get salesOrderDetailQuantityHint => 'Enter quantity';
+
+  @override
+  String get salesOrderDetailPriceUnit => 'Unit price';
+
+  @override
+  String get salesOrderDetailPriceUnitHint => 'Enter unit price';
+
+  @override
+  String get salesOrderDetailDeleteConfirm => 'Delete this line item?';
+
+  @override
+  String get salesOrderDetailNoItems => 'No line items.';
+
+  @override
+  String get salesOrderLoadedQuantity => 'Loaded';
+
+  @override
+  String get salesOrderStatusTitle => 'Change status';
+
+  @override
+  String get salesOrderStatusCurrent => 'Current status';
+
+  @override
+  String get salesOrderStatusUpdate => 'Update status';
+
+  @override
+  String salesOrderStatusConfirm(String status) {
+    return 'Change status to $status?';
+  }
+
+  @override
+  String get salesOrderStatusSuccess => 'Status updated.';
+
+  @override
+  String get orderStatusDraft => 'Draft';
+
+  @override
+  String get orderStatusConfirmed => 'Confirmed';
+
+  @override
+  String get orderStatusLoading => 'Loading';
+
+  @override
+  String get orderStatusCompleted => 'Completed';
+
+  @override
+  String get orderStatusPartial => 'Partial';
+
+  @override
+  String get orderStatusCancelled => 'Cancelled';
+
+  @override
+  String get orderStatusPlanned => 'Planned';
+
+  @override
+  String get orderStatusReserved => 'Reserved';
+
+  @override
+  String get orderStatusInProgress => 'In progress';
+
+  @override
+  String get productionOrdersTitle => 'Production orders';
+
+  @override
+  String get productionOrdersSubtitle => 'Manage production orders.';
+
+  @override
+  String get productionMaterialsTitle => 'Production materials';
+
+  @override
+  String get productionCurrentTitle => 'Current production';
+
+  @override
+  String get productionStatusTitle => 'Status & actions';
+
+  @override
+  String get productionCreateOrder => 'Create order';
+
+  @override
+  String get productionEditOrder => 'Edit order';
+
+  @override
+  String get productionProductName => 'Product name';
+
+  @override
+  String get productionProductNameHint => 'Enter product name';
+
+  @override
+  String get productionFormula => 'Formula';
+
+  @override
+  String get productionFormulaHint => 'Search formula';
+
+  @override
+  String get productionTotalTons => 'Total tons';
+
+  @override
+  String get productionTotalTonsHint => 'Enter total tons';
+
+  @override
+  String get productionScheduledStart => 'Scheduled start';
+
+  @override
+  String get productionScheduledStartHint => 'YYYY-MM-DD';
+
+  @override
+  String get productionWarehouse => 'Finished goods warehouse';
+
+  @override
+  String get productionWarehouseHint => 'Select warehouse';
+
+  @override
+  String get productionOrderNo => 'Order no.';
+
+  @override
+  String get productionOrderDeleteConfirm => 'Delete this production order?';
+
+  @override
+  String get productionNoOrders => 'No production orders.';
+
+  @override
+  String get productionMaterialCreate => 'Add material';
+
+  @override
+  String get productionMaterialEdit => 'Edit material';
+
+  @override
+  String get productionMaterialRawMaterial => 'Raw material';
+
+  @override
+  String get productionMaterialRawMaterialHint =>
+      'Search received raw material';
+
+  @override
+  String get productionMaterialQuantityTons => 'Quantity (tons)';
+
+  @override
+  String get productionMaterialQuantityTonsHint => 'Enter tons';
+
+  @override
+  String get productionMaterialDeleteConfirm => 'Delete this material?';
+
+  @override
+  String get productionNoMaterials => 'No materials for this order.';
+
+  @override
+  String get productionStatusCurrent => 'Current status';
+
+  @override
+  String get productionStatusUpdate => 'Update status';
+
+  @override
+  String productionStatusConfirm(String status) {
+    return 'Change status to $status?';
+  }
+
+  @override
+  String get productionStatusSuccess => 'Status updated.';
+
+  @override
+  String get productionReserveConfirm => 'Confirm material reservation?';
+
+  @override
+  String get productionReserveSuccess => 'Materials reserved.';
+
+  @override
+  String get productionCurrentEmpty => 'No active production orders.';
+
+  @override
+  String get prodStatusPlanned => 'Planned';
+
+  @override
+  String get prodStatusReserved => 'Reserved';
+
+  @override
+  String get prodStatusInProgress => 'In progress';
+
+  @override
+  String get prodStatusCompleted => 'Completed';
+
+  @override
+  String get prodStatusCancelled => 'Cancelled';
+
+  @override
+  String get inventoryRawWarehouseTab => 'Raw warehouse';
+
+  @override
+  String get inventoryProductWarehouseTab => 'Product warehouse';
+
+  @override
+  String get rawInventoryManualMovementTab => 'Manual movement';
+
+  @override
+  String get productInventoryStockTab => 'Product stock';
+
+  @override
+  String get productInventoryReceiveTab => 'Receive from production';
+
+  @override
+  String get productInventoryManualMovementTab => 'Manual movement';
+
+  @override
+  String get inventoryMovementHistoryTitle => 'Stock movement history';
+
+  @override
+  String get inventoryMovementManualTitle => 'Manual stock movement';
+
+  @override
+  String get inventoryMovementIn => 'In';
+
+  @override
+  String get inventoryMovementOut => 'Out';
+
+  @override
+  String get inventoryMovementType => 'Movement type';
+
+  @override
+  String get inventoryMovementQuantity => 'Movement quantity';
+
+  @override
+  String get inventoryMovementConfirm => 'Confirm this manual stock movement?';
+
+  @override
+  String get inventoryMovementSuccess => 'Stock movement was saved.';
+
+  @override
+  String get inventoryMovementSelectStock => 'Select a stock item first.';
+
+  @override
+  String get inventoryMovementRequired =>
+      'Select an item, choose movement type, and enter a quantity greater than zero.';
+
+  @override
+  String get inventoryMovementEmpty => 'No movements recorded for this item.';
+
+  @override
+  String get inventoryMovementUser => 'User';
+
+  @override
+  String get inventoryMovementTime => 'Time';
+
+  @override
+  String get inventoryMovementReference => 'Reference';
+
+  @override
+  String get inventoryMovementManualReference => 'Manual movement';
+
+  @override
+  String get inventoryMovementLoadMore => 'Load more movements';
+
+  @override
+  String get productReceiveEmpty =>
+      'No accepted production quality decisions are waiting for warehouse receipt.';
+
+  @override
+  String get productReceiveAction => 'Receive into stock';
+
+  @override
+  String productReceiveConfirm(String quantity) {
+    return 'Receive $quantity into finished-goods stock?';
+  }
+
+  @override
+  String get productReceiveSuccess =>
+      'Finished goods were received into stock.';
+
+  @override
+  String productReceiveRemaining(String quantity) {
+    return 'Remaining to receive: $quantity';
+  }
+
+  @override
+  String get productReceiveWarehouseMissing =>
+      'Select a finished-goods warehouse before receiving.';
+
+  @override
+  String get productReceiveAlreadyDone =>
+      'This production order has no remaining quantity to receive.';
+
+  @override
+  String get productReceiveDetailLoading =>
+      'Loading production receive details...';
+
+  @override
+  String get commonSearch => 'Search';
+
+  @override
+  String get commonFilter => 'Filter';
+
+  @override
+  String get commonAllStatuses => 'All statuses';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonLoading => 'Loading...';
+
+  @override
+  String get commonError => 'An error occurred.';
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get commonNoResults => 'No results.';
+
+  @override
+  String get commonFieldRequired => 'This field is required.';
+
+  @override
+  String get orderSearchHint => 'Search by order number or name...';
+
+  @override
+  String get orderStatusFilter => 'Filter by status';
 }

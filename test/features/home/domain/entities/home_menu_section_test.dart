@@ -6,8 +6,10 @@ void main() {
     final sections = HomeMenuPolicy(const ['System Admin']).visibleSections();
 
     expect(sections, contains(HomeMenuSection.overview));
-    expect(sections, contains(HomeMenuSection.inventory));
-    expect(sections, contains(HomeMenuSection.quality));
+    expect(sections, contains(HomeMenuSection.rawInventory));
+    expect(sections, contains(HomeMenuSection.productInventory));
+    expect(sections, contains(HomeMenuSection.rawQuality));
+    expect(sections, contains(HomeMenuSection.productQuality));
     expect(sections, contains(HomeMenuSection.production));
     expect(sections, contains(HomeMenuSection.commercial));
     expect(sections, contains(HomeMenuSection.settings));
@@ -21,8 +23,10 @@ void main() {
       ]).visibleSections();
 
       expect(sections, contains(HomeMenuSection.overview));
-      expect(sections, isNot(contains(HomeMenuSection.inventory)));
-      expect(sections, isNot(contains(HomeMenuSection.quality)));
+      expect(sections, isNot(contains(HomeMenuSection.rawInventory)));
+      expect(sections, isNot(contains(HomeMenuSection.productInventory)));
+      expect(sections, isNot(contains(HomeMenuSection.rawQuality)));
+      expect(sections, isNot(contains(HomeMenuSection.productQuality)));
       expect(sections, isNot(contains(HomeMenuSection.settings)));
     },
   );
@@ -31,15 +35,26 @@ void main() {
     final sections = HomeMenuPolicy(const ['Quality']).visibleSections();
 
     expect(sections, contains(HomeMenuSection.overview));
-    expect(sections, contains(HomeMenuSection.quality));
-    expect(sections, isNot(contains(HomeMenuSection.inventory)));
+    expect(sections, contains(HomeMenuSection.rawQuality));
+    expect(sections, contains(HomeMenuSection.productQuality));
+    expect(sections, isNot(contains(HomeMenuSection.rawInventory)));
+    expect(sections, isNot(contains(HomeMenuSection.productInventory)));
     expect(sections, isNot(contains(HomeMenuSection.settings)));
   });
 
-  test('inventory group can access raw material entry menu', () {
+  test('inventory group can access raw material entry and both warehouses', () {
     final sections = HomeMenuPolicy(const ['Inventory']).visibleSections();
 
     expect(sections, contains(HomeMenuSection.commercial));
-    expect(sections, contains(HomeMenuSection.inventory));
+    expect(sections, contains(HomeMenuSection.rawInventory));
+    expect(sections, contains(HomeMenuSection.productInventory));
+  });
+
+  test('commercial group can access commercial section', () {
+    final sections = HomeMenuPolicy(const ['Commercial']).visibleSections();
+
+    expect(sections, contains(HomeMenuSection.commercial));
+    expect(sections, isNot(contains(HomeMenuSection.rawInventory)));
+    expect(sections, isNot(contains(HomeMenuSection.productInventory)));
   });
 }

@@ -21,11 +21,13 @@ class PernitLookupAutocompleteField<T> extends StatefulWidget {
   final Future<List<PernitLookupItem<T>>> Function(String query) fetchItems;
   final PernitLookupItem<T>? selectedItem;
   final ValueChanged<PernitLookupItem<T>> onSelected;
+  final VoidCallback? onCleared;
   final String labelText;
   final String hintText;
   final String emptyText;
   final String errorText;
   final String loadingText;
+  final String retryText;
   final VoidCallback? onRefresh;
 
   const PernitLookupAutocompleteField({
@@ -33,11 +35,13 @@ class PernitLookupAutocompleteField<T> extends StatefulWidget {
     required this.fetchItems,
     this.selectedItem,
     required this.onSelected,
+    this.onCleared,
     required this.labelText,
     required this.hintText,
     required this.emptyText,
     required this.errorText,
     required this.loadingText,
+    required this.retryText,
     this.onRefresh,
   });
 
@@ -65,6 +69,33 @@ class _PernitLookupAutocompleteFieldState<T>
   }
 
   @override
+  void didUpdateWidget(covariant PernitLookupAutocompleteField<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selected = widget.selectedItem;
+    final oldSelected = oldWidget.selectedItem;
+    if (selected != null &&
+        (oldSelected?.value != selected.value ||
+            oldSelected?.label != selected.label) &&
+        _controller.text != selected.label) {
+      _controller.value = TextEditingValue(
+        text: selected.label,
+        selection: TextSelection.collapsed(offset: selected.label.length),
+      );
+      _items = [];
+      _error = null;
+      return;
+    }
+
+    if (selected == null &&
+        oldSelected != null &&
+        _controller.text == oldSelected.label) {
+      _controller.clear();
+      _items = [];
+      _error = null;
+    }
+  }
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
@@ -79,6 +110,19 @@ class _PernitLookupAutocompleteFieldState<T>
         extentOffset: _controller.text.length,
       );
     }
+  }
+
+  void _onTextChanged(String value) {
+    widget.onCleared?.call();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _search(value);
+    });
+    setState(() {
+      if (value.isEmpty) {
+        _items = [];
+      }
+    });
   }
 
   Future<void> _search(String query) async {
@@ -116,7 +160,10 @@ class _PernitLookupAutocompleteFieldState<T>
 
   void _selectItem(PernitLookupItem<T> item) {
     _controller.text = item.label;
-    _items = [];
+    setState(() {
+      _items = [];
+      _error = null;
+    });
     _focusNode.unfocus();
     widget.onSelected(item);
   }
@@ -154,20 +201,15 @@ class _PernitLookupAutocompleteFieldState<T>
                           onPressed: () {
                             _controller.clear();
                             _items = [];
+                            _error = null;
+                            widget.onCleared?.call();
                             setState(() {});
                           },
                         )
                       : null),
           ),
-          onChanged: (value) {
-            _debounce?.cancel();
-            _debounce = Timer(const Duration(milliseconds: 400), () {
-              _search(value);
-            });
-            if (value.isEmpty) {
-              setState(() => _items = []);
-            }
-          },
+          onChanged: _onTextChanged,
+          maxLines: 1,
         ),
         if (_error != null)
           Padding(
@@ -189,7 +231,10 @@ class _PernitLookupAutocompleteFieldState<T>
                       widget.onRefresh?.call();
                     },
                     icon: Icon(Icons.refresh, size: 14.r),
-                    label: Text('Retry', style: TextStyle(fontSize: 12.sp)),
+                    label: Text(
+                      widget.retryText,
+                      style: TextStyle(fontSize: 12.sp),
+                    ),
                   ),
               ],
             ),
@@ -224,12 +269,16 @@ class _PernitLookupAutocompleteFieldState<T>
                       children: [
                         Text(
                           item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         if (item.subtitle != null) ...[
                           SizedBox(height: 2.h),
                           Text(
                             item.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: PernitColors.textMuted),
                           ),

@@ -1,13 +1,19 @@
 import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/errors/failure_code.dart';
+import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
+import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../../domain/usecases/create_production_lab_result_use_case.dart';
 import '../../domain/usecases/create_production_lab_sample_use_case.dart';
+import '../../domain/usecases/load_analysis_parameters_use_case.dart';
 import '../../domain/usecases/load_production_lab_results_use_case.dart';
 import '../../domain/usecases/load_production_lab_samples_use_case.dart';
+import '../../domain/usecases/load_production_order_by_id_use_case.dart';
+import '../../domain/usecases/load_production_orders_use_case.dart';
 import '../../domain/usecases/load_production_quality_checks_use_case.dart';
 import 'production_quality_state.dart';
 
@@ -17,6 +23,9 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
   final LoadProductionLabResultsUseCase _loadResults;
   final CreateProductionLabResultUseCase _createResult;
   final LoadProductionQualityChecksUseCase _loadChecks;
+  final LoadProductionOrdersUseCase _loadOrders;
+  final LoadProductionOrderByIdUseCase _loadOrderById;
+  final LoadAnalysisParametersUseCase _loadAnalysisParams;
 
   ProductionQualityCubit(
     this._loadSamples,
@@ -24,26 +33,33 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     this._loadResults,
     this._createResult,
     this._loadChecks,
+    this._loadOrders,
+    this._loadOrderById,
+    this._loadAnalysisParams,
   ) : super(const ProductionQualityInitial());
 
   Future<void> loadAll() async {
     safeEmit(const ProductionQualityLoading());
 
-    final results = await Future.wait([
+    final results = await Future.wait<ApiResult<dynamic>>([
       _loadSamples(page: 1),
       _loadResults(page: 1),
       _loadChecks(page: 1),
+      _loadAnalysisParams(),
     ]);
 
     final samplesResult = results[0] as ApiResult<ProductionLabSamplePage>;
     final resultsResult = results[1] as ApiResult<ProductionLabResultPage>;
     final checksResult = results[2] as ApiResult<ProductionQualityCheckPage>;
+    final paramsResult =
+        results[3] as ApiResult<List<ProductionAnalysisParameterLookup>>;
 
-    switch ((samplesResult, resultsResult, checksResult)) {
+    switch ((samplesResult, resultsResult, checksResult, paramsResult)) {
       case (
         ApiSuccess<ProductionLabSamplePage>(data: final samplesPage),
         ApiSuccess<ProductionLabResultPage>(data: final resultsPage),
         ApiSuccess<ProductionQualityCheckPage>(data: final checksPage),
+        ApiSuccess<List<ProductionAnalysisParameterLookup>>(data: final params),
       ):
         safeEmit(
           ProductionQualityLoaded(
@@ -59,13 +75,16 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
             checksTotalCount: checksPage.totalCount,
             checksPage: checksPage.page,
             checksHasMore: checksPage.hasMore,
+            analysisParameters: params,
           ),
         );
-      case (ApiFailure(:final failure), _, _):
+      case (ApiFailure(:final failure), _, _, _):
         _emitError(failure);
-      case (_, ApiFailure(:final failure), _):
+      case (_, ApiFailure(:final failure), _, _):
         _emitError(failure);
-      case (_, _, ApiFailure(:final failure)):
+      case (_, _, ApiFailure(:final failure), _):
+        _emitError(failure);
+      case (_, _, _, ApiFailure(:final failure)):
         _emitError(failure);
     }
   }
@@ -190,6 +209,25 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     required int parameterId,
     required String value,
   }) async {
+    final sample = state.samples.where((s) => s.id == sampleId).firstOrNull;
+    if (sample == null) {
+      _emitValidationError();
+      return false;
+    }
+
+    final productId = await resolveOrderProductId(sample.productionOrderId);
+    if (productId == null) {
+      return false;
+    }
+
+    final parameter = state.analysisParameters
+        .where((p) => p.id == parameterId)
+        .firstOrNull;
+    if (parameter == null || parameter.productId != productId) {
+      _emitValidationError();
+      return false;
+    }
+
     safeEmit(
       ProductionQualityCreating(
         samples: state.samples,
@@ -221,6 +259,71 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         _emitError(failure);
         return false;
     }
+  }
+
+  Future<List<ProductionOrderLookup>> searchProductionOrders({
+    String? search,
+  }) async {
+    final result = await _loadOrders(search: search);
+    switch (result) {
+      case ApiSuccess<List<ProductionOrderLookup>>(data: final orders):
+        return orders;
+      case ApiFailure<List<ProductionOrderLookup>>(failure: final failure):
+        _emitError(failure);
+        return [];
+    }
+  }
+
+  Future<ProductionOrderLookup?> loadProductionOrderById(int id) async {
+    final result = await _loadOrderById(id);
+    switch (result) {
+      case ApiSuccess<ProductionOrderLookup>(data: final order):
+        return order;
+      case ApiFailure<ProductionOrderLookup>(failure: final failure):
+        _emitError(failure);
+        return null;
+    }
+  }
+
+  Future<int?> resolveOrderProductId(int productionOrderId) async {
+    final result = await _loadOrderById(productionOrderId);
+    switch (result) {
+      case ApiSuccess<ProductionOrderLookup>(data: final order):
+        if (order.productId <= 0) {
+          _emitValidationError();
+          return null;
+        }
+        return order.productId;
+      case ApiFailure<ProductionOrderLookup>(failure: final failure):
+        _emitError(failure);
+        return null;
+    }
+  }
+
+  Future<void> loadAnalysisParameters() async {
+    final result = await _loadAnalysisParams();
+    switch (result) {
+      case ApiSuccess<List<ProductionAnalysisParameterLookup>>(
+        data: final params,
+      ):
+        safeEmit(_loaded(analysisParameters: params));
+      case ApiFailure<List<ProductionAnalysisParameterLookup>>(
+        failure: final failure,
+      ):
+        _emitError(failure);
+    }
+  }
+
+  Future<int?> resolveProductIdForSample(int sampleId) async {
+    final sample = state.samples.where((s) => s.id == sampleId).firstOrNull;
+    if (sample == null) return null;
+    final order = await loadProductionOrderById(sample.productionOrderId);
+    if (order == null || order.productId <= 0) return null;
+    return order.productId;
+  }
+
+  bool areParametersMatchingProduct(int productId) {
+    return state.analysisParameters.any((p) => p.productId == productId);
   }
 
   Future<void> loadChecks() async {
@@ -283,6 +386,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       isLoadingSamples: isLoadingSamples,
       isLoadingResults: isLoadingResults,
       isLoadingChecks: isLoadingChecks,
+      analysisParameters: state.analysisParameters,
     );
   }
 
@@ -299,6 +403,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     int? checksTotalCount,
     int? checksPage,
     bool? checksHasMore,
+    List<ProductionAnalysisParameterLookup>? analysisParameters,
   }) {
     return ProductionQualityLoaded(
       samples: samples ?? state.samples,
@@ -313,6 +418,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       checksTotalCount: checksTotalCount ?? state.checksTotalCount,
       checksPage: checksPage ?? state.checksPage,
       checksHasMore: checksHasMore ?? state.checksHasMore,
+      analysisParameters: analysisParameters ?? state.analysisParameters,
     );
   }
 
@@ -332,6 +438,31 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         checksTotalCount: state.checksTotalCount,
         checksPage: state.checksPage,
         checksHasMore: state.checksHasMore,
+        analysisParameters: state.analysisParameters,
+      ),
+    );
+  }
+
+  void _emitValidationError() {
+    safeEmit(
+      ProductionQualityError(
+        failure: const Failure(
+          code: FailureCode.validation,
+          messageKey: 'failureValidation',
+        ),
+        samples: state.samples,
+        samplesTotalCount: state.samplesTotalCount,
+        samplesPage: state.samplesPage,
+        samplesHasMore: state.samplesHasMore,
+        results: state.results,
+        resultsTotalCount: state.resultsTotalCount,
+        resultsPage: state.resultsPage,
+        resultsHasMore: state.resultsHasMore,
+        checks: state.checks,
+        checksTotalCount: state.checksTotalCount,
+        checksPage: state.checksPage,
+        checksHasMore: state.checksHasMore,
+        analysisParameters: state.analysisParameters,
       ),
     );
   }

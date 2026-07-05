@@ -5,6 +5,7 @@ import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../auth/domain/entities/auth_user.dart';
 import '../../domain/entities/home_menu_section.dart';
 
@@ -168,7 +169,7 @@ class _DesktopMenuItem extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: Colors.transparent,
+        color: PernitColors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8.r),
           onTap: onTap,
@@ -179,12 +180,12 @@ class _DesktopMenuItem extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected
                   ? PernitColors.primary.withValues(alpha: 0.1)
-                  : Colors.transparent,
+                  : PernitColors.transparent,
               borderRadius: BorderRadius.circular(8.r),
               border: Border.all(
                 color: selected
                     ? PernitColors.primary.withValues(alpha: 0.18)
-                    : Colors.transparent,
+                    : PernitColors.transparent,
               ),
             ),
             child: Row(
@@ -238,24 +239,14 @@ class _MenuLogoutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
+    return PernitButton(
+      label: label,
+      icon: Icons.logout_rounded,
+      isLoading: isLoggingOut,
       onPressed: onPressed,
-      icon: isLoggingOut
-          ? SizedBox.square(
-              dimension: 16.r,
-              child: const CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.logout_rounded),
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: PernitColors.danger,
-        side: const BorderSide(color: PernitColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-          fontSize: 14.sp.clamp(12, 16).toDouble(),
-          fontWeight: PernitFontWeights.bold,
-        ),
-      ),
+      variant: PernitButtonVariant.outlined,
+      tone: PernitButtonTone.danger,
+      height: 44,
     );
   }
 }

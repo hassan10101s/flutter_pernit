@@ -10,7 +10,8 @@ void main() {
         'id': 1,
         'sample': 10,
         'sample_no': 'S-001',
-        'parameter': {'id': 5, 'name': 'pH'},
+        'parameter': {'id': 5},
+        'parameter_name': 'pH',
         'value': '7.2',
         'measured_by': 3,
         'measured_at': '2026-07-01T14:30:00Z',
@@ -27,6 +28,23 @@ void main() {
       expect(model.parameterName, 'pH');
       expect(model.value, '7.2');
       expect(model.isWithinRange, true);
+    });
+
+    test('fromJson reads parameter_name from top-level not parameter.name', () {
+      final json = {
+        'id': 1,
+        'sample': 10,
+        'parameter': {'id': 5, 'name': 'Legacy Name'},
+        'parameter_name': 'Top-Level Name',
+        'value': '7.2',
+        'is_within_range': true,
+        'created_at': '2026-07-01T14:30:00Z',
+      };
+
+      final model = ProductionLabResultModel.fromJson(json);
+
+      expect(model.parameterName, 'Top-Level Name');
+      expect(model.parameterName, isNot('Legacy Name'));
     });
 
     test('toJson does not contain measured_value', () {

@@ -19,33 +19,44 @@ class PernitPanelHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: PernitColors.border),
-      ),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 4.h),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, color: PernitColors.primary, size: 28.r),
-          horizontalSpace(12),
+          Container(
+            width: 36.r,
+            height: 36.r,
+            decoration: BoxDecoration(
+              color: PernitColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Icon(icon, color: PernitColors.primary, size: 21.r),
+          ),
+          horizontalSpace(10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: PernitFontWeights.bold,
                     color: PernitColors.textStrong,
+                    height: 1.15,
                   ),
                 ),
-                verticalSpace(4),
+                verticalSpace(2),
                 Text(
                   subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: PernitColors.textMuted,
+                    height: 1.25,
                   ),
                 ),
               ],

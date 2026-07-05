@@ -84,17 +84,16 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    if (accessToken != null && accessToken.isNotEmpty) {
-      return ApiSuccess(
-        AuthSession(
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-          user: user,
-        ),
-      );
-    }
-
     if (!_envConfig.hasApiBaseUrl) {
+      if (accessToken != null && accessToken.isNotEmpty) {
+        return ApiSuccess(
+          AuthSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            user: user,
+          ),
+        );
+      }
       return const ApiFailure(
         Failure(
           code: FailureCode.unknown,
@@ -105,6 +104,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final hasConnection = await _connectionChecker.hasConnection;
     if (!hasConnection) {
+      if (accessToken != null && accessToken.isNotEmpty) {
+        return ApiSuccess(
+          AuthSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            user: user,
+          ),
+        );
+      }
       return const ApiFailure(
         Failure(
           code: FailureCode.internetRequired,
@@ -113,7 +121,34 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    return _refreshStoredSession(refreshToken: refreshToken, user: user);
+    if (accessToken != null && accessToken.isNotEmpty) {
+      final verifyFailure = await _verifyStoredAccessToken(accessToken);
+      if (verifyFailure == null) {
+        return ApiSuccess(
+          AuthSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            user: user,
+          ),
+        );
+      }
+
+      if (!_shouldRefreshAfterVerifyFailure(verifyFailure)) {
+        return ApiSuccess(
+          AuthSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            user: user,
+          ),
+        );
+      }
+    }
+
+    return _refreshStoredSession(
+      refreshToken: refreshToken,
+      user: user,
+      fallbackAccessToken: accessToken,
+    );
   }
 
   @override
@@ -167,6 +202,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResult<AuthSession>> _refreshStoredSession({
     required String refreshToken,
     required AuthUser user,
+    String? fallbackAccessToken,
   }) async {
     try {
       final tokenPair = await _remoteDataSource.refreshToken(refreshToken);
@@ -192,10 +228,40 @@ class AuthRepositoryImpl implements AuthRepository {
       return ApiSuccess(session);
     } on Object catch (error) {
       final failure = _apiErrorHandler.handle(error);
-      if (failure.code == FailureCode.unauthorized) {
+      if (_isInvalidRefreshFailure(failure)) {
         await _tokenManager.clearTokens();
+      }
+      if (!_isInvalidRefreshFailure(failure) &&
+          fallbackAccessToken != null &&
+          fallbackAccessToken.isNotEmpty) {
+        return ApiSuccess(
+          AuthSession(
+            accessToken: fallbackAccessToken,
+            refreshToken: refreshToken,
+            user: user,
+          ),
+        );
       }
       return ApiFailure(failure);
     }
+  }
+
+  Future<Failure?> _verifyStoredAccessToken(String accessToken) async {
+    try {
+      await _remoteDataSource.verifyToken(accessToken);
+      return null;
+    } on Object catch (error) {
+      return _apiErrorHandler.handle(error);
+    }
+  }
+
+  bool _shouldRefreshAfterVerifyFailure(Failure failure) {
+    return failure.code == FailureCode.unauthorized ||
+        failure.code == FailureCode.validation;
+  }
+
+  bool _isInvalidRefreshFailure(Failure failure) {
+    return failure.code == FailureCode.unauthorized ||
+        failure.code == FailureCode.validation;
   }
 }

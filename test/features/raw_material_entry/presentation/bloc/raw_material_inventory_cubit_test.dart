@@ -69,6 +69,8 @@ RawMaterialInventoryCubit _cubit(_MockRawRepository repository) {
     LoadRawMaterialWorkflowUseCase(repository),
     RecordRawMaterialActualWeightUseCase(repository),
     LoadRawMaterialStockUseCase(repository),
+    LoadRawMaterialStockMovementsUseCase(repository),
+    CreateRawMaterialStockMovementUseCase(repository),
   );
 }
 
@@ -162,6 +164,18 @@ class _MockRawRepository implements RawMaterialEntryRepository {
     }
   }
 
+  @override
+  Future<ApiResult<RawMaterialStockMovementPage>>
+  fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<RawMaterialStockMovement>> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  ) => throw UnimplementedError();
+
   RawMaterialStockItem _stockItem(int id, {double qty = 5}) {
     return RawMaterialStockItem(
       id: id,
@@ -205,6 +219,32 @@ class _MockRawRepository implements RawMaterialEntryRepository {
   @override
   Future<ApiResult<ProductStockItem>> addProductStock(
     ProductStockDraft draft,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<ProductStockMovementPage>> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<ProductStockMovement>> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<ProductionStockReceiveCandidatePage>>
+  fetchProductionStockReceiveCandidates({required int page}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<ApiResult<ProductionStockReceiveDetail>> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<ApiResult<bool>> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
   ) => throw UnimplementedError();
 
   @override

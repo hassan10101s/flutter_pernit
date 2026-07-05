@@ -48,6 +48,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get failureUnauthorized => 'اسم المستخدم أو كلمة المرور غير صحيحة.';
 
   @override
+  String get failureSessionExpired =>
+      'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
   String get failureForbidden => 'ليس لديك صلاحية للوصول إلى هذه المنطقة.';
 
   @override
@@ -72,6 +76,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get failureUnknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+
+  @override
+  String get failureRetry => 'إعادة المحاولة';
 
   @override
   String get homeTitle => 'الرئيسية';
@@ -1051,5 +1058,503 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get prodQualityResolvingProduct => 'جارٍ تحديد المنتج...';
+
+  @override
+  String get prodQualityNoParametersForProduct =>
+      'لا توجد بارامترات تحليل تطابق منتج هذه العينة. لا يمكن إرسال النتيجة.';
+
+  @override
   String get inventoryPdfExportError => 'فشل تصدير PDF. حاول مرة أخرى.';
+
+  @override
+  String get commercialHubSubtitle =>
+      'إدارة المشتريات والمبيعات ودخول الخامات.';
+
+  @override
+  String get rawMaterialEntryTitle => 'دخول الخامات';
+
+  @override
+  String get rawMaterialEntrySubtitle => 'تسجيل الخامات الواردة.';
+
+  @override
+  String get purchaseOrdersTitle => 'أوامر الشراء';
+
+  @override
+  String get purchaseOrdersSubtitle => 'إنشاء وإدارة أوامر الشراء.';
+
+  @override
+  String get salesOrdersTitle => 'أوامر البيع';
+
+  @override
+  String get salesOrdersSubtitle => 'إنشاء وإدارة أوامر البيع.';
+
+  @override
+  String get purchaseOrderCreate => 'إنشاء أمر شراء';
+
+  @override
+  String get purchaseOrderEdit => 'تعديل أمر شراء';
+
+  @override
+  String get purchaseOrderSupplier => 'المورد';
+
+  @override
+  String get purchaseOrderSupplierHint => 'ابحث باسم المورد';
+
+  @override
+  String get purchaseOrderExpectedDate => 'التاريخ المتوقع';
+
+  @override
+  String get purchaseOrderExpectedDateHint => 'YYYY-MM-DD';
+
+  @override
+  String get purchaseOrderNotes => 'ملاحظات';
+
+  @override
+  String get purchaseOrderNotesHint => 'ملاحظات اختيارية';
+
+  @override
+  String get purchaseOrderSave => 'حفظ الأمر';
+
+  @override
+  String get purchaseOrderDeleteConfirm => 'حذف أمر الشراء هذا؟';
+
+  @override
+  String get purchaseOrderNoOrders => 'لا توجد أوامر شراء.';
+
+  @override
+  String get purchaseOrderDetailCreate => 'إضافة بند';
+
+  @override
+  String get purchaseOrderDetailEdit => 'تعديل بند';
+
+  @override
+  String get purchaseOrderDetailRawMaterial => 'الخامة';
+
+  @override
+  String get purchaseOrderDetailRawMaterialHint => 'ابحث عن خامة';
+
+  @override
+  String get purchaseOrderDetailQuantity => 'الكمية';
+
+  @override
+  String get purchaseOrderDetailQuantityHint => 'أدخل الكمية';
+
+  @override
+  String get purchaseOrderDetailUnit => 'الوحدة';
+
+  @override
+  String get purchaseOrderDetailUnitHint => 'اختر الوحدة';
+
+  @override
+  String get purchaseOrderDetailPriceUnit => 'سعر الوحدة';
+
+  @override
+  String get purchaseOrderDetailPriceUnitHint => 'أدخل سعر الوحدة';
+
+  @override
+  String get purchaseOrderDetailDeleteConfirm => 'حذف هذا البند؟';
+
+  @override
+  String get purchaseOrderDetailNoItems => 'لا توجد بنود.';
+
+  @override
+  String get purchaseOrderReceivedQuantity => 'المستلم';
+
+  @override
+  String get purchaseOrderAvailable => 'المتاح';
+
+  @override
+  String get salesOrderCreate => 'إنشاء أمر بيع';
+
+  @override
+  String get salesOrderEdit => 'تعديل أمر بيع';
+
+  @override
+  String get salesOrderCustomer => 'العميل';
+
+  @override
+  String get salesOrderCustomerHint => 'ابحث باسم العميل';
+
+  @override
+  String get salesOrderWarehouseSource => 'المخزن المصدر';
+
+  @override
+  String get salesOrderWarehouseSourceHint => 'اختر المخزن';
+
+  @override
+  String get salesOrderDeliveryDate => 'تاريخ التسليم';
+
+  @override
+  String get salesOrderDeliveryDateHint => 'YYYY-MM-DD';
+
+  @override
+  String get salesOrderOrderNo => 'رقم الأمر';
+
+  @override
+  String get salesOrderOrderNoHint => 'أدخل رقم الأمر';
+
+  @override
+  String get salesOrderNotes => 'ملاحظات';
+
+  @override
+  String get salesOrderNotesHint => 'ملاحظات اختيارية';
+
+  @override
+  String get salesOrderTotalOrdered => 'الإجمالي المطلوب';
+
+  @override
+  String get salesOrderTotalLoaded => 'الإجمالي المحمّل';
+
+  @override
+  String get salesOrderSave => 'حفظ الأمر';
+
+  @override
+  String get salesOrderDeleteConfirm => 'حذف أمر البيع هذا؟';
+
+  @override
+  String get salesOrderNoOrders => 'لا توجد أوامر بيع.';
+
+  @override
+  String get salesOrderDetailCreate => 'إضافة منتج';
+
+  @override
+  String get salesOrderDetailEdit => 'تعديل منتج';
+
+  @override
+  String get salesOrderDetailProduct => 'المنتج';
+
+  @override
+  String get salesOrderDetailProductHint => 'ابحث عن منتج';
+
+  @override
+  String get salesOrderDetailQuantity => 'الكمية';
+
+  @override
+  String get salesOrderDetailQuantityHint => 'أدخل الكمية';
+
+  @override
+  String get salesOrderDetailPriceUnit => 'سعر الوحدة';
+
+  @override
+  String get salesOrderDetailPriceUnitHint => 'أدخل سعر الوحدة';
+
+  @override
+  String get salesOrderDetailDeleteConfirm => 'حذف هذا البند؟';
+
+  @override
+  String get salesOrderDetailNoItems => 'لا توجد بنود.';
+
+  @override
+  String get salesOrderLoadedQuantity => 'المحمّل';
+
+  @override
+  String get salesOrderStatusTitle => 'تغيير الحالة';
+
+  @override
+  String get salesOrderStatusCurrent => 'الحالة الحالية';
+
+  @override
+  String get salesOrderStatusUpdate => 'تحديث الحالة';
+
+  @override
+  String salesOrderStatusConfirm(String status) {
+    return 'تغيير الحالة إلى $status؟';
+  }
+
+  @override
+  String get salesOrderStatusSuccess => 'تم تحديث الحالة.';
+
+  @override
+  String get orderStatusDraft => 'مسودة';
+
+  @override
+  String get orderStatusConfirmed => 'مؤكد';
+
+  @override
+  String get orderStatusLoading => 'جار التحميل';
+
+  @override
+  String get orderStatusCompleted => 'مكتمل';
+
+  @override
+  String get orderStatusPartial => 'جزئي';
+
+  @override
+  String get orderStatusCancelled => 'ملغي';
+
+  @override
+  String get orderStatusPlanned => 'مخطط';
+
+  @override
+  String get orderStatusReserved => 'محجوز';
+
+  @override
+  String get orderStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get productionOrdersTitle => 'أوامر الإنتاج';
+
+  @override
+  String get productionOrdersSubtitle => 'إدارة أوامر الإنتاج.';
+
+  @override
+  String get productionMaterialsTitle => 'مواد الإنتاج';
+
+  @override
+  String get productionCurrentTitle => 'الإنتاج الحالي';
+
+  @override
+  String get productionStatusTitle => 'الحالة والإجراءات';
+
+  @override
+  String get productionCreateOrder => 'إنشاء أمر';
+
+  @override
+  String get productionEditOrder => 'تعديل أمر';
+
+  @override
+  String get productionProductName => 'اسم المنتج';
+
+  @override
+  String get productionProductNameHint => 'أدخل اسم المنتج';
+
+  @override
+  String get productionFormula => 'التركيبة';
+
+  @override
+  String get productionFormulaHint => 'ابحث عن تركيبة';
+
+  @override
+  String get productionTotalTons => 'إجمالي الأطنان';
+
+  @override
+  String get productionTotalTonsHint => 'أدخل إجمالي الأطنان';
+
+  @override
+  String get productionScheduledStart => 'البداية المجدولة';
+
+  @override
+  String get productionScheduledStartHint => 'YYYY-MM-DD';
+
+  @override
+  String get productionWarehouse => 'مخزن المنتج النهائي';
+
+  @override
+  String get productionWarehouseHint => 'اختر المخزن';
+
+  @override
+  String get productionOrderNo => 'رقم الأمر';
+
+  @override
+  String get productionOrderDeleteConfirm => 'حذف أمر الإنتاج هذا؟';
+
+  @override
+  String get productionNoOrders => 'لا توجد أوامر إنتاج.';
+
+  @override
+  String get productionMaterialCreate => 'إضافة مادة';
+
+  @override
+  String get productionMaterialEdit => 'تعديل مادة';
+
+  @override
+  String get productionMaterialRawMaterial => 'الخامة';
+
+  @override
+  String get productionMaterialRawMaterialHint => 'ابحث عن خامة واردة';
+
+  @override
+  String get productionMaterialQuantityTons => 'الكمية (طن)';
+
+  @override
+  String get productionMaterialQuantityTonsHint => 'أدخل الأطنان';
+
+  @override
+  String get productionMaterialDeleteConfirm => 'حذف هذه المادة؟';
+
+  @override
+  String get productionNoMaterials => 'لا توجد مواد لهذا الأمر.';
+
+  @override
+  String get productionStatusCurrent => 'الحالة الحالية';
+
+  @override
+  String get productionStatusUpdate => 'تحديث الحالة';
+
+  @override
+  String productionStatusConfirm(String status) {
+    return 'تغيير الحالة إلى $status؟';
+  }
+
+  @override
+  String get productionStatusSuccess => 'تم تحديث الحالة.';
+
+  @override
+  String get productionReserveConfirm => 'تأكيد حجز المواد؟';
+
+  @override
+  String get productionReserveSuccess => 'تم حجز المواد.';
+
+  @override
+  String get productionCurrentEmpty => 'لا توجد أوامر إنتاج نشطة.';
+
+  @override
+  String get prodStatusPlanned => 'مخطط';
+
+  @override
+  String get prodStatusReserved => 'محجوز';
+
+  @override
+  String get prodStatusInProgress => 'قيد التشغيل';
+
+  @override
+  String get prodStatusCompleted => 'مكتمل';
+
+  @override
+  String get prodStatusCancelled => 'ملغي';
+
+  @override
+  String get inventoryRawWarehouseTab => 'مخزن الخامات';
+
+  @override
+  String get inventoryProductWarehouseTab => 'مخزن المنتجات';
+
+  @override
+  String get rawInventoryManualMovementTab => 'حركة يدوية';
+
+  @override
+  String get productInventoryStockTab => 'مخزون المنتج';
+
+  @override
+  String get productInventoryReceiveTab => 'استلام من الإنتاج';
+
+  @override
+  String get productInventoryManualMovementTab => 'حركة يدوية';
+
+  @override
+  String get inventoryMovementHistoryTitle => 'حركة المخزون';
+
+  @override
+  String get inventoryMovementManualTitle => 'حركة مخزون يدوية';
+
+  @override
+  String get inventoryMovementIn => 'دخول';
+
+  @override
+  String get inventoryMovementOut => 'خروج';
+
+  @override
+  String get inventoryMovementType => 'نوع الحركة';
+
+  @override
+  String get inventoryMovementQuantity => 'كمية الحركة';
+
+  @override
+  String get inventoryMovementConfirm => 'تأكيد تسجيل حركة المخزون اليدوية؟';
+
+  @override
+  String get inventoryMovementSuccess => 'تم تسجيل حركة المخزون.';
+
+  @override
+  String get inventoryMovementSelectStock => 'اختر صنف مخزون أولا.';
+
+  @override
+  String get inventoryMovementRequired =>
+      'اختر الصنف ونوع الحركة وأدخل كمية أكبر من صفر.';
+
+  @override
+  String get inventoryMovementEmpty => 'لا توجد حركات مسجلة لهذا الصنف.';
+
+  @override
+  String get inventoryMovementUser => 'المستخدم';
+
+  @override
+  String get inventoryMovementTime => 'الوقت';
+
+  @override
+  String get inventoryMovementReference => 'المرجع';
+
+  @override
+  String get inventoryMovementManualReference => 'حركة يدوية';
+
+  @override
+  String get inventoryMovementLoadMore => 'تحميل حركات أكثر';
+
+  @override
+  String get productReceiveEmpty =>
+      'لا توجد قرارات جودة إنتاج مقبولة تنتظر الاستلام بالمخزن.';
+
+  @override
+  String get productReceiveAction => 'استلام بالمخزن';
+
+  @override
+  String productReceiveConfirm(String quantity) {
+    return 'استلام $quantity في مخزون المنتج النهائي؟';
+  }
+
+  @override
+  String get productReceiveSuccess => 'تم استلام المنتج النهائي في المخزون.';
+
+  @override
+  String productReceiveRemaining(String quantity) {
+    return 'المتبقي للاستلام: $quantity';
+  }
+
+  @override
+  String get productReceiveWarehouseMissing =>
+      'اختر مخزن المنتج النهائي قبل الاستلام.';
+
+  @override
+  String get productReceiveAlreadyDone =>
+      'لا توجد كمية متبقية للاستلام لهذا الأمر.';
+
+  @override
+  String get productReceiveDetailLoading =>
+      'جار تحميل تفاصيل استلام الإنتاج...';
+
+  @override
+  String get commonSearch => 'بحث';
+
+  @override
+  String get commonFilter => 'تصفية';
+
+  @override
+  String get commonAllStatuses => 'جميع الحالات';
+
+  @override
+  String get commonCreate => 'إنشاء';
+
+  @override
+  String get commonEdit => 'تعديل';
+
+  @override
+  String get commonDelete => 'حذف';
+
+  @override
+  String get commonSave => 'حفظ';
+
+  @override
+  String get commonCancel => 'إلغاء';
+
+  @override
+  String get commonLoading => 'جار التحميل...';
+
+  @override
+  String get commonError => 'حدث خطأ.';
+
+  @override
+  String get commonRetry => 'إعادة المحاولة';
+
+  @override
+  String get commonNoResults => 'لا توجد نتائج.';
+
+  @override
+  String get commonFieldRequired => 'هذا الحقل مطلوب.';
+
+  @override
+  String get orderSearchHint => 'ابحث برقم الأمر أو الاسم...';
+
+  @override
+  String get orderStatusFilter => 'تصفية حسب الحالة';
 }

@@ -7,6 +7,7 @@ import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/network/websocket/notification_web_socket_service.dart';
 import '../../../../core/network/websocket/ws_notification_event.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_action_icon_button.dart';
 
 class NotificationBadgeWidget extends StatefulWidget {
   final VoidCallback? onTap;
@@ -62,8 +63,8 @@ class _NotificationBadgeWidgetState extends State<NotificationBadgeWidget> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        IconButton(
-          icon: const Icon(Icons.notifications_outlined),
+        PernitActionIconButton(
+          icon: Icons.notifications_outlined,
           tooltip: AppLocalizations.of(context)!.notificationButton,
           onPressed: widget.onTap,
         ),
@@ -81,7 +82,7 @@ class _NotificationBadgeWidgetState extends State<NotificationBadgeWidget> {
               child: Text(
                 _unreadCount > 99 ? '99+' : '$_unreadCount',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: PernitColors.textInverse,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),

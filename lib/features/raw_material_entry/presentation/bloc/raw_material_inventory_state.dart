@@ -4,7 +4,11 @@ import '../../../../core/errors/failure.dart';
 import '../../domain/entities/inventory_workflow.dart';
 import '../../domain/entities/raw_material_entry.dart';
 
-enum RawMaterialInventoryAction { recordingWeight }
+enum RawMaterialInventoryAction {
+  recordingWeight,
+  loadingMovements,
+  creatingMovement,
+}
 
 sealed class RawMaterialInventoryState extends Equatable {
   final List<RawMaterialEntry> entries;
@@ -16,7 +20,13 @@ sealed class RawMaterialInventoryState extends Equatable {
   final int stockPage;
   final bool stockHasNextPage;
   final bool stockWasTruncated;
+  final RawMaterialStockItem? selectedStockItem;
+  final List<RawMaterialStockMovement> stockMovements;
+  final int movementTotalCount;
+  final int movementPage;
+  final bool movementHasNextPage;
   final int? activeBatchId;
+  final int? activeStockItemId;
   final DateTime? lastLoadedAt;
 
   const RawMaterialInventoryState({
@@ -29,7 +39,13 @@ sealed class RawMaterialInventoryState extends Equatable {
     this.stockPage = 1,
     this.stockHasNextPage = false,
     this.stockWasTruncated = false,
+    this.selectedStockItem,
+    this.stockMovements = const [],
+    this.movementTotalCount = 0,
+    this.movementPage = 1,
+    this.movementHasNextPage = false,
     this.activeBatchId,
+    this.activeStockItemId,
     this.lastLoadedAt,
   });
 
@@ -48,7 +64,13 @@ sealed class RawMaterialInventoryState extends Equatable {
     stockPage,
     stockHasNextPage,
     stockWasTruncated,
+    selectedStockItem,
+    stockMovements,
+    movementTotalCount,
+    movementPage,
+    movementHasNextPage,
     activeBatchId,
+    activeStockItemId,
     lastLoadedAt,
   ];
 }
@@ -61,6 +83,11 @@ final class RawMaterialInventoryLoading extends RawMaterialInventoryState {
   const RawMaterialInventoryLoading({
     super.entries,
     super.stockItems,
+    super.selectedStockItem,
+    super.stockMovements,
+    super.movementTotalCount,
+    super.movementPage,
+    super.movementHasNextPage,
     super.lastLoadedAt,
   });
 }
@@ -76,6 +103,11 @@ final class RawMaterialInventoryLoaded extends RawMaterialInventoryState {
     required super.stockPage,
     required super.stockHasNextPage,
     required super.stockWasTruncated,
+    super.selectedStockItem,
+    super.stockMovements,
+    super.movementTotalCount,
+    super.movementPage,
+    super.movementHasNextPage,
     required super.lastLoadedAt,
   });
 }
@@ -91,6 +123,11 @@ final class RawMaterialInventoryLoadingMore extends RawMaterialInventoryState {
     required super.stockPage,
     required super.stockHasNextPage,
     required super.stockWasTruncated,
+    super.selectedStockItem,
+    super.stockMovements,
+    super.movementTotalCount,
+    super.movementPage,
+    super.movementHasNextPage,
     super.lastLoadedAt,
   });
 }
@@ -110,7 +147,13 @@ final class RawMaterialInventoryWorking extends RawMaterialInventoryState {
     required super.stockPage,
     required super.stockHasNextPage,
     required super.stockWasTruncated,
+    super.selectedStockItem,
+    super.stockMovements,
+    super.movementTotalCount,
+    super.movementPage,
+    super.movementHasNextPage,
     super.activeBatchId,
+    super.activeStockItemId,
     super.lastLoadedAt,
   });
 
@@ -132,7 +175,13 @@ final class RawMaterialInventoryError extends RawMaterialInventoryState {
     required super.stockPage,
     required super.stockHasNextPage,
     required super.stockWasTruncated,
+    super.selectedStockItem,
+    super.stockMovements,
+    super.movementTotalCount,
+    super.movementPage,
+    super.movementHasNextPage,
     super.activeBatchId,
+    super.activeStockItemId,
     super.lastLoadedAt,
   });
 

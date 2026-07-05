@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_action_icon_button.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../notifications/presentation/bloc/notification_cubit.dart';
 import '../../../notifications/presentation/bloc/notification_state.dart';
 import '../../domain/entities/notification.dart';
@@ -39,6 +41,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
   }
 
+  Future<void> _refreshNotifications() async {
+    final cubit = context.read<NotificationCubit>();
+    cubit.refresh();
+    await cubit.stream.firstWhere(
+      (s) => s is NotificationLoaded || s is NotificationError,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -49,8 +59,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
           BlocBuilder<NotificationCubit, NotificationState>(
             builder: (context, state) {
               if (state is NotificationLoaded && state.unreadCount > 0) {
-                return IconButton(
-                  icon: const Icon(Icons.done_all_rounded),
+                return PernitActionIconButton(
+                  icon: Icons.done_all_rounded,
                   tooltip: l10n.notificationMarkAllRead,
                   onPressed: () =>
                       context.read<NotificationCubit>().markAllRead(),
@@ -78,19 +88,28 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   Widget _buildLoaded(AppLocalizations l10n, NotificationLoaded state) {
     if (state.notifications.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      return RefreshIndicator(
+        onRefresh: _refreshNotifications,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: 32.w),
           children: [
+            SizedBox(height: MediaQuery.sizeOf(context).height * 0.24),
             Icon(
               Icons.notifications_off_outlined,
               size: 64.r,
               color: PernitColors.textSubtle,
             ),
             verticalSpace(16),
-            Text(
-              l10n.notificationEmpty,
-              style: TextStyle(color: PernitColors.textMuted, fontSize: 16.sp),
+            Center(
+              child: Text(
+                l10n.notificationEmpty,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: PernitColors.textMuted,
+                  fontSize: 16.sp,
+                ),
+              ),
             ),
           ],
         ),
@@ -98,12 +117,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: () async {
-        context.read<NotificationCubit>().refresh();
-        await context.read<NotificationCubit>().stream.firstWhere(
-          (s) => s is NotificationLoaded || s is NotificationError,
-        );
-      },
+      onRefresh: _refreshNotifications,
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           if (notification is ScrollUpdateNotification) {
@@ -145,19 +159,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 32.w),
             child: Text(
-              FailureMessageLocalizer.messageFor(
-                l10n,
-                state.failure.messageKey,
-              ),
+              FailureMessageLocalizer.messageForFailure(l10n, state.failure),
               textAlign: TextAlign.center,
               style: TextStyle(color: PernitColors.textMuted, fontSize: 16.sp),
             ),
           ),
           verticalSpace(16),
-          FilledButton.tonalIcon(
+          PernitButton(
+            fullWidth: false,
+            height: 44,
+            variant: PernitButtonVariant.outlined,
             onPressed: () => context.read<NotificationCubit>().refresh(),
-            icon: const Icon(Icons.refresh),
-            label: Text(l10n.notificationRetry),
+            icon: Icons.refresh_rounded,
+            label: l10n.notificationRetry,
           ),
         ],
       ),

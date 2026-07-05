@@ -304,6 +304,57 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
   }
 
   @override
+  Future<ApiResult<RawMaterialStockMovementPage>>
+  fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) async {
+    if (inventoryRawMaterialId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    final guard = await _ensureReady<RawMaterialStockMovementPage>();
+    if (guard != null) {
+      return guard;
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.fetchRawMaterialStockMovements(
+          inventoryRawMaterialId: inventoryRawMaterialId,
+          page: page,
+        ),
+      );
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<RawMaterialStockMovement>> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  ) async {
+    final guard = await _ensureReady<RawMaterialStockMovement>();
+    if (guard != null) {
+      return guard;
+    }
+    if (!draft.isValid) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.createRawMaterialStockMovement(draft),
+      );
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
   Future<ApiResult<ProductStockPage>> fetchProductStock({
     required int page,
   }) async {
@@ -314,6 +365,56 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
 
     try {
       return ApiSuccess(await _remoteDataSource.fetchProductStock(page: page));
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovementPage>> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  }) async {
+    if (inventoryProductId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    final guard = await _ensureReady<ProductStockMovementPage>();
+    if (guard != null) {
+      return guard;
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.fetchProductStockMovements(
+          inventoryProductId: inventoryProductId,
+          page: page,
+        ),
+      );
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovement>> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  ) async {
+    final guard = await _ensureReady<ProductStockMovement>();
+    if (guard != null) {
+      return guard;
+    }
+    if (!draft.isValid) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.createProductStockMovement(draft),
+      );
     } on Object catch (error) {
       return ApiFailure(_apiErrorHandler.handle(error));
     }
@@ -335,6 +436,70 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
 
     try {
       return ApiSuccess(await _remoteDataSource.addProductStock(draft));
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveCandidatePage>>
+  fetchProductionStockReceiveCandidates({required int page}) async {
+    final guard = await _ensureReady<ProductionStockReceiveCandidatePage>();
+    if (guard != null) {
+      return guard;
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.fetchProductionStockReceiveCandidates(
+          page: page,
+        ),
+      );
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveDetail>> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  ) async {
+    if (candidate.sampleId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    final guard = await _ensureReady<ProductionStockReceiveDetail>();
+    if (guard != null) {
+      return guard;
+    }
+
+    try {
+      return ApiSuccess(
+        await _remoteDataSource.fetchProductionReceiveDetail(candidate),
+      );
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<bool>> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  ) async {
+    final guard = await _ensureReady<bool>();
+    if (guard != null) {
+      return guard;
+    }
+    if (!draft.isValid) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+
+    try {
+      await _remoteDataSource.receiveProductionFinishedGoods(draft);
+      return const ApiSuccess(true);
     } on Object catch (error) {
       return ApiFailure(_apiErrorHandler.handle(error));
     }

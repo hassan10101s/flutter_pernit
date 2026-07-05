@@ -29,11 +29,11 @@ class QualityAnalysisSamplesCard extends StatelessWidget {
       key: const ValueKey('qualityAnalysisSamplesCard'),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: PernitColors.shadowMuted,
             blurRadius: 16.r,
             offset: Offset(0, 5.h),
           ),
@@ -52,7 +52,7 @@ class QualityAnalysisSamplesCard extends StatelessWidget {
                   height: 44.r,
                   decoration: BoxDecoration(
                     color: PernitColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Icon(
                     Icons.biotech_outlined,
@@ -132,7 +132,7 @@ class _BatchSamplesSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 9.h),
             decoration: BoxDecoration(
               color: PernitColors.background,
-              borderRadius: BorderRadius.circular(11.r),
+              borderRadius: BorderRadius.circular(8.r),
               border: Border.all(color: PernitColors.borderSoft),
             ),
             child: Row(
@@ -259,7 +259,7 @@ class _AnalysisSampleRow extends StatelessWidget {
             label: actionLabel,
             icon: isComplete ? Icons.edit_outlined : Icons.add_chart_outlined,
             height: 40,
-            borderRadius: 9,
+            borderRadius: 8,
             variant: isComplete
                 ? PernitButtonVariant.outlined
                 : PernitButtonVariant.filled,

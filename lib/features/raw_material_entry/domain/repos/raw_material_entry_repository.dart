@@ -63,7 +63,37 @@ abstract class RawMaterialEntryRepository {
     required int page,
   });
 
+  Future<ApiResult<RawMaterialStockMovementPage>>
+  fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  });
+
+  Future<ApiResult<RawMaterialStockMovement>> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  );
+
   Future<ApiResult<ProductStockPage>> fetchProductStock({required int page});
 
+  Future<ApiResult<ProductStockMovementPage>> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  });
+
+  Future<ApiResult<ProductStockMovement>> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  );
+
   Future<ApiResult<ProductStockItem>> addProductStock(ProductStockDraft draft);
+
+  Future<ApiResult<ProductionStockReceiveCandidatePage>>
+  fetchProductionStockReceiveCandidates({required int page});
+
+  Future<ApiResult<ProductionStockReceiveDetail>> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  );
+
+  Future<ApiResult<bool>> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  );
 }

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_quality_check.dart';
@@ -25,6 +26,7 @@ sealed class ProductionQualityState extends Equatable {
   final bool isCreatingResult;
   final int? creatingSampleOrderId;
   final Failure? failure;
+  final List<ProductionAnalysisParameterLookup> analysisParameters;
 
   const ProductionQualityState({
     this.samples = const [],
@@ -46,6 +48,7 @@ sealed class ProductionQualityState extends Equatable {
     this.isCreatingResult = false,
     this.creatingSampleOrderId,
     this.failure,
+    this.analysisParameters = const [],
   });
 
   @override
@@ -69,6 +72,7 @@ sealed class ProductionQualityState extends Equatable {
     isCreatingResult,
     creatingSampleOrderId,
     failure,
+    analysisParameters,
   ];
 }
 
@@ -98,6 +102,7 @@ final class ProductionQualityLoaded extends ProductionQualityState {
     required super.checksTotalCount,
     required super.checksPage,
     required super.checksHasMore,
+    super.analysisParameters,
   });
 }
 
@@ -118,6 +123,7 @@ final class ProductionQualityTabLoading extends ProductionQualityState {
     super.isLoadingSamples = false,
     super.isLoadingResults = false,
     super.isLoadingChecks = false,
+    super.analysisParameters,
   });
 }
 
@@ -138,6 +144,7 @@ final class ProductionQualityCreating extends ProductionQualityState {
     super.isCreatingSample = false,
     super.isCreatingResult = false,
     super.creatingSampleOrderId,
+    super.analysisParameters,
   });
 }
 
@@ -156,5 +163,6 @@ final class ProductionQualityError extends ProductionQualityState {
     required super.checksTotalCount,
     required super.checksPage,
     required super.checksHasMore,
+    super.analysisParameters,
   });
 }

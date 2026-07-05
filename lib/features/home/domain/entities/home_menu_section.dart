@@ -2,8 +2,10 @@ import 'package:equatable/equatable.dart';
 
 enum HomeMenuSection {
   overview,
-  inventory,
-  quality,
+  rawInventory,
+  productInventory,
+  rawQuality,
+  productQuality,
   production,
   commercial,
   settings,
@@ -26,8 +28,10 @@ class HomeMenuPolicy extends Equatable {
 
     if (isAdmin) {
       sections.addAll(const [
-        HomeMenuSection.inventory,
-        HomeMenuSection.quality,
+        HomeMenuSection.rawInventory,
+        HomeMenuSection.productInventory,
+        HomeMenuSection.rawQuality,
+        HomeMenuSection.productQuality,
         HomeMenuSection.production,
         HomeMenuSection.commercial,
         HomeMenuSection.settings,
@@ -36,12 +40,21 @@ class HomeMenuPolicy extends Equatable {
     }
 
     if (groups.contains('inventory')) {
-      sections.add(HomeMenuSection.inventory);
+      sections.addAll(const [
+        HomeMenuSection.rawInventory,
+        HomeMenuSection.productInventory,
+      ]);
+    }
+
+    if (groups.contains('commercial') || groups.contains('inventory')) {
       sections.add(HomeMenuSection.commercial);
     }
 
     if (groups.contains('quality')) {
-      sections.add(HomeMenuSection.quality);
+      sections.addAll(const [
+        HomeMenuSection.rawQuality,
+        HomeMenuSection.productQuality,
+      ]);
     }
 
     if (groups.contains('production')) {

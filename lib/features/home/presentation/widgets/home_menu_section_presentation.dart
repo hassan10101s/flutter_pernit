@@ -1,0 +1,30 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/localization/generated/app_localizations.dart';
+import '../../domain/entities/home_menu_section.dart';
+
+IconData homeMenuIconForSection(HomeMenuSection section) {
+  return switch (section) {
+    HomeMenuSection.overview => Icons.dashboard_outlined,
+    HomeMenuSection.rawInventory => Icons.inventory_2_outlined,
+    HomeMenuSection.productInventory => Icons.warehouse_outlined,
+    HomeMenuSection.rawQuality => Icons.colorize_outlined,
+    HomeMenuSection.productQuality => Icons.fact_check_outlined,
+    HomeMenuSection.production => Icons.factory_outlined,
+    HomeMenuSection.commercial => Icons.move_to_inbox_outlined,
+    HomeMenuSection.settings => Icons.settings_outlined,
+  };
+}
+
+String homeMenuLabelForSection(AppLocalizations l10n, HomeMenuSection section) {
+  return switch (section) {
+    HomeMenuSection.overview => l10n.menuOverview,
+    HomeMenuSection.rawInventory => l10n.inventoryRawWarehouseTab,
+    HomeMenuSection.productInventory => l10n.inventoryProductWarehouseTab,
+    HomeMenuSection.rawQuality => l10n.qualityRawMaterialsTitle,
+    HomeMenuSection.productQuality => l10n.qualityProductionTitle,
+    HomeMenuSection.production => l10n.menuProduction,
+    HomeMenuSection.commercial => l10n.menuCommercial,
+    HomeMenuSection.settings => l10n.menuSettings,
+  };
+}

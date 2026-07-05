@@ -34,13 +34,15 @@ class PernitFilterChipButton extends StatelessWidget {
           backgroundColor: useDark
               ? PernitColors.textInk
               : PernitColors.surface,
-          foregroundColor: useDark ? Colors.white : const Color(0xFF475569),
+          foregroundColor: useDark
+              ? PernitColors.textInverse
+              : PernitColors.textMuted,
           side: BorderSide(
             color: useDark ? PernitColors.textInk : PernitColors.borderMuted,
           ),
           shape: const StadiumBorder(),
           elevation: useDark ? 2 : 0,
-          shadowColor: Colors.black.withValues(alpha: 0.2),
+          shadowColor: PernitColors.shadowSoft,
         ),
         child: Text(
           label,

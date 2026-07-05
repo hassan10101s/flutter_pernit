@@ -31,15 +31,24 @@ import '../../features/raw_material_entry/presentation/bloc/raw_material_entry_c
 import '../../features/raw_material_entry/presentation/bloc/raw_material_inventory_cubit.dart';
 import '../../features/quality/data/datasources/production_quality_remote_data_source.dart';
 import '../../features/quality/data/repos/production_quality_repository_impl.dart';
+import '../../features/quality/data/repos/quality_record_repositories.dart';
 import '../../features/quality/domain/repos/production_quality_repository.dart';
+import '../../features/quality/domain/repos/quality_record_repository_factory.dart';
 import '../../features/quality/domain/usecases/create_production_lab_result_use_case.dart';
 import '../../features/quality/domain/usecases/create_production_lab_sample_use_case.dart';
+import '../../features/quality/domain/usecases/load_analysis_parameters_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_results_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_samples_use_case.dart';
+import '../../features/quality/domain/usecases/load_production_order_by_id_use_case.dart'
+    as qlty_ord;
+import '../../features/quality/domain/usecases/load_production_orders_use_case.dart'
+    as qlty_ords;
 import '../../features/quality/domain/usecases/load_production_quality_checks_use_case.dart';
 import '../../features/quality/presentation/bloc/production_quality_cubit.dart';
 import '../../features/raw_material_entry/presentation/bloc/raw_material_quality_cubit.dart';
 import '../../features/raw_material_entry/presentation/bloc/product_inventory_cubit.dart';
+import '../../features/orders/orders_feature.dart';
+import '../../features/production/production_feature.dart';
 import '../../features/screen_records/data/datasources/screen_record_remote_data_source.dart';
 import '../../features/screen_records/data/repos/screen_record_repository_dependencies.dart';
 import '../auth/auth_interceptor.dart';
@@ -100,6 +109,9 @@ void configureDependencies() {
         envConfig: sl(),
       ),
     )
+    ..registerLazySingleton<QualityRecordRepositoryFactory>(
+      () => DataQualityRecordRepositoryFactory(sl()),
+    )
     ..registerLazySingleton<RawMaterialEntryRemoteDataSource>(
       () => DioRawMaterialEntryRemoteDataSource(sl()),
     )
@@ -139,14 +151,35 @@ void configureDependencies() {
     ..registerLazySingleton<LoadRawMaterialStockUseCase>(
       () => LoadRawMaterialStockUseCase(sl()),
     )
+    ..registerLazySingleton<LoadRawMaterialStockMovementsUseCase>(
+      () => LoadRawMaterialStockMovementsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateRawMaterialStockMovementUseCase>(
+      () => CreateRawMaterialStockMovementUseCase(sl()),
+    )
     ..registerLazySingleton<LoadProductStockUseCase>(
       () => LoadProductStockUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductStockMovementsUseCase>(
+      () => LoadProductStockMovementsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateProductStockMovementUseCase>(
+      () => CreateProductStockMovementUseCase(sl()),
     )
     ..registerLazySingleton<LoadProductStockLookupsUseCase>(
       () => LoadProductStockLookupsUseCase(sl()),
     )
     ..registerLazySingleton<AddProductStockUseCase>(
       () => AddProductStockUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductionStockReceiveCandidatesUseCase>(
+      () => LoadProductionStockReceiveCandidatesUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductionStockReceiveDetailUseCase>(
+      () => LoadProductionStockReceiveDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<ReceiveProductionFinishedGoodsUseCase>(
+      () => ReceiveProductionFinishedGoodsUseCase(sl()),
     )
     ..registerLazySingleton<AuthRepository>(
       () => AuthRepositoryImpl(sl(), sl(), sl(), sl(), sl()),
@@ -170,10 +203,11 @@ void configureDependencies() {
       () => RawMaterialQualityCubit(sl(), sl(), sl(), sl(), sl(), sl()),
     )
     ..registerFactory<RawMaterialInventoryCubit>(
-      () => RawMaterialInventoryCubit(sl(), sl(), sl()),
+      () => RawMaterialInventoryCubit(sl(), sl(), sl(), sl(), sl()),
     )
     ..registerFactory<ProductInventoryCubit>(
-      () => ProductInventoryCubit(sl(), sl(), sl()),
+      () =>
+          ProductInventoryCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<ProductionQualityRemoteDataSource>(
       () => DioProductionQualityRemoteDataSource(sl()),
@@ -196,8 +230,32 @@ void configureDependencies() {
     ..registerLazySingleton<LoadProductionQualityChecksUseCase>(
       () => LoadProductionQualityChecksUseCase(sl()),
     )
+    ..registerLazySingleton<qlty_ords.LoadProductionOrdersUseCase>(
+      () => qlty_ords.LoadProductionOrdersUseCase(sl()),
+    )
+    ..registerLazySingleton<qlty_ord.LoadProductionOrderByIdUseCase>(
+      () => qlty_ord.LoadProductionOrderByIdUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductionOrdersUseCase>(
+      () => LoadProductionOrdersUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductionOrderByIdUseCase>(
+      () => LoadProductionOrderByIdUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadAnalysisParametersUseCase>(
+      () => LoadAnalysisParametersUseCase(sl()),
+    )
     ..registerFactory<ProductionQualityCubit>(
-      () => ProductionQualityCubit(sl(), sl(), sl(), sl(), sl()),
+      () => ProductionQualityCubit(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+      ),
     )
     ..registerLazySingleton<NotificationWebSocketService>(
       () => NotificationWebSocketService(sl(), sl()),
@@ -240,5 +298,181 @@ void configureDependencies() {
     )
     ..registerLazySingleton<UnregisterPushDeviceUseCase>(
       () => UnregisterPushDeviceUseCase(sl()),
+    )
+    // Orders - Lookups
+    ..registerLazySingleton<OrderLookupRemoteDataSource>(
+      () => DioOrderLookupRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<OrderLookupRepository>(
+      () => OrderLookupRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<SearchSuppliersUseCase>(
+      () => SearchSuppliersUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchCustomersUseCase>(
+      () => SearchCustomersUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchRawMaterialsUseCase>(
+      () => SearchRawMaterialsUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchProductsUseCase>(
+      () => SearchProductsUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchWarehousesUseCase>(
+      () => SearchWarehousesUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchFormulasUseCase>(
+      () => SearchFormulasUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchReceivedRawMaterialsUseCase>(
+      () => SearchReceivedRawMaterialsUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchUnitsUseCase>(() => SearchUnitsUseCase(sl()))
+    // Orders - Purchases
+    ..registerLazySingleton<PurchaseRemoteDataSource>(
+      () => DioPurchaseRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<PurchaseRepository>(
+      () => PurchaseRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<LoadPurchaseOrdersUseCase>(
+      () => LoadPurchaseOrdersUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadPurchaseOrderByIdUseCase>(
+      () => LoadPurchaseOrderByIdUseCase(sl()),
+    )
+    ..registerLazySingleton<CreatePurchaseOrderUseCase>(
+      () => CreatePurchaseOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdatePurchaseOrderUseCase>(
+      () => UpdatePurchaseOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<DeletePurchaseOrderUseCase>(
+      () => DeletePurchaseOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadPurchaseOrderDetailsUseCase>(
+      () => LoadPurchaseOrderDetailsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreatePurchaseOrderDetailUseCase>(
+      () => CreatePurchaseOrderDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdatePurchaseOrderDetailUseCase>(
+      () => UpdatePurchaseOrderDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<DeletePurchaseOrderDetailUseCase>(
+      () => DeletePurchaseOrderDetailUseCase(sl()),
+    )
+    ..registerFactory<PurchaseListCubit>(() => PurchaseListCubit(sl(), sl()))
+    ..registerFactory<PurchaseDetailCubit>(
+      () => PurchaseDetailCubit(sl(), sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<PurchaseFormCubit>(
+      () => PurchaseFormCubit(sl(), sl(), sl(), sl()),
+    )
+    // Orders - Sales
+    ..registerLazySingleton<SalesRemoteDataSource>(
+      () => DioSalesRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<SalesRepository>(
+      () => SalesRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<LoadSalesOrdersUseCase>(
+      () => LoadSalesOrdersUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSalesOrderByIdUseCase>(
+      () => LoadSalesOrderByIdUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateSalesOrderUseCase>(
+      () => CreateSalesOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateSalesOrderUseCase>(
+      () => UpdateSalesOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteSalesOrderUseCase>(
+      () => DeleteSalesOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSalesOrderDetailsUseCase>(
+      () => LoadSalesOrderDetailsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateSalesOrderDetailUseCase>(
+      () => CreateSalesOrderDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateSalesOrderDetailUseCase>(
+      () => UpdateSalesOrderDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteSalesOrderDetailUseCase>(
+      () => DeleteSalesOrderDetailUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateSalesOrderStatusUseCase>(
+      () => UpdateSalesOrderStatusUseCase(sl()),
+    )
+    ..registerFactory<SalesListCubit>(() => SalesListCubit(sl(), sl()))
+    ..registerFactory<SalesDetailCubit>(
+      () => SalesDetailCubit(sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<SalesFormCubit>(
+      () => SalesFormCubit(sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<SalesStatusCubit>(() => SalesStatusCubit(sl(), sl()))
+    // Production Orders
+    ..registerLazySingleton<ProductionOrderRemoteDataSource>(
+      () => DioProductionOrderRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductionLookupRemoteDataSource>(
+      () => DioProductionLookupRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductionOrderRepository>(
+      () => ProductionOrderRepositoryImpl(sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<CreateProductionOrderUseCase>(
+      () => CreateProductionOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateProductionOrderUseCase>(
+      () => UpdateProductionOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteProductionOrderUseCase>(
+      () => DeleteProductionOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductionMaterialsUseCase>(
+      () => LoadProductionMaterialsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateProductionMaterialUseCase>(
+      () => CreateProductionMaterialUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateProductionMaterialUseCase>(
+      () => UpdateProductionMaterialUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteProductionMaterialUseCase>(
+      () => DeleteProductionMaterialUseCase(sl()),
+    )
+    ..registerLazySingleton<ReserveMaterialsUseCase>(
+      () => ReserveMaterialsUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateProductionStatusUseCase>(
+      () => UpdateProductionStatusUseCase(sl()),
+    )
+    ..registerLazySingleton<ProductionSearchProductsUseCase>(
+      () => ProductionSearchProductsUseCase(sl()),
+    )
+    ..registerLazySingleton<ProductionSearchFormulasUseCase>(
+      () => ProductionSearchFormulasUseCase(sl()),
+    )
+    ..registerLazySingleton<ProductionSearchWarehousesUseCase>(
+      () => ProductionSearchWarehousesUseCase(sl()),
+    )
+    ..registerLazySingleton<ProductionSearchReceivedRawMaterialsUseCase>(
+      () => ProductionSearchReceivedRawMaterialsUseCase(sl()),
+    )
+    ..registerFactory<ProductionListCubit>(
+      () => ProductionListCubit(sl(), sl()),
+    )
+    ..registerFactory<ProductionMaterialsCubit>(
+      () => ProductionMaterialsCubit(sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<ProductionFormCubit>(
+      () => ProductionFormCubit(sl(), sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<ProductionActionsCubit>(
+      () => ProductionActionsCubit(sl(), sl(), sl()),
     );
 }

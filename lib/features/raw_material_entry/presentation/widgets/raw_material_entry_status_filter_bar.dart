@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_filter_chip_button.dart';
 import '../../domain/entities/raw_material_entry.dart';
 
@@ -20,7 +21,7 @@ class RawMaterialEntryStatusFilterBar extends StatelessWidget {
 
     return Container(
       height: 118,
-      color: Colors.white,
+      color: PernitColors.surface,
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

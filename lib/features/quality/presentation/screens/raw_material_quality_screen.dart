@@ -5,9 +5,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../../raw_material_entry/domain/entities/raw_material_entry.dart';
 import '../../../raw_material_entry/domain/entities/raw_material_workflow.dart';
 import '../../../raw_material_entry/presentation/bloc/raw_material_quality_cubit.dart';
@@ -45,56 +49,73 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
     return BlocConsumer<RawMaterialQualityCubit, RawMaterialQualityState>(
       listener: (context, state) {
         if (state is RawMaterialQualityError) {
-          final message = FailureMessageLocalizer.messageFor(
+          final message = FailureMessageLocalizer.messageForFailure(
             l10n,
-            state.failure.messageKey,
+            state.failure,
           );
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          PernitFeedback.error(context, message);
         }
       },
       builder: (context, state) {
         final cubit = context.read<RawMaterialQualityCubit>();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _QualityTabs(
-              selectedIndex: _selectedTab,
-              onSelected: (index) => setState(() => _selectedTab = index),
-            ),
-            SizedBox(height: 12.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _queueLabel(l10n, state),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: PernitColors.textMuted,
+        return ColoredBox(
+          color: PernitColors.background,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _queueLabel(l10n, state),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: PernitColors.textMuted,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  child: RefreshIndicator(
+                    onRefresh: cubit.load,
+                    child:
+                        state is RawMaterialQualityLoading &&
+                            state.entries.isEmpty &&
+                            state.samples.isEmpty
+                        ? const _QualityLoadingList()
+                        : switch (_selectedTab) {
+                            0 => _SamplingTab(state: state, cubit: cubit),
+                            1 => _AnalysisTab(state: state, cubit: cubit),
+                            _ => _DecisionTab(state: state, cubit: cubit),
+                          },
                   ),
                 ),
-                IconButton.filledTonal(
-                  tooltip: l10n.rawWorkflowRefresh,
-                  onPressed: state is RawMaterialQualityLoading
-                      ? null
-                      : cubit.load,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            if (state is RawMaterialQualityLoading &&
-                state.entries.isEmpty &&
-                state.samples.isEmpty)
-              const Center(child: CircularProgressIndicator())
-            else
-              switch (_selectedTab) {
-                0 => _SamplingTab(state: state, cubit: cubit),
-                1 => _AnalysisTab(state: state, cubit: cubit),
-                _ => _DecisionTab(state: state, cubit: cubit),
-              },
-          ],
+              ),
+              PernitBottomSegmentedBar(
+                selectedIndex: _selectedTab,
+                onSelected: (index) => setState(() => _selectedTab = index),
+                items: [
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.colorize_outlined,
+                    label: l10n.rawQualitySamplingTab,
+                  ),
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.science_outlined,
+                    label: l10n.rawQualityAnalysisTab,
+                  ),
+                  PernitBottomSegmentedBarItem(
+                    icon: Icons.fact_check_outlined,
+                    label: l10n.rawQualityDecisionTab,
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
@@ -115,81 +136,6 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
   }
 }
 
-class _QualityTabs extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  const _QualityTabs({required this.selectedIndex, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final items = [
-      (Icons.colorize_outlined, l10n.rawQualitySamplingTab),
-      (Icons.science_outlined, l10n.rawQualityAnalysisTab),
-      (Icons.fact_check_outlined, l10n.rawQualityDecisionTab),
-    ];
-
-    return Container(
-      padding: EdgeInsets.all(4.r),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Row(
-        children: [
-          for (var index = 0; index < items.length; index++) ...[
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(9.r),
-                onTap: () => onSelected(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: EdgeInsets.symmetric(
-                    vertical: 10.h,
-                    horizontal: 4.w,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selectedIndex == index
-                        ? PernitColors.primary
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9.r),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        items[index].$1,
-                        size: 19.r,
-                        color: selectedIndex == index
-                            ? Colors.white
-                            : PernitColors.textMuted,
-                      ),
-                      SizedBox(height: 3.h),
-                      Text(
-                        items[index].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: selectedIndex == index
-                              ? Colors.white
-                              : PernitColors.textStrong,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (index < items.length - 1) SizedBox(width: 4.w),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _SamplingTab extends StatelessWidget {
   final RawMaterialQualityState state;
   final RawMaterialQualityCubit cubit;
@@ -207,49 +153,51 @@ class _SamplingTab extends StatelessWidget {
       return _EmptyQualityState(message: l10n.rawQualitySamplingEmpty);
     }
 
-    return Column(
-      children: [
-        for (final entry in entries) ...[
-          RawMaterialWorkflowCard(
-            entry: entry,
-            statusLabel: l10n.rawQualitySampleCount(
-              state.samples
-                  .where((sample) => sample.batchId == entry.id)
-                  .length,
+    return ListView.separated(
+      padding: EdgeInsets.only(bottom: 16.h),
+      itemCount: entries.length + (state.hasNextPage ? 1 : 0),
+      separatorBuilder: (context, index) => SizedBox(height: 10.h),
+      itemBuilder: (context, index) {
+        if (index == entries.length) {
+          return Center(
+            child: PernitButton(
+              label: l10n.rawWorkflowLoadMore,
+              icon: Icons.expand_more_rounded,
+              fullWidth: false,
+              isLoading:
+                  state is RawMaterialQualityLoadingMore &&
+                  !state.loadingSamples,
+              onPressed: state is RawMaterialQualityLoadingMore
+                  ? null
+                  : cubit.loadMoreEntries,
             ),
-            statusTone: PernitStatusBadgeTone.pending,
-            actionLabel: l10n.rawQualityTakeAnotherSample,
-            actionIcon: Icons.add_circle_outline,
-            isWorking:
-                state is RawMaterialQualityWorking &&
-                state.activeBatchId == entry.id &&
-                state.action == RawMaterialQualityAction.takingSample,
-            onAction: () => _takeSample(context, entry.id),
+          );
+        }
+        final entry = entries[index];
+        return RawMaterialWorkflowCard(
+          entry: entry,
+          statusLabel: l10n.rawQualitySampleCount(
+            state.samples.where((sample) => sample.batchId == entry.id).length,
           ),
-          SizedBox(height: 10.h),
-        ],
-        if (state.hasNextPage)
-          PernitButton(
-            label: l10n.rawWorkflowLoadMore,
-            icon: Icons.expand_more_rounded,
-            fullWidth: false,
-            isLoading:
-                state is RawMaterialQualityLoadingMore && !state.loadingSamples,
-            onPressed: state is RawMaterialQualityLoadingMore
-                ? null
-                : cubit.loadMoreEntries,
-          ),
-      ],
+          statusTone: PernitStatusBadgeTone.pending,
+          actionLabel: l10n.rawQualityTakeAnotherSample,
+          actionIcon: Icons.add_circle_outline,
+          isWorking:
+              state is RawMaterialQualityWorking &&
+              state.activeBatchId == entry.id &&
+              state.action == RawMaterialQualityAction.takingSample,
+          onAction: () => _takeSample(context, entry.id),
+        );
+      },
     );
   }
 
   Future<void> _takeSample(BuildContext context, int batchId) async {
     final succeeded = await cubit.takeSample(batchId);
     if (succeeded && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.rawQualitySampleSuccess),
-        ),
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawQualitySampleSuccess,
       );
     }
   }
@@ -275,7 +223,8 @@ class _AnalysisTab extends StatelessWidget {
       return _EmptyQualityState(message: l10n.rawQualityAnalysisEmpty);
     }
 
-    return Column(
+    return ListView(
+      padding: EdgeInsets.only(bottom: 16.h),
       children: [
         QualityAnalysisSamplesCard(
           samples: samples,
@@ -287,16 +236,18 @@ class _AnalysisTab extends StatelessWidget {
         if (state.samplesHaveNextPage)
           Padding(
             padding: EdgeInsets.only(top: 10.h),
-            child: PernitButton(
-              label: l10n.rawWorkflowLoadMore,
-              icon: Icons.expand_more_rounded,
-              fullWidth: false,
-              isLoading:
-                  state is RawMaterialQualityLoadingMore &&
-                  state.loadingSamples,
-              onPressed: state is RawMaterialQualityLoadingMore
-                  ? null
-                  : cubit.loadMoreSamples,
+            child: Center(
+              child: PernitButton(
+                label: l10n.rawWorkflowLoadMore,
+                icon: Icons.expand_more_rounded,
+                fullWidth: false,
+                isLoading:
+                    state is RawMaterialQualityLoadingMore &&
+                    state.loadingSamples,
+                onPressed: state is RawMaterialQualityLoadingMore
+                    ? null
+                    : cubit.loadMoreSamples,
+              ),
             ),
           ),
       ],
@@ -344,10 +295,9 @@ class _AnalysisTab extends StatelessWidget {
     }
     cubit.closeWorkspace();
     if (saved == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.rawAnalysisSaveSuccess),
-        ),
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawAnalysisSaveSuccess,
       );
       await cubit.load();
     }
@@ -371,34 +321,39 @@ class _DecisionTab extends StatelessWidget {
       return _EmptyQualityState(message: l10n.rawQualityDecisionEmpty);
     }
 
-    return Column(
-      children: [
-        for (final entry in entries) ...[
-          RawMaterialWorkflowCard(
-            entry: entry,
-            statusLabel: l10n.rawQualityReviewAnalysis,
-            statusTone: PernitStatusBadgeTone.pending,
-            actionLabel: l10n.rawQualityDecisionTitle,
-            actionIcon: Icons.fact_check_outlined,
-            isWorking:
-                state is RawMaterialQualityWorking &&
-                state.activeBatchId == entry.id,
-            onAction: () => _openDecision(context, entry),
-          ),
-          SizedBox(height: 10.h),
-        ],
-        if (state.hasNextPage)
-          PernitButton(
-            label: l10n.rawWorkflowLoadMore,
-            icon: Icons.expand_more_rounded,
-            fullWidth: false,
-            isLoading:
-                state is RawMaterialQualityLoadingMore && !state.loadingSamples,
-            onPressed: state is RawMaterialQualityLoadingMore
-                ? null
-                : cubit.loadMoreEntries,
-          ),
-      ],
+    return ListView.separated(
+      padding: EdgeInsets.only(bottom: 16.h),
+      itemCount: entries.length + (state.hasNextPage ? 1 : 0),
+      separatorBuilder: (context, index) => SizedBox(height: 10.h),
+      itemBuilder: (context, index) {
+        if (index == entries.length) {
+          return Center(
+            child: PernitButton(
+              label: l10n.rawWorkflowLoadMore,
+              icon: Icons.expand_more_rounded,
+              fullWidth: false,
+              isLoading:
+                  state is RawMaterialQualityLoadingMore &&
+                  !state.loadingSamples,
+              onPressed: state is RawMaterialQualityLoadingMore
+                  ? null
+                  : cubit.loadMoreEntries,
+            ),
+          );
+        }
+        final entry = entries[index];
+        return RawMaterialWorkflowCard(
+          entry: entry,
+          statusLabel: l10n.rawQualityReviewAnalysis,
+          statusTone: PernitStatusBadgeTone.pending,
+          actionLabel: l10n.rawQualityDecisionTitle,
+          actionIcon: Icons.fact_check_outlined,
+          isWorking:
+              state is RawMaterialQualityWorking &&
+              state.activeBatchId == entry.id,
+          onAction: () => _openDecision(context, entry),
+        );
+      },
     );
   }
 
@@ -425,12 +380,9 @@ class _DecisionTab extends StatelessWidget {
     }
     cubit.closeWorkspace();
     if (succeeded == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!.rawQualityDecisionSuccess,
-          ),
-        ),
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawQualityDecisionSuccess,
       );
     }
   }
@@ -475,23 +427,18 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
               child: Column(
                 children: [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 8.w, 6.h),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${l10n.rawQualityDecisionTitle}${l10n.separatorDot}'
-                            '${widget.entry.rawMaterialName}',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
+                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 6.h),
+                    child: PernitSheetHeader(
+                      title: l10n.rawQualityDecisionTitle,
+                      canClose: !isWorking,
+                      subtitle: Text(
+                        widget.entry.rawMaterialName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: PernitColors.textMuted,
                         ),
-                        IconButton(
-                          onPressed: isWorking
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   Expanded(
@@ -519,6 +466,7 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
                                 label: l10n.rawQualityReject,
                                 icon: Icons.close_rounded,
                                 variant: PernitButtonVariant.outlined,
+                                tone: PernitButtonTone.danger,
                                 onPressed: isWorking
                                     ? null
                                     : () => _confirm(
@@ -555,31 +503,17 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
 
   Future<void> _confirm(RawMaterialQualityDecision decision) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPernitConfirmationDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.rawQualityDecisionTitle),
-        content: Text(
-          decision == RawMaterialQualityDecision.accepted
-              ? l10n.rawQualityAcceptConfirm
-              : l10n.rawQualityRejectConfirm,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.screenCancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: decision == RawMaterialQualityDecision.rejected
-                ? FilledButton.styleFrom(backgroundColor: PernitColors.danger)
-                : null,
-            child: Text(l10n.commonConfirm),
-          ),
-        ],
-      ),
+      title: l10n.rawQualityDecisionTitle,
+      message: decision == RawMaterialQualityDecision.accepted
+          ? l10n.rawQualityAcceptConfirm
+          : l10n.rawQualityRejectConfirm,
+      cancelLabel: l10n.screenCancelAction,
+      confirmLabel: l10n.commonConfirm,
+      danger: decision == RawMaterialQualityDecision.rejected,
     );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
     final succeeded = await context
@@ -615,7 +549,7 @@ class _SampleResultsReview extends StatelessWidget {
       padding: EdgeInsets.all(10.r),
       decoration: BoxDecoration(
         color: PernitColors.background,
-        borderRadius: BorderRadius.circular(11.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -679,24 +613,50 @@ class _EmptyQualityState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(24.r),
-      decoration: BoxDecoration(
-        color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.task_alt_rounded,
-            size: 38.r,
-            color: PernitColors.textMuted,
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        Container(
+          padding: EdgeInsets.all(24.r),
+          decoration: BoxDecoration(
+            color: PernitColors.surface,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: PernitColors.borderMuted),
           ),
-          SizedBox(height: 8.h),
-          Text(message, textAlign: TextAlign.center),
-        ],
-      ),
+          child: Column(
+            children: [
+              Icon(
+                Icons.task_alt_rounded,
+                size: 38.r,
+                color: PernitColors.textMuted,
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: PernitColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QualityLoadingList extends StatelessWidget {
+  const _QualityLoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: 220.h),
+        const Center(child: CircularProgressIndicator()),
+      ],
     );
   }
 }

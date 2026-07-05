@@ -273,6 +273,57 @@ class _FakeRawMaterialEntryRepository implements RawMaterialEntryRepository {
   Future<ApiResult<ProductStockItem>> addProductStock(ProductStockDraft draft) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<ApiResult<RawMaterialStockMovementPage>>
+  fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<RawMaterialStockMovement>> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovementPage>> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovement>> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveCandidatePage>>
+  fetchProductionStockReceiveCandidates({required int page}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveDetail>> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<bool>> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  ) {
+    throw UnimplementedError();
+  }
 }
 
 const _entry = RawMaterialEntry(

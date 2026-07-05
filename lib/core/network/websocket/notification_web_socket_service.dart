@@ -23,6 +23,7 @@ class NotificationWebSocketService {
   Timer? _healthCheckTimer;
   int _reconnectAttempt = 0;
   bool _disposed = false;
+  bool _reconnectScheduled = false;
   WsConnectionStatus _connectionStatus = WsConnectionStatus.disconnected;
   final _pendingQueue = <Map<String, dynamic>>[];
 
@@ -49,41 +50,34 @@ class NotificationWebSocketService {
         return;
       }
 
-      var baseUrl = _envConfig.wsBaseUrl.trim();
-      if (baseUrl.isEmpty) {
-        baseUrl = _envConfig.apiBaseUrl
-            .trim()
-            .replaceFirst('https://', 'wss://')
-            .replaceFirst('http://', 'ws://');
-      }
-      if (!baseUrl.startsWith('ws://') && !baseUrl.startsWith('wss://')) {
-        baseUrl = 'wss://$baseUrl';
-      }
-      if (!baseUrl.startsWith('wss://')) {
-        if (baseUrl.startsWith('ws://')) {
-          baseUrl = baseUrl.replaceFirst('ws://', 'wss://');
-        } else {
-          baseUrl = 'wss://$baseUrl';
-        }
-      }
+      final baseUrl = _resolveBaseUrl();
+      // Tokens in query params are a backend-side contract.
+      // If the backend adds header/subprotocol support, move token out of the URI.
       final uri = Uri.parse(
         '$baseUrl/ws/notifications/',
       ).replace(queryParameters: {'token': token});
 
-      _channel = WebSocketChannel.connect(uri);
+      final channel = WebSocketChannel.connect(uri);
+      _channel = channel;
 
-      _socketSubscription = _channel!.stream.listen(
+      _socketSubscription = channel.stream.listen(
         _onData,
         onError: _onError,
         onDone: _onDone,
         cancelOnError: false,
       );
 
+      await channel.ready.timeout(const Duration(seconds: 10));
+      if (_disposed || _channel != channel) {
+        return;
+      }
+
       _reconnectAttempt = 0;
       _setStatus(WsConnectionStatus.connected);
       _drainQueue();
       _startHealthCheck();
     } catch (_) {
+      _closeSocket();
       _scheduleReconnect();
     }
   }
@@ -91,10 +85,7 @@ class NotificationWebSocketService {
   void disconnect() {
     _cancelTimers();
     _drainHealthCheck();
-    _socketSubscription?.cancel();
-    _socketSubscription = null;
-    _channel?.sink.close();
-    _channel = null;
+    _closeSocket();
     _pendingQueue.clear();
     _setStatus(WsConnectionStatus.disconnected);
   }
@@ -129,10 +120,7 @@ class NotificationWebSocketService {
     _disposed = true;
     _cancelTimers();
     _drainHealthCheck();
-    _socketSubscription?.cancel();
-    _socketSubscription = null;
-    _channel?.sink.close();
-    _channel = null;
+    _closeSocket();
     _pendingQueue.clear();
     _eventController.close();
     _statusController.close();
@@ -214,24 +202,22 @@ class NotificationWebSocketService {
   }
 
   void _onError(Object error) {
-    _socketSubscription?.cancel();
-    _socketSubscription = null;
-    _channel = null;
+    _closeSocket();
     _scheduleReconnect();
   }
 
   void _onDone() {
-    _socketSubscription?.cancel();
-    _socketSubscription = null;
-    _channel = null;
+    _closeSocket();
     _scheduleReconnect();
   }
 
   void _scheduleReconnect() {
     if (_disposed) return;
-    _cancelTimers();
 
     _setStatus(WsConnectionStatus.disconnected);
+    if (_reconnectScheduled) {
+      return;
+    }
     _reconnectAttempt++;
 
     if (_reconnectAttempt > 5) {
@@ -243,7 +229,9 @@ class NotificationWebSocketService {
     final jitter = Random().nextDouble() * 0.5 * baseDelay;
     final delay = baseDelay + jitter;
 
+    _reconnectScheduled = true;
     _reconnectTimer = Timer(Duration(milliseconds: delay.ceil()), () {
+      _reconnectScheduled = false;
       if (!_disposed) connect();
     });
   }
@@ -286,10 +274,45 @@ class NotificationWebSocketService {
   void _cancelTimers() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _reconnectScheduled = false;
   }
 
   void _setStatus(WsConnectionStatus status) {
     _connectionStatus = status;
-    _statusController.add(status);
+    if (!_statusController.isClosed) {
+      _statusController.add(status);
+    }
+  }
+
+  String _resolveBaseUrl() {
+    final envName = _envConfig.environmentName.trim().toLowerCase();
+    final isProduction = envName == 'prod' || envName == 'production';
+    var baseUrl = _envConfig.wsBaseUrl.trim();
+
+    if (baseUrl.isEmpty) {
+      baseUrl = _envConfig.apiBaseUrl
+          .trim()
+          .replaceFirst('https://', 'wss://')
+          .replaceFirst('http://', 'ws://');
+    }
+
+    if (!baseUrl.startsWith('ws://') && !baseUrl.startsWith('wss://')) {
+      baseUrl = '${isProduction ? 'wss' : 'ws'}://$baseUrl';
+    }
+
+    if (isProduction && baseUrl.startsWith('ws://')) {
+      baseUrl = baseUrl.replaceFirst('ws://', 'wss://');
+    }
+
+    return baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+  }
+
+  void _closeSocket() {
+    _socketSubscription?.cancel();
+    _socketSubscription = null;
+    _channel?.sink.close();
+    _channel = null;
   }
 }

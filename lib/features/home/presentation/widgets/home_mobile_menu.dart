@@ -96,7 +96,7 @@ class _MobileMenuItem extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: Colors.transparent,
+        color: PernitColors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8.r),
           onTap: onTap,

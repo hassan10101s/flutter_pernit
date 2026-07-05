@@ -3,13 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../features/auth/domain/entities/auth_user.dart';
 import '../../features/auth/presentation/bloc/auth_session_cubit.dart';
+import '../../features/auth/presentation/bloc/auth_session_state.dart';
 import '../../features/auth/presentation/bloc/login_cubit.dart';
 import '../../features/auth/presentation/bloc/logout_cubit.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/startup_screen.dart';
+import '../../features/home/domain/entities/home_menu_section.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/widgets/home_menu_section_presentation.dart';
+import '../../features/home/presentation/widgets/home_mobile_menu.dart';
 import '../../features/notifications/presentation/bloc/notification_cubit.dart';
 import '../../features/notifications/presentation/screens/notification_screen.dart';
+import '../../features/orders/orders_feature.dart';
+import '../../features/production/production_feature.dart';
 import '../../features/production/presentation/screens/production_screen.dart';
 import '../../features/quality/presentation/screens/production_quality_screen.dart';
 import '../../features/quality/presentation/screens/quality_screen.dart';
@@ -17,6 +23,8 @@ import '../../features/quality/presentation/screens/raw_material_quality_screen.
 import '../../features/raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../design_system/tokens/pernit_colors.dart';
+import '../localization/generated/app_localizations.dart';
 import '../di/dependency_injection.dart';
 import 'auth_guard.dart';
 import 'route_requirements.dart';
@@ -52,7 +60,12 @@ class AppRouter {
       Routes.home => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          if (arguments is! AuthUser) {
+          final (user, initialSection) = switch (arguments) {
+            final AuthUser user => (user, null),
+            final _HomeRouteArguments args => (args.user, args.initialSection),
+            _ => (null, null),
+          };
+          if (user == null) {
             return BlocProvider.value(
               value: sl<AuthSessionCubit>(),
               child: const StartupScreen(),
@@ -61,7 +74,7 @@ class AppRouter {
 
           return BlocProvider(
             create: (_) => sl<LogoutCubit>(),
-            child: HomeScreen(user: arguments),
+            child: HomeScreen(user: user, initialSection: initialSection),
           );
         },
       ),
@@ -74,38 +87,164 @@ class AppRouter {
       ),
       Routes.rawMaterialEntry => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const RawMaterialEntryScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const RawMaterialEntryScreen()),
+        ),
       ),
       Routes.inventory => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const RawMaterialInventoryScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const RawMaterialInventoryScreen()),
+        ),
       ),
       Routes.quality => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const QualityScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _scrollablePage(const QualityScreen(), padding: EdgeInsets.zero),
+        ),
       ),
       Routes.rawMaterialQuality => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const RawMaterialQualityScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const RawMaterialQualityScreen()),
+        ),
       ),
       Routes.productionQuality => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const ProductionQualityScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const ProductionQualityScreen()),
+        ),
       ),
       Routes.production => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const ProductionScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _scrollablePage(const ProductionScreen()),
+        ),
       ),
       Routes.settings => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const SettingsScreen(),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _scrollablePage(const SettingsScreen()),
+        ),
       ),
       Routes.notifications => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => BlocProvider(
           create: (_) => sl<NotificationCubit>(),
-          child: const NotificationScreen(),
+          child: _withBottomMenu(settings.name, const NotificationScreen()),
         ),
+      ),
+      Routes.purchaseOrders => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            _withBottomMenu(settings.name, const PurchaseListScreen()),
+      ),
+      Routes.purchaseOrderForm => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          final orderId = arguments as int?;
+          return _withBottomMenu(
+            settings.name,
+            PurchaseFormScreen(orderId: orderId),
+          );
+        },
+      ),
+      Routes.purchaseOrderDetail => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          if (arguments is! int) {
+            return _withBottomMenu(settings.name, const PurchaseListScreen());
+          }
+          return _withBottomMenu(
+            settings.name,
+            PurchaseDetailScreen(orderId: arguments),
+          );
+        },
+      ),
+      Routes.salesOrders => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(settings.name, const SalesListScreen()),
+      ),
+      Routes.salesOrderForm => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          final orderId = arguments as int?;
+          return _withBottomMenu(
+            settings.name,
+            SalesFormScreen(orderId: orderId),
+          );
+        },
+      ),
+      Routes.salesOrderDetail => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          if (arguments is! int) {
+            return _withBottomMenu(settings.name, const SalesListScreen());
+          }
+          return _withBottomMenu(
+            settings.name,
+            SalesDetailScreen(orderId: arguments),
+          );
+        },
+      ),
+      Routes.salesOrderStatus => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          if (arguments is! int) {
+            return _withBottomMenu(settings.name, const SalesListScreen());
+          }
+          return _withBottomMenu(
+            settings.name,
+            SalesStatusScreen(orderId: arguments),
+          );
+        },
+      ),
+      Routes.productionOrders => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            _withBottomMenu(settings.name, const ProductionListScreen()),
+      ),
+      Routes.productionOrderDetail => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          final editId = arguments as int?;
+          return _withBottomMenu(
+            settings.name,
+            ProductionFormScreen(editId: editId),
+          );
+        },
+      ),
+      Routes.productionMaterials => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          final orderId = arguments as int?;
+          return _withBottomMenu(
+            settings.name,
+            ProductionMaterialsScreen(orderId: orderId),
+          );
+        },
+      ),
+      Routes.productionCurrent => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            _withBottomMenu(settings.name, const ProductionCurrentScreen()),
+      ),
+      Routes.productionStatus => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          final orderId = arguments is int ? arguments : null;
+          return _withBottomMenu(
+            settings.name,
+            ProductionStatusScreen(orderId: orderId),
+          );
+        },
       ),
       _ => MaterialPageRoute<void>(
         settings: const RouteSettings(name: Routes.login),
@@ -114,6 +253,115 @@ class AppRouter {
           child: const LoginScreen(),
         ),
       ),
+    };
+  }
+
+  Widget _standalonePage(
+    Widget child, {
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+  }) {
+    return Scaffold(
+      backgroundColor: PernitColors.background,
+      body: SafeArea(
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+
+  Widget _scrollablePage(
+    Widget child, {
+    EdgeInsetsGeometry padding = const EdgeInsets.all(20),
+  }) {
+    return Scaffold(
+      backgroundColor: PernitColors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(padding: padding, child: child),
+      ),
+    );
+  }
+
+  Widget _withBottomMenu(String? routeName, Widget child) {
+    final authState = sl<AuthSessionCubit>().state;
+    if (authState is! AuthSessionAuthenticated) {
+      return child;
+    }
+
+    return _RouteBottomMenuShell(
+      user: authState.session.user,
+      currentRoute: routeName,
+      child: child,
+    );
+  }
+}
+
+class _HomeRouteArguments {
+  final AuthUser user;
+  final HomeMenuSection initialSection;
+
+  const _HomeRouteArguments({required this.user, required this.initialSection});
+}
+
+class _RouteBottomMenuShell extends StatelessWidget {
+  final AuthUser user;
+  final String? currentRoute;
+  final Widget child;
+
+  const _RouteBottomMenuShell({
+    required this.user,
+    required this.currentRoute,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sections = HomeMenuPolicy(user.groups).visibleSections();
+    final selectedSection = _sectionForRoute(currentRoute);
+    final selectedIndex = sections.indexOf(selectedSection);
+
+    return Scaffold(
+      backgroundColor: PernitColors.background,
+      body: child,
+      bottomNavigationBar: HomeMobileMenu(
+        sections: sections,
+        selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+        labelForSection: (section) => homeMenuLabelForSection(l10n, section),
+        iconForSection: homeMenuIconForSection,
+        onSelected: (index) => _openSection(context, sections[index]),
+      ),
+    );
+  }
+
+  void _openSection(BuildContext context, HomeMenuSection section) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      Routes.home,
+      (_) => false,
+      arguments: _HomeRouteArguments(user: user, initialSection: section),
+    );
+  }
+
+  HomeMenuSection _sectionForRoute(String? routeName) {
+    return switch (routeName) {
+      Routes.inventory => HomeMenuSection.rawInventory,
+      Routes.quality => HomeMenuSection.rawQuality,
+      Routes.rawMaterialQuality => HomeMenuSection.rawQuality,
+      Routes.productionQuality => HomeMenuSection.productQuality,
+      Routes.production ||
+      Routes.productionOrders ||
+      Routes.productionOrderDetail ||
+      Routes.productionMaterials ||
+      Routes.productionCurrent ||
+      Routes.productionStatus => HomeMenuSection.production,
+      Routes.rawMaterialEntry ||
+      Routes.purchaseOrders ||
+      Routes.purchaseOrderForm ||
+      Routes.purchaseOrderDetail ||
+      Routes.salesOrders ||
+      Routes.salesOrderForm ||
+      Routes.salesOrderDetail ||
+      Routes.salesOrderStatus => HomeMenuSection.commercial,
+      Routes.settings => HomeMenuSection.settings,
+      _ => HomeMenuSection.overview,
     };
   }
 }

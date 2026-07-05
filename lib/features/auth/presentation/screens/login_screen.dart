@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/extensions/navigation_extensions.dart';
 import '../../../../core/errors/failure.dart';
@@ -8,6 +7,7 @@ import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/routes.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/forms/pernit_text_field.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
@@ -48,15 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
         }
 
         if (state is LoginFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                FailureMessageLocalizer.messageFor(
-                  l10n,
-                  state.failure.messageKey,
-                ),
-              ),
-            ),
+          PernitFeedback.error(
+            context,
+            FailureMessageLocalizer.messageForFailure(l10n, state.failure),
           );
         }
       },
@@ -68,9 +62,12 @@ class _LoginScreenState extends State<LoginScreen> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 420.w),
+                  constraints: const BoxConstraints(maxWidth: 420),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -170,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return switch (fieldErrors.first) {
       'usernameRequired' => l10n.usernameRequired,
       'passwordRequired' => l10n.passwordRequired,
-      _ => FailureMessageLocalizer.messageFor(l10n, failure!.messageKey),
+      _ => FailureMessageLocalizer.messageForFailure(l10n, failure!),
     };
   }
 }
@@ -183,13 +180,17 @@ class _PernitMark extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: Container(
-        width: 56.r,
-        height: 56.r,
+        width: 56,
+        height: 56,
         decoration: BoxDecoration(
           color: PernitColors.primary,
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(Icons.factory_outlined, color: Colors.white, size: 30.r),
+        child: Icon(
+          Icons.factory_outlined,
+          color: PernitColors.textInverse,
+          size: 30,
+        ),
       ),
     );
   }

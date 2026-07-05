@@ -38,13 +38,13 @@ class ProductionLabResultModel {
 
     final parameter = json['parameter'];
     final int parameterId;
-    String? parameterName;
     if (parameter is Map<String, dynamic>) {
       parameterId = parameter['id'] as int;
-      parameterName = parameter['name'] as String?;
     } else {
       parameterId = (parameter as num?)?.toInt() ?? 0;
     }
+
+    final String? parameterName = json['parameter_name'] as String?;
 
     final measuredBy = json['measured_by'];
     final int? measuredById;

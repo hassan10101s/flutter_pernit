@@ -4,8 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
-import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../domain/entities/raw_material_workflow.dart';
 
 class RawMaterialAnalysisSheet extends StatefulWidget {
@@ -110,35 +110,17 @@ class _RawMaterialAnalysisSheetState extends State<RawMaterialAnalysisSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.rawAnalysisTitle,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        fontWeight: PernitFontWeights.bold,
-                                      ),
-                                ),
-                                Text(
-                                  '${workspace.rawMaterialName}${l10n.separatorDot}'
-                                  '${l10n.rawAnalysisSampleNumber(sampleNumber)}',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: PernitColors.textMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: widget.isWorking
-                                ? null
-                                : () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ],
+                      PernitSheetHeader(
+                        title: l10n.rawAnalysisTitle,
+                        canClose: !widget.isWorking,
+                        subtitle: Text(
+                          '${workspace.rawMaterialName}${l10n.separatorDot}'
+                          '${l10n.rawAnalysisSampleNumber(sampleNumber)}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: PernitColors.textMuted),
+                        ),
                       ),
                       SizedBox(height: 8.h),
                       _AnalysisSummary(workspace: workspace),
@@ -261,7 +243,7 @@ class _AnalysisSummary extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: PernitColors.background,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Wrap(
@@ -416,7 +398,7 @@ class _CompactParameterField extends StatelessWidget {
       padding: EdgeInsets.all(9.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(

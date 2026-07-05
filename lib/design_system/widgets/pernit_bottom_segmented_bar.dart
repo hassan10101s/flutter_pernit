@@ -77,7 +77,7 @@ class _BarItem extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
         decoration: BoxDecoration(
-          color: isActive ? PernitColors.primary : Colors.transparent,
+          color: isActive ? PernitColors.primary : PernitColors.transparent,
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: Column(
@@ -89,7 +89,7 @@ class _BarItem extends StatelessWidget {
               color: !item.enabled
                   ? PernitColors.textSubtle
                   : isActive
-                  ? Colors.white
+                  ? PernitColors.textInverse
                   : PernitColors.textMuted,
             ),
             SizedBox(height: 2.h),
@@ -101,7 +101,7 @@ class _BarItem extends StatelessWidget {
                 color: !item.enabled
                     ? PernitColors.textSubtle
                     : isActive
-                    ? Colors.white
+                    ? PernitColors.textInverse
                     : PernitColors.textStrong,
               ),
             ),

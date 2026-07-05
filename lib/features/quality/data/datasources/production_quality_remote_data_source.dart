@@ -25,6 +25,8 @@ abstract class ProductionQualityRemoteDataSource {
   Future<List<Map<String, dynamic>>> fetchAnalysisParameters();
 
   Future<List<Map<String, dynamic>>> fetchProductionOrders({String? search});
+
+  Future<Map<String, dynamic>> fetchProductionOrderById(int id);
 }
 
 class ProductionLabSamplePagePayload {
@@ -202,6 +204,23 @@ class DioProductionQualityRemoteDataSource
     );
 
     return _listFromPayload(response.data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchProductionOrderById(int id) async {
+    final response = await _dio.get<dynamic>(
+      '${ApiConstants.productionOrders}$id/',
+    );
+
+    final payload = response.data;
+    if (payload is Map<String, dynamic>) {
+      return payload;
+    }
+    throw DioException(
+      requestOptions: response.requestOptions,
+      response: response,
+      message: 'Unexpected response format for fetchProductionOrderById',
+    );
   }
 
   ProductionLabSamplePagePayload _parsePage(Object? data, {required int page}) {

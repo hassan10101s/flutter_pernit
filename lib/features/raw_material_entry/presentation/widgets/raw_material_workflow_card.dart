@@ -36,11 +36,11 @@ class RawMaterialWorkflowCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A000000),
+            color: PernitColors.shadowMuted,
             blurRadius: 12,
             offset: Offset(0, 3),
           ),
@@ -57,7 +57,7 @@ class RawMaterialWorkflowCard extends StatelessWidget {
                 height: 42.r,
                 decoration: BoxDecoration(
                   color: PernitColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: const Icon(
                   Icons.inventory_2_outlined,
@@ -154,7 +154,7 @@ class _WorkflowFact extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: PernitColors.background,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(8.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

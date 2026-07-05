@@ -89,6 +89,44 @@ void main() {
     expect(find.text('Raw material entry created.'), findsOneWidget);
   });
 
+  testWidgets('purchase order detail backfills raw material field and draft', (
+    tester,
+  ) async {
+    final repository = _FakeRawMaterialEntryRepository(
+      entriesResult: const ApiSuccess([_entry]),
+      lookupsResult: const ApiSuccess(_lookups),
+      createResult: const ApiSuccess(_createdEntry),
+    );
+    sl.registerFactory<RawMaterialEntryCubit>(() => _cubit(repository));
+
+    await tester.pumpRawMaterialEntryScreen();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'PO-22');
+    await tester.pump();
+    await tester.tap(find.text('PO-22 - Yellow Corn').last);
+    await tester.pump();
+
+    expect(find.text('RM-3 - Yellow Corn'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(2), 'Main');
+    await tester.pump();
+    await tester.tap(find.text('Main Warehouse').last);
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextFormField).at(4), '20');
+    await tester.ensureVisible(find.text('Create entry').last);
+    await tester.tap(find.text('Create entry').last);
+    await tester.pumpAndSettle();
+
+    expect(repository.createdDraft?.rawMaterialId, 3);
+    expect(repository.createdDraft?.purchaseOrderDetailId, 22);
+    expect(repository.createdDraft?.quantityFromSupplier, 20);
+  });
+
   testWidgets('screen shows error state and retries', (tester) async {
     final results = <ApiResult<List<RawMaterialEntry>>>[
       const ApiFailure(
@@ -281,6 +319,57 @@ class _FakeRawMaterialEntryRepository implements RawMaterialEntryRepository {
 
   @override
   Future<ApiResult<ProductStockItem>> addProductStock(ProductStockDraft draft) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<RawMaterialStockMovementPage>>
+  fetchRawMaterialStockMovements({
+    required int inventoryRawMaterialId,
+    required int page,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<RawMaterialStockMovement>> createRawMaterialStockMovement(
+    RawMaterialStockMovementDraft draft,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovementPage>> fetchProductStockMovements({
+    required int inventoryProductId,
+    required int page,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductStockMovement>> createProductStockMovement(
+    ProductStockMovementDraft draft,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveCandidatePage>>
+  fetchProductionStockReceiveCandidates({required int page}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<ProductionStockReceiveDetail>> fetchProductionReceiveDetail(
+    ProductionStockReceiveCandidate candidate,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ApiResult<bool>> receiveProductionFinishedGoods(
+    ProductionFinishedGoodsReceiveDraft draft,
+  ) {
     throw UnimplementedError();
   }
 }

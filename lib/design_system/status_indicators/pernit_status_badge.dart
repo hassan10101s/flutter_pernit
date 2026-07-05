@@ -73,20 +73,20 @@ _StatusBadgePalette _paletteFor(PernitStatusBadgeTone tone) {
     PernitStatusBadgeTone.success => const _StatusBadgePalette(
       background: PernitColors.success,
       border: PernitColors.success,
-      dot: Colors.white,
-      text: Colors.black,
+      dot: PernitColors.textInverse,
+      text: PernitColors.textInverse,
     ),
     PernitStatusBadgeTone.danger => const _StatusBadgePalette(
       background: PernitColors.dangerSurface,
       border: PernitColors.dangerSurface,
-      dot: Colors.black,
-      text: Colors.black,
+      dot: PernitColors.textInverse,
+      text: PernitColors.textInverse,
     ),
     PernitStatusBadgeTone.pending => const _StatusBadgePalette(
       background: PernitColors.warningSurface,
       border: PernitColors.warningBorder,
       dot: PernitColors.warning,
-      text: Color(0xFF475569),
+      text: PernitColors.textMuted,
     ),
     PernitStatusBadgeTone.neutral => const _StatusBadgePalette(
       background: PernitColors.surface,

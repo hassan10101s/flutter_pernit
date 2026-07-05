@@ -43,6 +43,7 @@ ios/Runner/GoogleService-Info.plist
 .pub/
 /build/
 /coverage/
+graphify-out/
 
 # Symbolication related
 app.*.symbols

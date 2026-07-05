@@ -45,6 +45,54 @@ const routeRequirements = <String, RouteRequirement>{
     routeName: Routes.production,
     requiresLogin: true,
   ),
+  Routes.productionOrders: RouteRequirement(
+    routeName: Routes.productionOrders,
+    requiresLogin: true,
+  ),
+  Routes.productionOrderDetail: RouteRequirement(
+    routeName: Routes.productionOrderDetail,
+    requiresLogin: true,
+  ),
+  Routes.productionMaterials: RouteRequirement(
+    routeName: Routes.productionMaterials,
+    requiresLogin: true,
+  ),
+  Routes.productionCurrent: RouteRequirement(
+    routeName: Routes.productionCurrent,
+    requiresLogin: true,
+  ),
+  Routes.productionStatus: RouteRequirement(
+    routeName: Routes.productionStatus,
+    requiresLogin: true,
+  ),
+  Routes.purchaseOrders: RouteRequirement(
+    routeName: Routes.purchaseOrders,
+    requiresLogin: true,
+  ),
+  Routes.purchaseOrderForm: RouteRequirement(
+    routeName: Routes.purchaseOrderForm,
+    requiresLogin: true,
+  ),
+  Routes.purchaseOrderDetail: RouteRequirement(
+    routeName: Routes.purchaseOrderDetail,
+    requiresLogin: true,
+  ),
+  Routes.salesOrders: RouteRequirement(
+    routeName: Routes.salesOrders,
+    requiresLogin: true,
+  ),
+  Routes.salesOrderForm: RouteRequirement(
+    routeName: Routes.salesOrderForm,
+    requiresLogin: true,
+  ),
+  Routes.salesOrderDetail: RouteRequirement(
+    routeName: Routes.salesOrderDetail,
+    requiresLogin: true,
+  ),
+  Routes.salesOrderStatus: RouteRequirement(
+    routeName: Routes.salesOrderStatus,
+    requiresLogin: true,
+  ),
   Routes.settings: RouteRequirement(
     routeName: Routes.settings,
     requiresLogin: true,
