@@ -62,6 +62,7 @@ import '../network/public_dio_factory.dart';
 import '../network/secure_dio_factory.dart';
 import '../network/websocket/notification_web_socket_service.dart';
 import '../notifications/local_notification_service.dart';
+import '../notifications/notification_device_store.dart';
 import '../notifications/notification_lifecycle_coordinator.dart';
 import '../notifications/notification_router.dart';
 import '../notifications/push_notification_service.dart';
@@ -257,8 +258,11 @@ void configureDependencies() {
         sl(),
       ),
     )
+    ..registerLazySingleton<NotificationDeviceStore>(
+      () => SecureNotificationDeviceStore(sl()),
+    )
     ..registerLazySingleton<NotificationWebSocketService>(
-      () => NotificationWebSocketService(sl(), sl()),
+      () => NotificationWebSocketService(sl(), sl(), sl()),
     )
     ..registerLazySingleton<LocalNotificationService>(
       () => LocalNotificationService(),
@@ -267,8 +271,15 @@ void configureDependencies() {
       () => PushNotificationService(),
     )
     ..registerLazySingleton<NotificationLifecycleCoordinator>(
-      () =>
-          NotificationLifecycleCoordinator(sl(), sl(), sl(), sl(), sl(), sl()),
+      () => NotificationLifecycleCoordinator(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+      ),
     )
     ..registerLazySingleton<AppRouter>(() => AppRouter())
     ..registerLazySingleton<NotificationRouter>(() => NotificationRouter())

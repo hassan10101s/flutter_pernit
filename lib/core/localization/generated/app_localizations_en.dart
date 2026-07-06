@@ -384,6 +384,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'No production quality decisions available.';
 
   @override
+  String get prodQualityNoOrdersNeedSample =>
+      'No production orders currently need a sample.';
+
+  @override
+  String get prodQualityPendingDecisionsEmpty =>
+      'No completed samples are waiting for a quality decision.';
+
+  @override
+  String get prodQualityNeedsSampleFilter => 'Needs sample';
+
+  @override
+  String get prodQualitySampledFilter => 'Sampled';
+
+  @override
+  String get prodQualityDecisionPendingFilter => 'Pending decision';
+
+  @override
+  String get prodQualityDecisionHistoryFilter => 'Previous decisions';
+
+  @override
+  String get prodQualityDecisionStatusFilter => 'Decision status';
+
+  @override
+  String get prodQualityDecisionWaitingSubtitle =>
+      'Analysis is complete and this sample is waiting for a quality decision.';
+
+  @override
   String get prodQualityCreateSampleAction => 'Create sample';
 
   @override

@@ -40,8 +40,7 @@ Future<void> main() async {
 
   final coordinator = sl<NotificationLifecycleCoordinator>();
 
-  // Foreground FCM: show local notification with dedup (LocalNotificationService
-  // already dedupes by id within 3s window).
+  // Foreground FCM: show local notification with process-level id dedup.
   pushService.onMessage.listen((message) {
     final payload = NotificationPayload.fromRemoteMessage(message);
     if (payload != null) {
@@ -69,7 +68,7 @@ Future<void> main() async {
       sl<NotificationWebSocketService>().connect();
     } else if (state is AuthSessionUnauthenticated) {
       coordinator.stopTokenRefreshListener();
-      coordinator.disconnectAndClearIntent();
+      await coordinator.disconnectAndClearIntent();
     }
   });
 

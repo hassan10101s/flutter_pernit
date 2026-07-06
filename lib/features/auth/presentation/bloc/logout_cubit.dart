@@ -20,7 +20,7 @@ class LogoutCubit extends SafeCubit<LogoutState> {
     safeEmit(const LogoutSubmitting());
     await _coordinator.unregisterCurrentDevice();
     await _logoutUseCase();
-    _coordinator.disconnectAndClearIntent();
+    await _coordinator.disconnectAndClearIntent();
     _authSessionCubit.unauthenticate();
     safeEmit(const LogoutSuccess());
   }

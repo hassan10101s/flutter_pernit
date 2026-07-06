@@ -380,6 +380,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prodQualityChecksEmpty => 'لا توجد قرارات جودة إنتاج متاحة.';
 
   @override
+  String get prodQualityNoOrdersNeedSample =>
+      'لا توجد أوامر إنتاج تحتاج إلى عينة الآن.';
+
+  @override
+  String get prodQualityPendingDecisionsEmpty =>
+      'لا توجد عينات مكتملة تنتظر قرار الجودة.';
+
+  @override
+  String get prodQualityNeedsSampleFilter => 'بحاجة إلى عينة';
+
+  @override
+  String get prodQualitySampledFilter => 'تم أخذ العينة';
+
+  @override
+  String get prodQualityDecisionPendingFilter => 'في انتظار القرار';
+
+  @override
+  String get prodQualityDecisionHistoryFilter => 'قرارات سابقة';
+
+  @override
+  String get prodQualityDecisionStatusFilter => 'حالة القرار';
+
+  @override
+  String get prodQualityDecisionWaitingSubtitle =>
+      'تم إدخال التحاليل وهذه العينة تنتظر قرار الجودة.';
+
+  @override
   String get prodQualityCreateSampleAction => 'إنشاء عينة';
 
   @override

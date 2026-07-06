@@ -776,6 +776,54 @@ abstract class AppLocalizations {
   /// **'No production quality decisions available.'**
   String get prodQualityChecksEmpty;
 
+  /// No description provided for @prodQualityNoOrdersNeedSample.
+  ///
+  /// In en, this message translates to:
+  /// **'No production orders currently need a sample.'**
+  String get prodQualityNoOrdersNeedSample;
+
+  /// No description provided for @prodQualityPendingDecisionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed samples are waiting for a quality decision.'**
+  String get prodQualityPendingDecisionsEmpty;
+
+  /// No description provided for @prodQualityNeedsSampleFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sample'**
+  String get prodQualityNeedsSampleFilter;
+
+  /// No description provided for @prodQualitySampledFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampled'**
+  String get prodQualitySampledFilter;
+
+  /// No description provided for @prodQualityDecisionPendingFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending decision'**
+  String get prodQualityDecisionPendingFilter;
+
+  /// No description provided for @prodQualityDecisionHistoryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous decisions'**
+  String get prodQualityDecisionHistoryFilter;
+
+  /// No description provided for @prodQualityDecisionStatusFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision status'**
+  String get prodQualityDecisionStatusFilter;
+
+  /// No description provided for @prodQualityDecisionWaitingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is complete and this sample is waiting for a quality decision.'**
+  String get prodQualityDecisionWaitingSubtitle;
+
   /// No description provided for @prodQualityCreateSampleAction.
   ///
   /// In en, this message translates to:

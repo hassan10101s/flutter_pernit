@@ -20,10 +20,9 @@ class LocalNotificationService {
   static const String _channelDescription =
       'Notifications from Pernit ERP system';
 
-  /// Dedup window in milliseconds: suppresses the same notification.id
-  /// if shown again within this window (prevents WS + FCM duplicate).
-  static const int _dedupWindowMs = 3000;
-  final _recentIds = HashMap<int, int>();
+  /// Suppresses the same notification.id within the current process lifetime
+  /// (prevents WS catch-up + live WS + foreground FCM duplication).
+  final _shownIds = HashSet<int>();
 
   /// Must be called once before any notification is shown.
   Future<void> init() async {
@@ -59,13 +58,9 @@ class LocalNotificationService {
 
   /// Shows a system-level notification using data from a domain [notification].
   ///
-  /// Skips if the same [notification.id] was shown within [_dedupWindowMs]
-  /// (prevents WS + FCM duplication for the same event).
+  /// Skips if the same [notification.id] was already shown.
   Future<void> showNotification(domain.Notification notification) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final lastShown = _recentIds[notification.id];
-    if (lastShown != null && (now - lastShown) < _dedupWindowMs) return;
-    _recentIds[notification.id] = now;
+    if (!_shownIds.add(notification.id)) return;
 
     const androidDetails = AndroidNotificationDetails(
       _channelId,

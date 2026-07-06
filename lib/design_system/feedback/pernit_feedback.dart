@@ -24,7 +24,18 @@ class PernitFeedback {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+        SnackBar(
+          content: Text(
+            message,
+            style: const TextStyle(
+              color: PernitColors.textInk,
+              fontWeight: PernitFontWeights.bold,
+            ),
+          ),
+          backgroundColor: PernitColors.surface,
+          behavior: SnackBarBehavior.floating,
+          elevation: 8,
+        ),
       );
       return;
     }
@@ -311,6 +322,10 @@ class _PernitFeedbackPalette {
 }
 
 _PernitFeedbackPalette _paletteFor(PernitFeedbackTone tone) {
+  Color solidSurface(Color overlay) {
+    return Color.alphaBlend(overlay, PernitColors.surface);
+  }
+
   return switch (tone) {
     PernitFeedbackTone.info => _PernitFeedbackPalette(
       background: PernitColors.surface,
@@ -320,24 +335,24 @@ _PernitFeedbackPalette _paletteFor(PernitFeedbackTone tone) {
       icon: PernitColors.textInverse,
     ),
     PernitFeedbackTone.success => _PernitFeedbackPalette(
-      background: PernitColors.success.withValues(alpha: 0.10),
-      border: PernitColors.success.withValues(alpha: 0.30),
+      background: solidSurface(PernitColors.success.withValues(alpha: 0.14)),
+      border: PernitColors.success.withValues(alpha: 0.42),
       accent: PernitColors.success,
-      iconBackground: PernitColors.success.withValues(alpha: 0.14),
+      iconBackground: PernitColors.success.withValues(alpha: 0.18),
       icon: PernitColors.success,
     ),
     PernitFeedbackTone.warning => _PernitFeedbackPalette(
-      background: PernitColors.warningSurface.withValues(alpha: 0.92),
+      background: PernitColors.warningSurface,
       border: PernitColors.warningBorder,
       accent: PernitColors.warning,
       iconBackground: PernitColors.warning.withValues(alpha: 0.16),
       icon: PernitColors.textInk,
     ),
     PernitFeedbackTone.error => _PernitFeedbackPalette(
-      background: PernitColors.danger.withValues(alpha: 0.10),
-      border: PernitColors.danger.withValues(alpha: 0.30),
+      background: solidSurface(PernitColors.danger.withValues(alpha: 0.14)),
+      border: PernitColors.danger.withValues(alpha: 0.42),
       accent: PernitColors.danger,
-      iconBackground: PernitColors.danger.withValues(alpha: 0.12),
+      iconBackground: PernitColors.danger.withValues(alpha: 0.18),
       icon: PernitColors.danger,
     ),
   };

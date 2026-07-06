@@ -67,24 +67,26 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   }
 
   @override
-  Future<ApiResult<void>> registerPushDevice({
+  Future<ApiResult<int>> registerPushDevice({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) async {
     try {
-      await _remoteDataSource.registerPushDevice(
+      final response = await _remoteDataSource.registerPushDevice(
         PushDeviceRegistrationRequest(
           token: token,
           platform: platform,
           environment: environment,
+          appVersion: appVersion,
           locale: locale,
           timezone: timezone,
         ),
       );
-      return const ApiSuccess(null);
+      return ApiSuccess(response.id);
     } on Object catch (error) {
       return ApiFailure(_apiErrorHandler.handle(error));
     }

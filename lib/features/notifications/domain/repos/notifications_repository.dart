@@ -13,10 +13,11 @@ abstract class NotificationsRepository {
 
   Future<ApiResult<void>> markAllRead();
 
-  Future<ApiResult<void>> registerPushDevice({
+  Future<ApiResult<int>> registerPushDevice({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   });

@@ -21,6 +21,7 @@ class NotificationBadgeWidget extends StatefulWidget {
 
 class _NotificationBadgeWidgetState extends State<NotificationBadgeWidget> {
   int _unreadCount = 0;
+  final _seenNotificationIds = <int>{};
   StreamSubscription<WsNotificationEvent>? _sub;
   late final NotificationWebSocketService _service;
 
@@ -44,10 +45,14 @@ class _NotificationBadgeWidgetState extends State<NotificationBadgeWidget> {
       switch (event) {
         case InitialNotifications e:
           _unreadCount = e.unreadCount;
+          _seenNotificationIds.addAll(e.notifications.map((n) => n.id));
         case UnreadCountEvent e:
           _unreadCount = e.count;
-        case NewNotificationEvent _:
-          _unreadCount++;
+        case NewNotificationEvent e:
+          if (_seenNotificationIds.add(e.notification.id) &&
+              !e.notification.isRead) {
+            _unreadCount++;
+          }
         case AllReadConfirmed e:
           _unreadCount = e.unreadCount;
         case ReadConfirmed e:

@@ -11,7 +11,12 @@ class NotificationRouter {
   PendingRouteIntent? _pendingIntent;
 
   void handleNotificationTap(Map<String, String> data) {
-    _pendingIntent = const PendingRouteIntent(routeName: Routes.notifications);
+    final routeName = data['route'];
+    _pendingIntent = PendingRouteIntent(
+      routeName: routeName != null && routeName.startsWith('/')
+          ? routeName
+          : Routes.notifications,
+    );
   }
 
   PendingRouteIntent? consumePendingIntent() {

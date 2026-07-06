@@ -12,6 +12,7 @@ import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
+import '../../../../design_system/widgets/pernit_segmented_control.dart';
 import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
@@ -20,6 +21,12 @@ import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../bloc/production_quality_cubit.dart';
 import '../bloc/production_quality_state.dart';
+
+enum _SampleFilter { needsSample, sampled }
+
+enum _DecisionFilter { pending, history }
+
+enum _DecisionStatusFilter { all, release, accepted, rejected, quarantine }
 
 class ProductionQualityScreen extends StatelessWidget {
   const ProductionQualityScreen({super.key});
@@ -42,6 +49,9 @@ class _ProductionQualityView extends StatefulWidget {
 
 class _ProductionQualityViewState extends State<_ProductionQualityView> {
   var _selectedTab = 0;
+  var _sampleFilter = _SampleFilter.needsSample;
+  var _decisionFilter = _DecisionFilter.pending;
+  var _decisionStatusFilter = _DecisionStatusFilter.all;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +79,9 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
           );
         }
 
+        final pendingSampleCount = _pendingSampleOrders(state).length;
+        final pendingDecisionCount = _pendingDecisionSamples(state).length;
+
         return ColoredBox(
           color: PernitColors.background,
           child: Column(
@@ -78,9 +91,25 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
                   child: switch (_selectedTab) {
-                    0 => _SamplesTab(state: state),
+                    0 => _SamplesTab(
+                      state: state,
+                      selectedFilter: _sampleFilter,
+                      onFilterChanged: (filter) {
+                        setState(() => _sampleFilter = filter);
+                      },
+                    ),
                     1 => _ResultsTab(state: state),
-                    _ => _ChecksTab(state: state),
+                    _ => _ChecksTab(
+                      state: state,
+                      selectedFilter: _decisionFilter,
+                      selectedStatusFilter: _decisionStatusFilter,
+                      onFilterChanged: (filter) {
+                        setState(() => _decisionFilter = filter);
+                      },
+                      onStatusFilterChanged: (filter) {
+                        setState(() => _decisionStatusFilter = filter);
+                      },
+                    ),
                   },
                 ),
               ),
@@ -91,6 +120,7 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
                   PernitBottomSegmentedBarItem(
                     icon: Icons.colorize_outlined,
                     label: l10n.prodQualitySamplesTab,
+                    badgeCount: pendingSampleCount,
                   ),
                   PernitBottomSegmentedBarItem(
                     icon: Icons.science_outlined,
@@ -99,6 +129,7 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
                   PernitBottomSegmentedBarItem(
                     icon: Icons.fact_check_outlined,
                     label: l10n.prodQualityChecksTab,
+                    badgeCount: pendingDecisionCount,
                   ),
                 ],
               ),
@@ -110,39 +141,132 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
   }
 }
 
+List<ProductionOrderLookup> _pendingSampleOrders(ProductionQualityState state) {
+  final sampledOrderIds = state.samples
+      .map((sample) => sample.productionOrderId)
+      .toSet();
+  return state.productionOrders
+      .where((order) => _orderCanNeedSample(order))
+      .where((order) => !sampledOrderIds.contains(order.id))
+      .toList(growable: false);
+}
+
+bool _orderCanNeedSample(ProductionOrderLookup order) {
+  final status = order.status?.trim().toLowerCase();
+  return status != 'cancelled';
+}
+
+List<ProductionLabSample> _pendingDecisionSamples(
+  ProductionQualityState state,
+) {
+  final decidedOrderCodes = state.checks
+      .map((check) => check.productionOrderCode?.trim())
+      .whereType<String>()
+      .where((code) => code.isNotEmpty)
+      .toSet();
+  return state.samples
+      .where((sample) {
+        if (sample.status != 'completed') {
+          return false;
+        }
+        final code = sample.productionOrderCode?.trim();
+        return code == null ||
+            code.isEmpty ||
+            !decidedOrderCodes.contains(code);
+      })
+      .toList(growable: false);
+}
+
+PernitLookupItem<int> _lookupItemFromOrder(ProductionOrderLookup order) {
+  final parts = <String>[];
+  if (order.formulaName != null && order.formulaName!.isNotEmpty) {
+    parts.add(order.formulaName!);
+  }
+  if (order.totalTons != null && order.totalTons!.isNotEmpty) {
+    parts.add('${order.totalTons} t');
+  }
+  return PernitLookupItem<int>(
+    value: order.id,
+    label: order.orderNo,
+    subtitle: parts.isNotEmpty ? parts.join(' | ') : order.status,
+  );
+}
+
+String? _decisionStatusValue(_DecisionStatusFilter filter) {
+  return switch (filter) {
+    _DecisionStatusFilter.all => null,
+    _DecisionStatusFilter.release => 'release',
+    _DecisionStatusFilter.accepted => 'accepted',
+    _DecisionStatusFilter.rejected => 'rejected',
+    _DecisionStatusFilter.quarantine => 'quarantine',
+  };
+}
+
 class _SamplesTab extends StatelessWidget {
   final ProductionQualityState state;
+  final _SampleFilter selectedFilter;
+  final ValueChanged<_SampleFilter> onFilterChanged;
 
-  const _SamplesTab({required this.state});
+  const _SamplesTab({
+    required this.state,
+    required this.selectedFilter,
+    required this.onFilterChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProductionQualityCubit>();
+    final pendingOrders = _pendingSampleOrders(state);
+    final sampledCount = state.samples.length;
 
     if (state.isLoadingSamples && state.samples.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
     return RefreshIndicator(
-      onRefresh: () => cubit.loadSamples(),
+      onRefresh: () => cubit.loadSampleQueue(),
       child: ListView(
         padding: EdgeInsets.only(top: 8.h),
         children: [
-          Padding(
-            padding: EdgeInsets.only(bottom: 12.h),
-            child: PernitButton(
-              label: l10n.prodQualityCreateSample,
-              icon: Icons.add_circle_outline,
-              isLoading: state.isCreatingSample,
-              onPressed: state.isCreatingSample
-                  ? null
-                  : () => _showCreateSampleSheet(context),
-            ),
+          _SampleFilterBar(
+            selected: selectedFilter,
+            needsSampleCount: pendingOrders.length,
+            sampledCount: sampledCount,
+            onSelected: onFilterChanged,
           ),
-          if (state.samples.isEmpty)
+          SizedBox(height: 12.h),
+          if (selectedFilter == _SampleFilter.needsSample)
+            if (pendingOrders.isEmpty)
+              _EmptyState(message: l10n.prodQualityNoOrdersNeedSample)
+            else
+              for (final order in pendingOrders)
+                _PendingSampleOrderCard(
+                  order: order,
+                  isLoading:
+                      state.isCreatingSample &&
+                      state.creatingSampleOrderId == order.id,
+                  onCreateSample: state.isCreatingSample
+                      ? null
+                      : () => _showCreateSampleSheet(
+                          context,
+                          initialOrder: order,
+                        ),
+                )
+          else if (state.samples.isEmpty)
             _EmptyState(message: l10n.prodQualitySamplesEmpty)
           else ...[
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: PernitButton(
+                label: l10n.prodQualityCreateSample,
+                icon: Icons.add_circle_outline,
+                isLoading: state.isCreatingSample,
+                onPressed: state.isCreatingSample
+                    ? null
+                    : () => _showCreateSampleSheet(context),
+              ),
+            ),
             for (final sample in state.samples) _SampleCard(sample: sample),
             if (state.samplesHasMore)
               Center(
@@ -162,13 +286,17 @@ class _SamplesTab extends StatelessWidget {
     );
   }
 
-  void _showCreateSampleSheet(BuildContext context) {
+  void _showCreateSampleSheet(
+    BuildContext context, {
+    ProductionOrderLookup? initialOrder,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
       builder: (_) => CreateSampleSheet(
+        initialOrder: initialOrder,
         onCreated: (orderId, quantityTaken) {
           if (!context.mounted) return;
           context.read<ProductionQualityCubit>().createSample(
@@ -178,6 +306,145 @@ class _SamplesTab extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+class _SampleFilterBar extends StatelessWidget {
+  final _SampleFilter selected;
+  final int needsSampleCount;
+  final int sampledCount;
+  final ValueChanged<_SampleFilter> onSelected;
+
+  const _SampleFilterBar({
+    required this.selected,
+    required this.needsSampleCount,
+    required this.sampledCount,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return PernitSegmentedControl<_SampleFilter>(
+      value: selected,
+      onChanged: onSelected,
+      items: [
+        PernitSegmentedControlItem(
+          value: _SampleFilter.needsSample,
+          icon: Icons.pending_actions_outlined,
+          label: l10n.prodQualityNeedsSampleFilter,
+          badgeCount: needsSampleCount,
+        ),
+        PernitSegmentedControlItem(
+          value: _SampleFilter.sampled,
+          icon: Icons.colorize_outlined,
+          label: l10n.prodQualitySampledFilter,
+          badgeCount: sampledCount,
+        ),
+      ],
+    );
+  }
+}
+
+class _PendingSampleOrderCard extends StatelessWidget {
+  final ProductionOrderLookup order;
+  final bool isLoading;
+  final VoidCallback? onCreateSample;
+
+  const _PendingSampleOrderCard({
+    required this.order,
+    required this.isLoading,
+    required this.onCreateSample,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: PernitColors.borderMuted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.pending_actions_outlined,
+                color: PernitColors.primary,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    order.orderNo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ),
+              _ProductionOrderStatusBadge(status: order.status),
+            ],
+          ),
+          if (order.formulaName != null && order.formulaName!.isNotEmpty) ...[
+            SizedBox(height: 6.h),
+            Text(
+              order.formulaName!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
+          ],
+          if (order.totalTons != null && order.totalTons!.isNotEmpty) ...[
+            SizedBox(height: 6.h),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                '${order.totalTons} t',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+              ),
+            ),
+          ],
+          SizedBox(height: 10.h),
+          PernitButton(
+            label: l10n.prodQualityCreateSampleAction,
+            icon: Icons.colorize_outlined,
+            isLoading: isLoading,
+            onPressed: isLoading ? null : onCreateSample,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductionOrderStatusBadge extends StatelessWidget {
+  final String? status;
+
+  const _ProductionOrderStatusBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = status?.trim();
+    if (label == null || label.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final tone = switch (label) {
+      'completed' || 'in_progress' => PernitStatusBadgeTone.success,
+      'cancelled' => PernitStatusBadgeTone.danger,
+      _ => PernitStatusBadgeTone.pending,
+    };
+    return PernitStatusBadge(label: label, tone: tone);
   }
 }
 
@@ -258,13 +525,32 @@ class _ResultsTab extends StatelessWidget {
 
 class _ChecksTab extends StatelessWidget {
   final ProductionQualityState state;
+  final _DecisionFilter selectedFilter;
+  final _DecisionStatusFilter selectedStatusFilter;
+  final ValueChanged<_DecisionFilter> onFilterChanged;
+  final ValueChanged<_DecisionStatusFilter> onStatusFilterChanged;
 
-  const _ChecksTab({required this.state});
+  const _ChecksTab({
+    required this.state,
+    required this.selectedFilter,
+    required this.selectedStatusFilter,
+    required this.onFilterChanged,
+    required this.onStatusFilterChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProductionQualityCubit>();
+    final pendingSamples = _pendingDecisionSamples(state);
+    final visibleChecks = selectedStatusFilter == _DecisionStatusFilter.all
+        ? state.checks
+        : state.checks
+              .where(
+                (check) =>
+                    check.status == _decisionStatusValue(selectedStatusFilter),
+              )
+              .toList(growable: false);
 
     if (state.isLoadingChecks && state.checks.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -275,10 +561,31 @@ class _ChecksTab extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.only(top: 8.h),
         children: [
-          if (state.checks.isEmpty)
+          _DecisionFilterBar(
+            selected: selectedFilter,
+            pendingCount: pendingSamples.length,
+            historyCount: state.checks.length,
+            onSelected: onFilterChanged,
+          ),
+          SizedBox(height: 12.h),
+          if (selectedFilter == _DecisionFilter.pending)
+            if (pendingSamples.isEmpty)
+              _EmptyState(message: l10n.prodQualityPendingDecisionsEmpty)
+            else
+              for (final sample in pendingSamples)
+                _PendingDecisionSampleCard(sample: sample)
+          else if (state.checks.isEmpty)
             _EmptyState(message: l10n.prodQualityChecksEmpty)
           else ...[
-            for (final check in state.checks) _CheckCard(check: check),
+            _DecisionStatusFilterField(
+              value: selectedStatusFilter,
+              onChanged: onStatusFilterChanged,
+            ),
+            SizedBox(height: 12.h),
+            if (visibleChecks.isEmpty)
+              _EmptyState(message: l10n.commonNoResults)
+            else
+              for (final check in visibleChecks) _CheckCard(check: check),
             if (state.checksHasMore)
               Center(
                 child: PernitButton(
@@ -291,6 +598,168 @@ class _ChecksTab extends StatelessWidget {
                       : cubit.loadMoreChecks,
                 ),
               ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DecisionFilterBar extends StatelessWidget {
+  final _DecisionFilter selected;
+  final int pendingCount;
+  final int historyCount;
+  final ValueChanged<_DecisionFilter> onSelected;
+
+  const _DecisionFilterBar({
+    required this.selected,
+    required this.pendingCount,
+    required this.historyCount,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return PernitSegmentedControl<_DecisionFilter>(
+      value: selected,
+      onChanged: onSelected,
+      items: [
+        PernitSegmentedControlItem(
+          value: _DecisionFilter.pending,
+          icon: Icons.pending_actions_outlined,
+          label: l10n.prodQualityDecisionPendingFilter,
+          badgeCount: pendingCount,
+        ),
+        PernitSegmentedControlItem(
+          value: _DecisionFilter.history,
+          icon: Icons.history_rounded,
+          label: l10n.prodQualityDecisionHistoryFilter,
+          badgeCount: historyCount,
+        ),
+      ],
+    );
+  }
+}
+
+class _DecisionStatusFilterField extends StatelessWidget {
+  final _DecisionStatusFilter value;
+  final ValueChanged<_DecisionStatusFilter> onChanged;
+
+  const _DecisionStatusFilterField({
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DropdownButtonFormField<_DecisionStatusFilter>(
+      isExpanded: true,
+      initialValue: value,
+      items: [
+        DropdownMenuItem(
+          value: _DecisionStatusFilter.all,
+          child: Text(l10n.commonAllStatuses, overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem(
+          value: _DecisionStatusFilter.release,
+          child: Text(
+            l10n.prodQualityStatusRelease,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        DropdownMenuItem(
+          value: _DecisionStatusFilter.accepted,
+          child: Text(
+            l10n.prodQualityStatusAccepted,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        DropdownMenuItem(
+          value: _DecisionStatusFilter.rejected,
+          child: Text(
+            l10n.prodQualityStatusRejected,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        DropdownMenuItem(
+          value: _DecisionStatusFilter.quarantine,
+          child: Text(
+            l10n.prodQualityStatusQuarantine,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+      decoration: InputDecoration(
+        labelText: l10n.prodQualityDecisionStatusFilter,
+        prefixIcon: const Icon(Icons.filter_list_rounded),
+      ),
+      onChanged: (next) {
+        if (next != null) {
+          onChanged(next);
+        }
+      },
+    );
+  }
+}
+
+class _PendingDecisionSampleCard extends StatelessWidget {
+  final ProductionLabSample sample;
+
+  const _PendingDecisionSampleCard({required this.sample});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: PernitColors.borderMuted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.fact_check_outlined,
+                color: PernitColors.primary,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    sample.productionOrderCode ??
+                        l10n.entryIdPrefix(sample.id.toString()),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ),
+              _StatusBadge(status: sample.status, l10n: l10n),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            l10n.prodQualityDecisionWaitingSubtitle,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+          ),
+          if (sample.quantityTaken != null) ...[
+            SizedBox(height: 6.h),
+            Text(
+              '${l10n.prodQualityQuantityTaken}: ${sample.quantityTaken}',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
           ],
         ],
       ),
@@ -469,9 +938,14 @@ class _CheckCard extends StatelessWidget {
 }
 
 class CreateSampleSheet extends StatefulWidget {
+  final ProductionOrderLookup? initialOrder;
   final void Function(int orderId, String? quantityTaken) onCreated;
 
-  const CreateSampleSheet({super.key, required this.onCreated});
+  const CreateSampleSheet({
+    super.key,
+    this.initialOrder,
+    required this.onCreated,
+  });
 
   @override
   State<CreateSampleSheet> createState() => _CreateSampleSheetState();
@@ -483,6 +957,16 @@ class _CreateSampleSheetState extends State<CreateSampleSheet> {
   PernitLookupItem<int>? _selectedOrderItem;
 
   @override
+  void initState() {
+    super.initState();
+    final initialOrder = widget.initialOrder;
+    if (initialOrder != null) {
+      _selectedOrderId = initialOrder.id;
+      _selectedOrderItem = _lookupItemFromOrder(initialOrder);
+    }
+  }
+
+  @override
   void dispose() {
     _quantityController.dispose();
     super.dispose();
@@ -491,20 +975,7 @@ class _CreateSampleSheetState extends State<CreateSampleSheet> {
   Future<List<PernitLookupItem<int>>> _fetchOrders(String query) async {
     final cubit = context.read<ProductionQualityCubit>();
     final orders = await cubit.searchProductionOrders(search: query);
-    return orders.map((ProductionOrderLookup o) {
-      final parts = <String>[o.orderNo];
-      if (o.formulaName != null && o.formulaName!.isNotEmpty) {
-        parts.add(o.formulaName!);
-      }
-      if (o.totalTons != null && o.totalTons!.isNotEmpty) {
-        parts.add('${o.totalTons} t');
-      }
-      return PernitLookupItem<int>(
-        value: o.id,
-        label: o.orderNo,
-        subtitle: parts.length > 1 ? parts.sublist(1).join(' | ') : o.status,
-      );
-    }).toList();
+    return orders.map(_lookupItemFromOrder).toList();
   }
 
   @override

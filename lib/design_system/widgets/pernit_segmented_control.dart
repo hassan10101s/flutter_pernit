@@ -9,12 +9,14 @@ class PernitSegmentedControlItem<T> {
   final IconData icon;
   final String label;
   final bool enabled;
+  final int badgeCount;
 
   const PernitSegmentedControlItem({
     required this.value,
     required this.icon,
     required this.label,
     this.enabled = true,
+    this.badgeCount = 0,
   });
 }
 
@@ -101,7 +103,15 @@ class _SegmentItem<T> extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(item.icon, size: 18.r, color: foreground),
+                Badge.count(
+                  count: item.badgeCount,
+                  isLabelVisible: item.badgeCount > 0,
+                  backgroundColor: PernitColors.danger,
+                  textColor: PernitColors.textInverse,
+                  alignment: AlignmentDirectional.topEnd,
+                  offset: Offset(8.w, -8.h),
+                  child: Icon(item.icon, size: 18.r, color: foreground),
+                ),
                 SizedBox(width: 6.w),
                 Flexible(
                   child: Text(

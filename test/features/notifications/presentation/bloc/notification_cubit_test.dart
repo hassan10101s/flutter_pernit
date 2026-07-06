@@ -156,6 +156,51 @@ void main() {
       }
     });
 
+    test('initial notifications merge by id and update unread count', () async {
+      final existing = Notification(
+        id: 1,
+        title: 'Existing',
+        message: 'Existing message',
+        notificationType: NotificationType.info,
+        createdAt: DateTime(2025, 6, 15),
+      );
+      loadUseCase.page = NotificationPage(
+        items: [existing],
+        totalCount: 1,
+        hasMore: false,
+      );
+      unreadCountUseCase.count = 1;
+
+      await _collectStates(cubit, cubit.load);
+
+      wsService._emitEvent(
+        InitialNotifications(
+          unreadCount: 2,
+          notifications: [
+            existing.copyWith(),
+            Notification(
+              id: 2,
+              title: 'Catch-up',
+              message: 'Catch-up message',
+              notificationType: NotificationType.info,
+              createdAt: DateTime(2025, 6, 16),
+            ),
+          ],
+        ),
+      );
+
+      await Future<void>.delayed(Duration.zero);
+
+      final state = cubit.state;
+      if (state is NotificationLoaded) {
+        expect(state.notifications.map((n) => n.id), [1, 2]);
+        expect(state.unreadCount, 2);
+        expect(state.totalCount, 2);
+      } else {
+        fail('Expected NotificationLoaded');
+      }
+    });
+
     test('read confirmed from WS updates notification', () async {
       loadUseCase.page = NotificationPage(
         items: [
@@ -419,14 +464,15 @@ class _FakeNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<ApiResult<void>> registerPushDevice({
+  Future<ApiResult<int>> registerPushDevice({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) async {
-    return const ApiSuccess(null);
+    return const ApiSuccess(12);
   }
 
   @override

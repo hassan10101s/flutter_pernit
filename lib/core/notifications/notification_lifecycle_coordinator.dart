@@ -3,7 +3,10 @@ import 'dart:async';
 import '../../features/notifications/domain/usecases/register_push_device_use_case.dart';
 import '../../features/notifications/domain/usecases/unregister_push_device_use_case.dart';
 import '../config/env_config.dart';
+import '../errors/api_result.dart';
 import '../network/websocket/notification_web_socket_service.dart';
+import '../network/websocket/ws_connection_status.dart';
+import 'notification_device_store.dart';
 import 'notification_router.dart';
 import 'push_notification_service.dart';
 
@@ -16,6 +19,7 @@ class NotificationLifecycleCoordinator {
   final NotificationWebSocketService _wsService;
   final NotificationRouter _notificationRouter;
   final EnvConfig _envConfig;
+  final NotificationDeviceStore _deviceStore;
 
   NotificationLifecycleCoordinator(
     this._pushService,
@@ -24,22 +28,18 @@ class NotificationLifecycleCoordinator {
     this._wsService,
     this._notificationRouter,
     this._envConfig,
+    this._deviceStore,
   );
 
   StreamSubscription<String>? _tokenRefreshSub;
 
-  Future<void> registerCurrentDevice() async {
+  Future<int?> registerCurrentDevice() async {
     await _pushService.requestPermission();
     final token = await _pushService.getToken();
     if (token != null) {
-      await _registerUseCase.call(
-        token: token,
-        platform: 'android',
-        environment: _envConfig.environmentName,
-        locale: 'ar',
-        timezone: _detectTimezone(),
-      );
+      return _registerToken(token);
     }
+    return null;
   }
 
   Future<void> unregisterCurrentDevice() async {
@@ -47,18 +47,13 @@ class NotificationLifecycleCoordinator {
     if (token != null) {
       await _unregisterUseCase.call(token);
     }
+    await _deviceStore.clearDeviceId();
   }
 
   void startTokenRefreshListener() {
     _tokenRefreshSub?.cancel();
     _tokenRefreshSub = _pushService.onTokenRefresh.listen((newToken) async {
-      await _registerUseCase.call(
-        token: newToken,
-        platform: 'android',
-        environment: _envConfig.environmentName,
-        locale: 'ar',
-        timezone: _detectTimezone(),
-      );
+      await _registerToken(newToken, reconnectWebSocketOnDeviceChange: true);
     });
   }
 
@@ -67,20 +62,52 @@ class NotificationLifecycleCoordinator {
     _tokenRefreshSub = null;
   }
 
-  void disconnectAndClearIntent() {
+  Future<void> disconnectAndClearIntent() async {
     _wsService.disconnect();
     _notificationRouter.clearPendingIntent();
+    await _deviceStore.clearDeviceId();
   }
 
-  String _detectTimezone() {
-    try {
-      final offset = DateTime.now().timeZoneOffset;
-      final hours = offset.inHours;
-      final minutes = offset.inMinutes.remainder(60).abs();
-      final sign = hours >= 0 ? '+' : '-';
-      return 'UTC$sign${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return 'UTC+00:00';
+  Future<int?> _registerToken(
+    String token, {
+    bool reconnectWebSocketOnDeviceChange = false,
+  }) async {
+    final previousDeviceId = await _deviceStore.readDeviceId();
+    final result = await _registerUseCase.call(
+      token: token,
+      platform: 'android',
+      environment: _backendEnvironment(),
+      appVersion: _envConfig.appVersion,
+      locale: 'ar',
+      timezone: _envConfig.timezoneName,
+    );
+
+    switch (result) {
+      case ApiSuccess<int>(data: final deviceId):
+        await _deviceStore.saveDeviceId(deviceId);
+        if (reconnectWebSocketOnDeviceChange &&
+            previousDeviceId != null &&
+            previousDeviceId != deviceId &&
+            _isWebSocketActive()) {
+          _wsService.manualReconnect();
+        }
+        return deviceId;
+      case ApiFailure<int>():
+        return null;
     }
+  }
+
+  bool _isWebSocketActive() {
+    return _wsService.currentStatus == WsConnectionStatus.connected ||
+        _wsService.currentStatus == WsConnectionStatus.connecting;
+  }
+
+  String _backendEnvironment() {
+    final envName = _envConfig.environmentName.trim().toLowerCase();
+    return switch (envName) {
+      'prod' || 'production' => 'prod',
+      'staging' => 'staging',
+      _ => 'dev',
+    };
   }
 }

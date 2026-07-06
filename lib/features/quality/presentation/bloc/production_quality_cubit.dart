@@ -46,6 +46,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       _loadResults(page: 1),
       _loadChecks(page: 1),
       _loadAnalysisParams(),
+      _loadOrders(),
     ]);
 
     final samplesResult = results[0] as ApiResult<ProductionLabSamplePage>;
@@ -53,13 +54,21 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     final checksResult = results[2] as ApiResult<ProductionQualityCheckPage>;
     final paramsResult =
         results[3] as ApiResult<List<ProductionAnalysisParameterLookup>>;
+    final ordersResult = results[4] as ApiResult<List<ProductionOrderLookup>>;
 
-    switch ((samplesResult, resultsResult, checksResult, paramsResult)) {
+    switch ((
+      samplesResult,
+      resultsResult,
+      checksResult,
+      paramsResult,
+      ordersResult,
+    )) {
       case (
         ApiSuccess<ProductionLabSamplePage>(data: final samplesPage),
         ApiSuccess<ProductionLabResultPage>(data: final resultsPage),
         ApiSuccess<ProductionQualityCheckPage>(data: final checksPage),
         ApiSuccess<List<ProductionAnalysisParameterLookup>>(data: final params),
+        ApiSuccess<List<ProductionOrderLookup>>(data: final orders),
       ):
         safeEmit(
           ProductionQualityLoaded(
@@ -75,16 +84,50 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
             checksTotalCount: checksPage.totalCount,
             checksPage: checksPage.page,
             checksHasMore: checksPage.hasMore,
+            productionOrders: orders,
             analysisParameters: params,
           ),
         );
-      case (ApiFailure(:final failure), _, _, _):
+      case (ApiFailure(:final failure), _, _, _, _):
         _emitError(failure);
-      case (_, ApiFailure(:final failure), _, _):
+      case (_, ApiFailure(:final failure), _, _, _):
         _emitError(failure);
-      case (_, _, ApiFailure(:final failure), _):
+      case (_, _, ApiFailure(:final failure), _, _):
         _emitError(failure);
-      case (_, _, _, ApiFailure(:final failure)):
+      case (_, _, _, ApiFailure(:final failure), _):
+        _emitError(failure);
+      case (_, _, _, _, ApiFailure(:final failure)):
+        _emitError(failure);
+    }
+  }
+
+  Future<void> loadSampleQueue() async {
+    safeEmit(_tabLoading(isLoadingSamples: true));
+
+    final results = await Future.wait<ApiResult<dynamic>>([
+      _loadSamples(page: 1),
+      _loadOrders(),
+    ]);
+    final samplesResult = results[0] as ApiResult<ProductionLabSamplePage>;
+    final ordersResult = results[1] as ApiResult<List<ProductionOrderLookup>>;
+
+    switch ((samplesResult, ordersResult)) {
+      case (
+        ApiSuccess<ProductionLabSamplePage>(data: final page),
+        ApiSuccess<List<ProductionOrderLookup>>(data: final orders),
+      ):
+        safeEmit(
+          _loaded(
+            samples: page.items,
+            samplesTotalCount: page.totalCount,
+            samplesPage: page.page,
+            samplesHasMore: page.hasMore,
+            productionOrders: orders,
+          ),
+        );
+      case (ApiFailure(:final failure), _):
+        _emitError(failure);
+      case (_, ApiFailure(:final failure)):
         _emitError(failure);
     }
   }
@@ -146,6 +189,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         checksTotalCount: state.checksTotalCount,
         checksPage: state.checksPage,
         checksHasMore: state.checksHasMore,
+        productionOrders: state.productionOrders,
         isCreatingSample: true,
         creatingSampleOrderId: productionOrderId,
       ),
@@ -157,7 +201,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     );
     switch (result) {
       case ApiSuccess<ProductionLabSample>():
-        await loadSamples();
+        await loadSampleQueue();
         return true;
       case ApiFailure<ProductionLabSample>(failure: final failure):
         _emitError(failure);
@@ -242,6 +286,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         checksTotalCount: state.checksTotalCount,
         checksPage: state.checksPage,
         checksHasMore: state.checksHasMore,
+        productionOrders: state.productionOrders,
         isCreatingResult: true,
       ),
     );
@@ -383,6 +428,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       checksTotalCount: state.checksTotalCount,
       checksPage: state.checksPage,
       checksHasMore: state.checksHasMore,
+      productionOrders: state.productionOrders,
       isLoadingSamples: isLoadingSamples,
       isLoadingResults: isLoadingResults,
       isLoadingChecks: isLoadingChecks,
@@ -403,6 +449,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     int? checksTotalCount,
     int? checksPage,
     bool? checksHasMore,
+    List<ProductionOrderLookup>? productionOrders,
     List<ProductionAnalysisParameterLookup>? analysisParameters,
   }) {
     return ProductionQualityLoaded(
@@ -418,6 +465,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       checksTotalCount: checksTotalCount ?? state.checksTotalCount,
       checksPage: checksPage ?? state.checksPage,
       checksHasMore: checksHasMore ?? state.checksHasMore,
+      productionOrders: productionOrders ?? state.productionOrders,
       analysisParameters: analysisParameters ?? state.analysisParameters,
     );
   }
@@ -438,6 +486,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         checksTotalCount: state.checksTotalCount,
         checksPage: state.checksPage,
         checksHasMore: state.checksHasMore,
+        productionOrders: state.productionOrders,
         analysisParameters: state.analysisParameters,
       ),
     );
@@ -462,6 +511,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         checksTotalCount: state.checksTotalCount,
         checksPage: state.checksPage,
         checksHasMore: state.checksHasMore,
+        productionOrders: state.productionOrders,
         analysisParameters: state.analysisParameters,
       ),
     );

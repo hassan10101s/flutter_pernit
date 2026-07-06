@@ -6,6 +6,14 @@ class EnvConfig {
   String get environmentName =>
       const String.fromEnvironment('ENV_NAME', defaultValue: 'dev');
 
+  String get appVersion =>
+      const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+1');
+
+  String get timezoneName => const String.fromEnvironment(
+    'TIMEZONE_NAME',
+    defaultValue: 'Africa/Cairo',
+  );
+
   String get apiBaseUrl => const String.fromEnvironment('API_BASE_URL');
 
   String get wsBaseUrl => const String.fromEnvironment('WS_BASE_URL');

@@ -4,6 +4,7 @@ import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/network/websocket/notification_web_socket_service.dart';
 import '../../../../core/network/websocket/ws_notification_event.dart';
+import '../../domain/entities/notification.dart';
 import '../../domain/entities/notification_page.dart';
 import '../../domain/usecases/get_unread_count_use_case.dart';
 import '../../domain/usecases/load_notifications_use_case.dart';
@@ -120,29 +121,91 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     switch (event) {
       case NewNotificationEvent e:
         _handleNewNotification(e);
+      case InitialNotifications e:
+        _handleInitialNotifications(e);
       case ReadConfirmed e:
         _handleReadConfirmed(e);
       case AllReadConfirmed e:
         _handleAllReadConfirmed(e);
       case UnreadCountEvent e:
         _handleUnreadCountFromWs(e);
-      case InitialNotifications _ || NotificationsListEvent _:
+      case NotificationsListEvent e:
+        _handleNotificationsList(e);
         break;
     }
   }
 
   void _handleNewNotification(NewNotificationEvent e) {
     final current = state;
-    if (current is NotificationLoaded) {
-      if (current.notifications.any((n) => n.id == e.notification.id)) return;
+    if (current is! NotificationLoaded) {
       safeEmit(
         NotificationLoaded(
-          notifications: [e.notification, ...current.notifications],
-          unreadCount: current.unreadCount + 1,
-          totalCount: current.totalCount + 1,
+          notifications: [e.notification],
+          unreadCount: e.notification.isRead ? 0 : 1,
+          totalCount: 1,
         ),
       );
+      return;
     }
+    if (current.notifications.any((n) => n.id == e.notification.id)) return;
+    safeEmit(
+      NotificationLoaded(
+        notifications: [e.notification, ...current.notifications],
+        unreadCount: current.unreadCount + (e.notification.isRead ? 0 : 1),
+        totalCount: current.totalCount + 1,
+      ),
+    );
+  }
+
+  void _handleInitialNotifications(InitialNotifications e) {
+    final current = state;
+    if (current is NotificationLoaded) {
+      final merged = _dedupeById([
+        ...e.notifications,
+        ...current.notifications,
+      ]);
+      safeEmit(
+        current.copyWith(
+          notifications: merged,
+          unreadCount: e.unreadCount,
+          totalCount: current.totalCount < merged.length
+              ? merged.length
+              : current.totalCount,
+        ),
+      );
+      return;
+    }
+
+    safeEmit(
+      NotificationLoaded(
+        notifications: _dedupeById(e.notifications),
+        unreadCount: e.unreadCount,
+        totalCount: e.notifications.length,
+      ),
+    );
+  }
+
+  void _handleNotificationsList(NotificationsListEvent e) {
+    final current = state;
+    final notifications = _dedupeById(e.notifications);
+    safeEmit(
+      NotificationLoaded(
+        notifications: notifications,
+        unreadCount: current is NotificationLoaded ? current.unreadCount : 0,
+        totalCount: e.count,
+      ),
+    );
+  }
+
+  List<Notification> _dedupeById(List<Notification> notifications) {
+    final seen = <int>{};
+    final deduped = <Notification>[];
+    for (final notification in notifications) {
+      if (seen.add(notification.id)) {
+        deduped.add(notification);
+      }
+    }
+    return deduped;
   }
 
   void _handleReadConfirmed(ReadConfirmed e) {

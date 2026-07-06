@@ -6,10 +6,11 @@ class RegisterPushDeviceUseCase {
 
   const RegisterPushDeviceUseCase(this._repository);
 
-  Future<ApiResult<void>> call({
+  Future<ApiResult<int>> call({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) {
@@ -17,6 +18,7 @@ class RegisterPushDeviceUseCase {
       token: token,
       platform: platform,
       environment: environment,
+      appVersion: appVersion,
       locale: locale,
       timezone: timezone,
     );

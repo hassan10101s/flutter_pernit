@@ -7,11 +7,13 @@ class PernitBottomSegmentedBarItem {
   final IconData icon;
   final String label;
   final bool enabled;
+  final int badgeCount;
 
   const PernitBottomSegmentedBarItem({
     required this.icon,
     required this.label,
     this.enabled = true,
+    this.badgeCount = 0,
   });
 }
 
@@ -83,14 +85,22 @@ class _BarItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              item.icon,
-              size: 20.r,
-              color: !item.enabled
-                  ? PernitColors.textSubtle
-                  : isActive
-                  ? PernitColors.textInverse
-                  : PernitColors.textMuted,
+            Badge.count(
+              count: item.badgeCount,
+              isLabelVisible: item.badgeCount > 0,
+              backgroundColor: PernitColors.danger,
+              textColor: PernitColors.textInverse,
+              alignment: AlignmentDirectional.topEnd,
+              offset: Offset(10.w, -8.h),
+              child: Icon(
+                item.icon,
+                size: 20.r,
+                color: !item.enabled
+                    ? PernitColors.textSubtle
+                    : isActive
+                    ? PernitColors.textInverse
+                    : PernitColors.textMuted,
+              ),
             ),
             SizedBox(height: 2.h),
             Text(

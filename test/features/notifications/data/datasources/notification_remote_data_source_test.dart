@@ -151,26 +151,37 @@ void main() {
   group('registerPushDevice', () {
     test('sends request and parses response without raw token', () async {
       mockAdapter.responseData = {
-        'id': 'dev-001',
+        'id': 12,
         'token_preview': 'fcm-t***',
         'platform': 'android',
+        'environment': 'prod',
         'is_active': true,
+        'app_version': '1.0.0+1',
+        'locale': 'ar',
+        'timezone': 'Africa/Cairo',
       };
 
       final request = PushDeviceRegistrationRequest(
         token: 'fcm-token-123',
         platform: 'android',
-        environment: 'dev',
+        environment: 'prod',
+        appVersion: '1.0.0+1',
         locale: 'ar',
-        timezone: 'UTC+02:00',
+        timezone: 'Africa/Cairo',
       );
 
       final response = await dataSource.registerPushDevice(request);
 
-      expect(response.id, 'dev-001');
+      expect(response.id, 12);
       expect(response.tokenPreview, 'fcm-t***');
       expect(response.platform, 'android');
+      expect(response.environment, 'prod');
       expect(response.isActive, true);
+
+      final sentData =
+          jsonDecode(mockAdapter.lastBody!) as Map<String, dynamic>;
+      expect(sentData['app_version'], '1.0.0+1');
+      expect(sentData['timezone'], 'Africa/Cairo');
     });
   });
 
@@ -190,6 +201,7 @@ class _MockAdapter implements HttpClientAdapter {
   dynamic responseData;
   bool shouldThrow = false;
   RequestOptions? lastRequestOptions;
+  String? lastBody;
 
   @override
   Future<ResponseBody> fetch(
@@ -198,6 +210,13 @@ class _MockAdapter implements HttpClientAdapter {
     Future<dynamic>? cancelFuture,
   ) async {
     lastRequestOptions = options;
+    if (requestStream != null) {
+      final bodyBytes = <int>[];
+      await for (final chunk in requestStream) {
+        bodyBytes.addAll(chunk);
+      }
+      lastBody = utf8.decode(bodyBytes);
+    }
 
     if (shouldThrow) {
       throw DioException(requestOptions: options);

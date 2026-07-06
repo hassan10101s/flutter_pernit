@@ -8,14 +8,20 @@ import '../../../features/notifications/data/models/notification_model.dart';
 import '../../../features/notifications/domain/entities/notification.dart';
 import '../../auth/token_manager.dart';
 import '../../config/env_config.dart';
+import '../../notifications/notification_device_store.dart';
 import 'ws_connection_status.dart';
 import 'ws_notification_event.dart';
 
 class NotificationWebSocketService {
   final EnvConfig _envConfig;
   final TokenManager _tokenManager;
+  final NotificationDeviceStore _deviceStore;
 
-  NotificationWebSocketService(this._envConfig, this._tokenManager);
+  NotificationWebSocketService(
+    this._envConfig,
+    this._tokenManager,
+    this._deviceStore,
+  );
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _socketSubscription;
@@ -51,11 +57,15 @@ class NotificationWebSocketService {
       }
 
       final baseUrl = _resolveBaseUrl();
+      final deviceId = await _deviceStore.readDeviceId();
       // Tokens in query params are a backend-side contract.
       // If the backend adds header/subprotocol support, move token out of the URI.
-      final uri = Uri.parse(
-        '$baseUrl/ws/notifications/',
-      ).replace(queryParameters: {'token': token});
+      final uri = Uri.parse('$baseUrl/ws/notifications/').replace(
+        queryParameters: {
+          'token': token,
+          if (deviceId != null) 'device_id': deviceId.toString(),
+        },
+      );
 
       final channel = WebSocketChannel.connect(uri);
       _channel = channel;

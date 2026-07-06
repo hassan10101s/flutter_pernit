@@ -82,32 +82,21 @@ Existing features: `auth`, `home`, `notifications`, `orders`, `production`, `qua
 
 ### Sub‑feature: Quality hub
 
-`/quality` shows a hub with two cards. Each card navigates to a separate sub‑feature:
+`/quality` shows a hub with two sub‑features:
+- **Raw‑material quality** (`/quality/raw-materials`, `RawMaterialQualityScreen`, `RawMaterialQualityCubit`) — 3‑tab screen.
+- **Production quality** (`/quality/production`, `ProductionQualityScreen`, `ProductionQualityCubit`) — 3 tabs (Samples, Results, Quality Decisions). Entities match `PernitAPI.yaml` field‑for‑field. No manual ID inputs (uses `PernitLookupAutocompleteField<int>`). Status localized.
 
-- **Raw‑material quality** (`/quality/raw-materials`, renamed `RawMaterialQualityScreen`) — 3‑tab screen: sampling, analysis, quality decision. Uses `RawMaterialQualityCubit`. No changes from original `QualityScreen`.
-- **Production quality** (`/quality/production`, `ProductionQualityScreen`) — full Clean‑Architecture feature:
-  - 3 tabs: Samples (list + create), Results (list + create), Quality Decisions (read‑only list only).
-  - Domain entities exactly match `PernitAPI.yaml`: `ProductionLabSample` (no `sampleNumber`/`notes`; has `productionOrderCode`, `quantityTaken`), `ProductionLabResult` (field is `value` not `measuredValue`, no `notes`; has `sampleNo` read‑only), `ProductionQualityCheck` (field is `comments` not `notes`; has `receivedProductId`, `productionOrderCode`).
-  - Create payloads follow API exactly: `createSample` sends only `production_order` + optional `quantity_taken`; `createResult` sends only `sample`, `parameter`, `value`.
-  - **No manual ID inputs** — create sample selects production orders via searchable `PernitLookupAutocompleteField<int>`; create result selects samples from loaded list and analysis parameters via searchable dropdown.
-  - Status values are localized through 7 ARB keys (`prodQualityStatusPending/Completed/Invalid/Accepted/Rejected/Release/Quarantine`).
-  - 5 use cases: `LoadProductionLabSamples`, `CreateProductionLabSample`, `LoadProductionLabResults`, `CreateProductionLabResult`, `LoadProductionQualityChecks`.
-  - Data source: `DioProductionQualityRemoteDataSource` with cancel tokens, paginated parsing, `fetchAnalysisParameters` and `fetchProductionOrders`.
-  - Cubit: `ProductionQualityCubit` + `ProductionQualityState` (sealed with loading/loaded/creating/error sub‑states, holds all 3 tab lists + pagination). Accepts `quantityTaken` for create sample, `value` for create result.
+### Design‑system
 
-### Design‑system: PernitLookupAutocompleteField
-
-`lib/design_system/forms/pernit_lookup_autocomplete_field.dart` — generic `<T>` search‑as‑you‑type field with 400ms debounce, results list (label + subtitle), loading spinner, error + retry, and empty state. Used by production‑quality create bottom sheets.
+`lib/design_system/` holds tokens, widgets, forms, feedback, dialogs, status indicators. `PernitLookupAutocompleteField<T>` is a 400ms‑debounce async search field.
 
 ### WebSocket: idempotent connect
 
-`NotificationWebSocketService.connect()` is now idempotent (no‑op if `connecting`/`connected`). Stores `StreamSubscription` and cancels it in `disconnect()`/`dispose()`. Forces `wss://` in production. No token leaks in logs.
+`NotificationWebSocketService.connect()` is idempotent (no‑op if `connecting`/`connected`). Forces `wss://` in production.
 
 ### PDF: Arabic font validation
 
-`InventoryPdfExporter.generateReport` detects Arabic Unicode range (0x0600–0x06FF) in labels/rows. If Arabic content found and `fontData == null`, throws `Exception('Arabic PDF export requires a font...')` instead of producing garbled output. The font‑less Arabic PDF test asserts this exception and prints no Helvetica warnings.
-
-Shared UI primitives live in `lib/design_system/` (tokens, widgets, forms, feedback, dialogs, status indicators) — prefer these over feature-specific colors/widgets.
+`InventoryPdfExporter.generateReport` checks Arabic range (0x0600–0x06FF) and throws if Arabic content found without a loaded `fontData`.
 
 ## Localization
 
@@ -118,10 +107,10 @@ Shared UI primitives live in `lib/design_system/` (tokens, widgets, forms, feedb
 
 ## Key wiring
 
-- Entry: `lib/main.dart` -> `Firebase.initializeApp()` -> `configureDependencies()` -> init `LocalNotificationService` -> `NotificationEventListener` (WS→system) -> `FirebaseMessaging.onBackgroundMessage` + `onMessageOpenedApp` -> `runApp(PernitApp())`.
-- `lib/app/app.dart`: `ScreenUtilInit` design size **375x812**, `minTextAdapt: false`, `splitScreenMode: true`. Text scaling is forced off app-wide (`TextScaler.noScaling`). Font family is **Cairo** (only 700 weight loaded — see `pubspec.yaml`). Uses `navigatorKey` (`lib/core/routing/navigator_key.dart`) for context-free FCM tap navigation.
-- Routes in `lib/core/routing/routes.dart`: `startup`, `login`, `home`, `raw-material-entry`, `inventory`, `quality` (with sub‑routes `/quality/raw-materials`, `/quality/production`), `production`, `settings`, `notifications`. `AppRouter` (`LazySingleton`) generates routes via `onGenerateRoute`.
-- Backend contract reference: `PernitAPI.yaml` (OpenAPI 3.0.3, ~25k lines) at repo root — consult it for endpoint/shape questions instead of guessing.
+- Entry: `lib/main.dart` -> `Firebase.initializeApp()` -> `configureDependencies()` -> `LocalNotificationService` + `NotificationEventListener` (WS→system) -> `PushNotificationService` (foreground FCM→local notif) -> `NotificationLifecycleCoordinator` (token register/refresh/unregister) -> `FirebaseMessaging.onBackgroundMessage` + auth‑Cubit stream (WS connect on login, cleanup on logout) -> `runApp(PernitApp())`.
+- `lib/app/app.dart`: `ScreenUtilInit` design size **375x812**, `minTextAdapt: false`, `splitScreenMode: true`, `TextScaler.noScaling`. Font: **Cairo** 700 weight only. `navigatorKey` for context‑free FCM navigation.
+- Routes in `lib/core/routing/routes.dart`; `AppRouter` (`LazySingleton`). Key routes: `/startup`, `/login`, `/home`, `/raw-material-entry`, `/inventory`, `/quality` (+ sub‑routes), `/production` (+ sub‑routes), `/settings`, `/notifications`, `/purchase-orders` (+ sub‑routes), `/sales-orders` (+ sub‑routes).
+- Backend contract: `PernitAPI.yaml` (OpenAPI 3.0.3) at repo root.
 
 ### Notification delivery
 
@@ -131,8 +120,4 @@ Shared UI primitives live in `lib/design_system/` (tokens, widgets, forms, feedb
 | **Background / Terminated** | FCM → `firebaseMessagingBackgroundHandler` (separate isolate) → `flutter_local_notifications` shows system notification. User taps → `onMessageOpenedApp` fires → `NotificationRouter` stores intent → `navigatorKey` pushes `/notifications`. |
 | **FCM token reg** | No backend endpoint yet. Backend must supply one to enable server-to-device push. |
 
-## Constraints worth remembering
-
-- `flutter_lints` (`package:flutter_lints/flutter.yaml`) is the only lint set; no custom rules.
-- No CI/CD, no pre-commit hooks.
-- VS Code SDK path in `.vscode/settings.json` is local-only.
+- No CI/CD, no pre-commit hooks. Lint set: default `flutter_lints` only. SDK path in `.vscode/settings.json` is local-only. `graphify-out/` is gitignored.

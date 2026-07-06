@@ -15,6 +15,7 @@ import 'package:flutter_pernit/core/routing/routes.dart';
 import 'package:flutter_pernit/core/network/websocket/ws_connection_status.dart';
 import 'package:flutter_pernit/core/network/websocket/ws_notification_event.dart';
 import 'package:flutter_pernit/core/notifications/notification_lifecycle_coordinator.dart';
+import 'package:flutter_pernit/core/notifications/notification_device_store.dart';
 import 'package:flutter_pernit/core/notifications/notification_router.dart';
 import 'package:flutter_pernit/core/notifications/push_notification_service.dart';
 import 'package:flutter_pernit/design_system/tokens/pernit_colors.dart';
@@ -201,6 +202,7 @@ class _FakeNotificationLifecycleCoordinator
         _FakeWsService(),
         NotificationRouter(),
         EnvConfig.instance,
+        _FakeNotificationDeviceStore(),
       );
 }
 
@@ -277,18 +279,36 @@ class _FakeNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<ApiResult<void>> registerPushDevice({
+  Future<ApiResult<int>> registerPushDevice({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) async {
-    return const ApiSuccess(null);
+    return const ApiSuccess(12);
   }
 
   @override
   Future<ApiResult<void>> unregisterPushDevice(String token) async {
     return const ApiSuccess(null);
+  }
+}
+
+class _FakeNotificationDeviceStore implements NotificationDeviceStore {
+  int? deviceId;
+
+  @override
+  Future<void> saveDeviceId(int deviceId) async {
+    this.deviceId = deviceId;
+  }
+
+  @override
+  Future<int?> readDeviceId() async => deviceId;
+
+  @override
+  Future<void> clearDeviceId() async {
+    deviceId = null;
   }
 }

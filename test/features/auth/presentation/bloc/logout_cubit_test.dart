@@ -8,6 +8,7 @@ import 'package:flutter_pernit/core/network/websocket/notification_web_socket_se
 import 'package:flutter_pernit/core/network/websocket/ws_connection_status.dart';
 import 'package:flutter_pernit/core/network/websocket/ws_notification_event.dart';
 import 'package:flutter_pernit/core/notifications/notification_lifecycle_coordinator.dart';
+import 'package:flutter_pernit/core/notifications/notification_device_store.dart';
 import 'package:flutter_pernit/core/notifications/notification_router.dart';
 import 'package:flutter_pernit/core/notifications/push_notification_service.dart';
 import 'package:flutter_pernit/features/auth/domain/entities/auth_session.dart';
@@ -154,6 +155,7 @@ class _FakeNotificationLifecycleCoordinator
         _FakeNotificationWebSocketService(),
         _FakeNotificationRouter(),
         EnvConfig.instance,
+        _FakeNotificationDeviceStore(),
       );
 
   bool unregisterCalled = false;
@@ -165,7 +167,7 @@ class _FakeNotificationLifecycleCoordinator
   }
 
   @override
-  void disconnectAndClearIntent() {
+  Future<void> disconnectAndClearIntent() async {
     disconnectCalled = true;
   }
 }
@@ -184,14 +186,15 @@ class _FakeRegisterPushDeviceUseCase extends RegisterPushDeviceUseCase {
   _FakeRegisterPushDeviceUseCase() : super(_FakeNotificationsRepository());
 
   @override
-  Future<ApiResult<void>> call({
+  Future<ApiResult<int>> call({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) async {
-    return const ApiSuccess(null);
+    return const ApiSuccess(12);
   }
 }
 
@@ -231,14 +234,15 @@ class _FakeNotificationsRepository implements NotificationsRepository {
   }
 
   @override
-  Future<ApiResult<void>> registerPushDevice({
+  Future<ApiResult<int>> registerPushDevice({
     required String token,
     required String platform,
     required String environment,
+    required String appVersion,
     required String locale,
     required String timezone,
   }) async {
-    return const ApiSuccess(null);
+    return const ApiSuccess(12);
   }
 
   @override
@@ -284,3 +288,20 @@ class _FakeNotificationWebSocketService
 }
 
 class _FakeNotificationRouter extends NotificationRouter {}
+
+class _FakeNotificationDeviceStore implements NotificationDeviceStore {
+  int? deviceId;
+
+  @override
+  Future<void> saveDeviceId(int deviceId) async {
+    this.deviceId = deviceId;
+  }
+
+  @override
+  Future<int?> readDeviceId() async => deviceId;
+
+  @override
+  Future<void> clearDeviceId() async {
+    deviceId = null;
+  }
+}

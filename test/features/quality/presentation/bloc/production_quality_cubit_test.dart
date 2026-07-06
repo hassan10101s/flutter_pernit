@@ -133,6 +133,7 @@ void main() {
       fakeLoadResults.result = ApiSuccess(resultPage);
       fakeLoadChecks.result = ApiSuccess(checkPage);
       fakeLoadAnalysisParams.result = ApiSuccess([param]);
+      fakeLoadOrders.result = ApiSuccess([order]);
 
       final emitted = <ProductionQualityState>[];
       cubit.stream.listen(emitted.add);
@@ -146,6 +147,7 @@ void main() {
       expect(loaded.results.length, 1);
       expect(loaded.checks.length, 1);
       expect(loaded.analysisParameters.length, 1);
+      expect(loaded.productionOrders.length, 1);
     });
 
     test('emits error when loadSamples fails', () async {
@@ -195,6 +197,18 @@ void main() {
       );
 
       expect(outcome, true);
+    });
+
+    test('reloads sample queue and production orders on success', () async {
+      fakeLoadSamples.result = ApiSuccess(samplePage);
+      fakeLoadOrders.result = ApiSuccess([order]);
+      fakeCreateSample.result = ApiSuccess(sample);
+
+      final outcome = await cubit.createSample(productionOrderId: 10);
+
+      expect(outcome, true);
+      expect(fakeLoadOrders.callCount, 1);
+      expect(cubit.state.productionOrders, [order]);
     });
   });
 

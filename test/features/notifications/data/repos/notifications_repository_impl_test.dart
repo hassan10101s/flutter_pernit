@@ -82,17 +82,20 @@ void main() {
       final result = await repository.registerPushDevice(
         token: 'token-123',
         platform: 'android',
-        environment: 'dev',
+        environment: 'prod',
+        appVersion: '1.0.0+1',
         locale: 'ar',
-        timezone: 'UTC+02:00',
+        timezone: 'Africa/Cairo',
       );
 
-      expect(result, isA<ApiSuccess<void>>());
+      expect(result, isA<ApiSuccess<int>>());
+      expect((result as ApiSuccess<int>).data, 12);
       expect(remoteDataSource.registeredToken, 'token-123');
       expect(remoteDataSource.registeredPlatform, 'android');
-      expect(remoteDataSource.registeredEnvironment, 'dev');
+      expect(remoteDataSource.registeredEnvironment, 'prod');
+      expect(remoteDataSource.registeredAppVersion, '1.0.0+1');
       expect(remoteDataSource.registeredLocale, 'ar');
-      expect(remoteDataSource.registeredTimezone, 'UTC+02:00');
+      expect(remoteDataSource.registeredTimezone, 'Africa/Cairo');
     });
   });
 
@@ -120,6 +123,7 @@ class _FakeNotificationRemoteDataSource
   String? registeredToken;
   String? registeredPlatform;
   String? registeredEnvironment;
+  String? registeredAppVersion;
   String? registeredLocale;
   String? registeredTimezone;
   String? unregisteredToken;
@@ -159,11 +163,13 @@ class _FakeNotificationRemoteDataSource
     registeredToken = request.token;
     registeredPlatform = request.platform;
     registeredEnvironment = request.environment;
+    registeredAppVersion = request.appVersion;
     registeredLocale = request.locale;
     registeredTimezone = request.timezone;
     return PushDeviceRegistrationResponse(
-      id: 'dev-1',
+      id: 12,
       platform: request.platform,
+      environment: request.environment,
       isActive: true,
     );
   }
