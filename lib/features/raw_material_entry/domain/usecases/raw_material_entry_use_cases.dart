@@ -10,8 +10,16 @@ class LoadRawMaterialEntriesUseCase {
 
   Future<ApiResult<List<RawMaterialEntry>>> call({
     RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
   }) {
-    return _repository.fetchEntries(status: status);
+    return _repository.fetchFilteredEntries(
+      status: status,
+      pending: pending,
+      createdAfter: createdAfter,
+      createdBefore: createdBefore,
+    );
   }
 }
 

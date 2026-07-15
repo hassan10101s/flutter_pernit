@@ -10,6 +10,7 @@ import 'package:flutter_pernit/features/quality/domain/entities/production_quali
 import 'package:flutter_pernit/features/quality/domain/repos/production_quality_repository.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/create_production_lab_result_use_case.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/create_production_lab_sample_use_case.dart';
+import 'package:flutter_pernit/features/quality/domain/usecases/complete_production_lab_sample_use_case.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/load_analysis_parameters_use_case.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/load_production_lab_results_use_case.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/load_production_lab_samples_use_case.dart';
@@ -23,6 +24,7 @@ void main() {
   late ProductionQualityCubit cubit;
   late _FakeLoadSamples fakeLoadSamples;
   late _FakeCreateSample fakeCreateSample;
+  late _FakeCompleteSample fakeCompleteSample;
   late _FakeLoadResults fakeLoadResults;
   late _FakeCreateResult fakeCreateResult;
   late _FakeLoadChecks fakeLoadChecks;
@@ -104,6 +106,7 @@ void main() {
   setUp(() {
     fakeLoadSamples = _FakeLoadSamples();
     fakeCreateSample = _FakeCreateSample();
+    fakeCompleteSample = _FakeCompleteSample();
     fakeLoadResults = _FakeLoadResults();
     fakeCreateResult = _FakeCreateResult();
     fakeLoadChecks = _FakeLoadChecks();
@@ -114,6 +117,7 @@ void main() {
     cubit = ProductionQualityCubit(
       fakeLoadSamples,
       fakeCreateSample,
+      fakeCompleteSample,
       fakeLoadResults,
       fakeCreateResult,
       fakeLoadChecks,
@@ -187,14 +191,11 @@ void main() {
       expect(cubit.state, isA<ProductionQualityError>());
     });
 
-    test('accepts optional quantityTaken', () async {
+    test('creates a sample from only the production order', () async {
       fakeLoadSamples.result = ApiSuccess(samplePage);
       fakeCreateSample.result = ApiSuccess(sample);
 
-      final outcome = await cubit.createSample(
-        productionOrderId: 10,
-        quantityTaken: '5.0',
-      );
+      final outcome = await cubit.createSample(productionOrderId: 10);
 
       expect(outcome, true);
     });
@@ -663,9 +664,15 @@ class _FakeProductionQualityRepository implements ProductionQualityRepository {
 
   @override
   Future<ApiResult<ProductionLabSample>> createSample(
-    int productionOrderId, {
-    String? quantityTaken,
-  }) async {
+    int productionOrderId,
+  ) async {
+    return ApiFailure(
+      const Failure(code: FailureCode.unknown, messageKey: 'failureUnknown'),
+    );
+  }
+
+  @override
+  Future<ApiResult<ProductionLabSample>> completeSample(int sampleId) async {
     return ApiFailure(
       const Failure(code: FailureCode.unknown, messageKey: 'failureUnknown'),
     );
@@ -690,6 +697,7 @@ class _FakeProductionQualityRepository implements ProductionQualityRepository {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) async {
     return ApiFailure(
       const Failure(code: FailureCode.unknown, messageKey: 'failureUnknown'),
@@ -758,12 +766,20 @@ class _FakeCreateSample extends CreateProductionLabSampleUseCase {
   );
 
   @override
-  Future<ApiResult<ProductionLabSample>> call(
-    int productionOrderId, {
-    String? quantityTaken,
-  }) async {
+  Future<ApiResult<ProductionLabSample>> call(int productionOrderId) async {
     return result;
   }
+}
+
+class _FakeCompleteSample extends CompleteProductionLabSampleUseCase {
+  _FakeCompleteSample() : super(_FakeProductionQualityRepository());
+
+  ApiResult<ProductionLabSample> result = ApiFailure(
+    const Failure(code: FailureCode.unknown, messageKey: 'failureUnknown'),
+  );
+
+  @override
+  Future<ApiResult<ProductionLabSample>> call(int sampleId) async => result;
 }
 
 class _FakeLoadResults extends LoadProductionLabResultsUseCase {
@@ -795,6 +811,7 @@ class _FakeCreateResult extends CreateProductionLabResultUseCase {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) async {
     callCount++;
     lastSampleId = sampleId;

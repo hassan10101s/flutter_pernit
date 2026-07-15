@@ -14,6 +14,15 @@ void main() {
       'supplier_name': 'Delta Supply',
       'quantity_from_supplier': '20.50',
       'unit_name': 'ton',
+      'supplier_lot_no': 'SUP-LOT-1',
+      'measured_quantity_kg': '29850.000',
+      'measured_image': '/media/weights/receipt.webp',
+      'vehicle_arrived_at': '2026-07-14T08:00:00Z',
+      'received_by': 4,
+      'storage_recorded_by': 7,
+      'measured_by': 7,
+      'vehicle_released_by': 8,
+      'receiving_duration_seconds': 5400,
       'warehouse': 5,
       'warehouse_name': 'Main Warehouse',
       'status': 'qc_pending',
@@ -38,6 +47,12 @@ void main() {
     expect(entry.rawMaterialId, 3);
     expect(entry.purchaseOrderDetailId, 12);
     expect(entry.rawMaterialName, 'Yellow Corn');
+    expect(entry.lotNo, 'SUP-LOT-1');
+    expect(entry.measuredQuantityKg, 29850);
+    expect(entry.measuredImage, '/media/weights/receipt.webp');
+    expect(entry.vehicleArrivedAt, DateTime.parse('2026-07-14T08:00:00Z'));
+    expect(entry.vehicleReleasedById, 8);
+    expect(entry.receivingDurationSeconds, 5400);
     expect(entry.status, RawMaterialEntryStatus.qcPending);
     expect(entry.quantityFromSupplier, 20.5);
     expect(entry.acceptedQuantity, 10);

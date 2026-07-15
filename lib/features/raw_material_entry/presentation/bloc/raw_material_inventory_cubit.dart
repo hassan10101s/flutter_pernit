@@ -1,8 +1,10 @@
 import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/domain/entities/workflow_info.dart';
 import '../../domain/entities/inventory_workflow.dart';
 import '../../domain/entities/raw_material_entry.dart';
+import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../../domain/entities/raw_material_workflow.dart';
 import '../../domain/usecases/raw_material_workflow_use_cases.dart';
 import 'raw_material_inventory_state.dart';
@@ -13,15 +15,27 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
 
   final LoadRawMaterialWorkflowUseCase _loadWorkflow;
   final RecordRawMaterialActualWeightUseCase _recordActualWeight;
+  final LoadRawMaterialReceivingWorkflowUseCase _loadReceivingWorkflow;
+  final ReleaseRawMaterialVehicleUseCase _releaseVehicle;
+  final RecordRawMaterialStorageUseCase _recordStorage;
+  final LoadRawMaterialStorageWarehousesUseCase _loadStorageWarehouses;
   final LoadRawMaterialStockUseCase _loadStock;
   final LoadRawMaterialStockMovementsUseCase _loadMovements;
   final CreateRawMaterialStockMovementUseCase _createMovement;
   var _loadRequestId = 0;
   var _movementRequestId = 0;
+  final Map<int, WorkflowInfo> _receivingWorkflows = {};
+  List<LookupOption> _storageWarehouses = const [];
+
+  List<LookupOption> get storageWarehouses => _storageWarehouses;
 
   RawMaterialInventoryCubit(
     this._loadWorkflow,
     this._recordActualWeight,
+    this._loadReceivingWorkflow,
+    this._releaseVehicle,
+    this._recordStorage,
+    this._loadStorageWarehouses,
     this._loadStock,
     this._loadMovements,
     this._createMovement,
@@ -46,7 +60,6 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
 
     final queueResult = await _loadWorkflow(
       status: RawMaterialEntryStatus.approved,
-      isInStock: false,
       page: 1,
     );
     if (requestId != _loadRequestId) {
@@ -69,6 +82,13 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
 
     final wasTruncated = _wasStockTruncated(allStock);
     final queue = (queueResult as ApiSuccess<RawMaterialEntryPage>).data;
+    final workflows = await _loadWorkflows(queue.entries, requestId);
+    if (workflows == null || requestId != _loadRequestId) {
+      return;
+    }
+    _receivingWorkflows
+      ..clear()
+      ..addAll(workflows);
 
     safeEmit(
       RawMaterialInventoryLoaded(
@@ -135,11 +155,15 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
     safeEmit(_loadingMore());
     final result = await _loadWorkflow(
       status: RawMaterialEntryStatus.approved,
-      isInStock: false,
       page: state.page + 1,
     );
     switch (result) {
       case ApiSuccess<RawMaterialEntryPage>(data: final page):
+        final workflows = await _loadWorkflows(page.entries, _loadRequestId);
+        if (workflows == null) {
+          return;
+        }
+        _receivingWorkflows.addAll(workflows);
         _emitLoaded(
           entries: _mergeEntries(state.entries, page.entries),
           totalCount: page.totalCount,
@@ -149,6 +173,35 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
       case ApiFailure<RawMaterialEntryPage>(failure: final failure):
         _emitError(failure);
     }
+  }
+
+  WorkflowInfo? receivingWorkflowFor(int batchId) {
+    return _receivingWorkflows[batchId];
+  }
+
+  Future<Map<int, WorkflowInfo>?> _loadWorkflows(
+    List<RawMaterialEntry> entries,
+    int requestId,
+  ) async {
+    final results = await Future.wait(
+      entries.map((entry) async {
+        return MapEntry(entry.id, await _loadReceivingWorkflow(entry.id));
+      }),
+    );
+    if (requestId != _loadRequestId) {
+      return null;
+    }
+    final workflows = <int, WorkflowInfo>{};
+    for (final result in results) {
+      switch (result.value) {
+        case ApiSuccess<WorkflowInfo>(data: final workflow):
+          workflows[result.key] = workflow;
+        case ApiFailure<WorkflowInfo>(failure: final failure):
+          _emitError(failure, activeBatchId: result.key);
+          return null;
+      }
+    }
+    return workflows;
   }
 
   Future<bool> recordActualWeight({
@@ -171,6 +224,58 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
         return true;
       case ApiFailure<bool>(failure: final failure):
         _emitError(failure, activeBatchId: batchId);
+        return false;
+    }
+  }
+
+  Future<bool> releaseVehicle(int batchId) async {
+    _emitWorking(
+      RawMaterialInventoryAction.releasingVehicle,
+      activeBatchId: batchId,
+    );
+    final result = await _releaseVehicle(batchId);
+    switch (result) {
+      case ApiSuccess<bool>():
+        await load();
+        return true;
+      case ApiFailure<bool>(failure: final failure):
+        _emitError(failure, activeBatchId: batchId);
+        return false;
+    }
+  }
+
+  Future<bool> loadStorageWarehouses(int batchId) async {
+    if (_storageWarehouses.isNotEmpty) {
+      return true;
+    }
+    _emitWorking(
+      RawMaterialInventoryAction.loadingStorageLookups,
+      activeBatchId: batchId,
+    );
+    final result = await _loadStorageWarehouses();
+    switch (result) {
+      case ApiSuccess<List<LookupOption>>(data: final warehouses):
+        _storageWarehouses = warehouses;
+        _emitLoaded();
+        return true;
+      case ApiFailure<List<LookupOption>>(failure: final failure):
+        _emitError(failure, activeBatchId: batchId);
+        return false;
+    }
+  }
+
+  Future<bool> recordStorage(RawMaterialStorageDraft draft) async {
+    _emitWorking(
+      RawMaterialInventoryAction.recordingStorage,
+      activeBatchId: draft.batchId,
+    );
+    final result = await _recordStorage(draft);
+    switch (result) {
+      case ApiSuccess<bool>():
+        await load();
+        return true;
+      case ApiFailure<bool>(failure: final failure):
+        _emitError(failure, activeBatchId: draft.batchId);
         return false;
     }
   }

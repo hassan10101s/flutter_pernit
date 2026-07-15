@@ -8,7 +8,7 @@ class UnitsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/units/',
+         endpoint: '/v1/erp/units/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -23,7 +23,7 @@ class SopRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/sops-lab/',
+         endpoint: '/v1/erp/sops-lab/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -38,7 +38,7 @@ class SopDetailsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/sop-details-lab/',
+         endpoint: '/v1/erp/sop-details-lab/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -53,7 +53,7 @@ class WarehousesRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/warehouses/',
+         endpoint: '/v1/erp/warehouses/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -68,7 +68,7 @@ class ProductsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/products/',
+         endpoint: '/v1/erp/products/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -83,7 +83,7 @@ class RawMaterialsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/raw-materials/',
+         endpoint: '/v1/erp/raw-materials/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -99,7 +99,7 @@ class ProductCategoriesRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/category-products/',
+         endpoint: '/v1/erp/category-products/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -117,7 +117,7 @@ class RawMaterialCategoriesRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/category-raw-materials/',
+         endpoint: '/v1/erp/category-raw-materials/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -134,7 +134,7 @@ class FormulasRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/formulas/',
+         endpoint: '/v1/erp/formulas/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -144,27 +144,12 @@ class FormulasRecordsCubit extends ScreenRecordsCubit {
   FormulasRecordsCubit(FormulasRecordsRepository super.repository);
 }
 
-class FormulaDetailsRecordsRepository extends EndpointScreenRecordRepository {
-  FormulaDetailsRecordsRepository(
-    List<PernitScreenRecord> records, [
-    ScreenRecordRepositoryDependencies? dependencies,
-  ]) : super(
-         endpoint: '/v1/auth/erp/formula-details/',
-         initialRecords: records,
-         dependencies: dependencies,
-       );
-}
-
-class FormulaDetailsRecordsCubit extends ScreenRecordsCubit {
-  FormulaDetailsRecordsCubit(FormulaDetailsRecordsRepository super.repository);
-}
-
 class ProductionRulesRecordsRepository extends EndpointScreenRecordRepository {
   ProductionRulesRecordsRepository(
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/production-rules/',
+         endpoint: '/v1/erp/production-rules/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -181,7 +166,7 @@ class LabParametersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/parameter-labs/',
+         endpoint: '/v1/erp/parameter-labs/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -196,7 +181,7 @@ class PhysicalLabsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/physical-labs/',
+         endpoint: '/v1/erp/physical-labs/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -212,7 +197,7 @@ class AnalysisParametersRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/analysis-parameters-raw-materials/',
+         endpoint: '/v1/erp/analysis-parameters-raw-materials/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -229,7 +214,7 @@ class ReferenceMethodsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/reference-methods/',
+         endpoint: '/v1/erp/reference-methods/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -247,7 +232,7 @@ class PredictiveResultsRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/predictive-results/',
+         endpoint: '/v1/erp/predictive-results/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -264,7 +249,7 @@ class SuppliersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/suppliers/',
+         endpoint: '/v1/erp/suppliers/',
          initialRecords: records,
          dependencies: dependencies,
        );
@@ -279,7 +264,7 @@ class CustomersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/auth/erp/customers/',
+         endpoint: '/v1/erp/customers/',
          initialRecords: records,
          dependencies: dependencies,
        );

@@ -1,0 +1,1021 @@
+import 'dart:convert';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../core/bloc/safe_cubit.dart';
+import '../../../core/di/dependency_injection.dart';
+import '../../../core/errors/api_result.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/localization/failure_message_localizer.dart';
+import '../../../core/localization/generated/app_localizations.dart';
+import '../../../design_system/feedback/pernit_feedback.dart';
+import '../../../design_system/status_indicators/pernit_status_badge.dart';
+import '../../../design_system/tokens/pernit_colors.dart';
+import '../../../design_system/widgets/pernit_button.dart';
+import '../../auth/presentation/bloc/auth_session_cubit.dart';
+import '../../auth/presentation/bloc/auth_session_state.dart';
+import '../domain/product_quality_workflow_domain.dart';
+
+sealed class ProductQualityWorkflowState extends Equatable {
+  final ProductQualityWorkspace? workspace;
+  final bool loading;
+  final bool submitting;
+  final Failure? failure;
+
+  const ProductQualityWorkflowState({
+    this.workspace,
+    this.loading = false,
+    this.submitting = false,
+    this.failure,
+  });
+
+  @override
+  List<Object?> get props => [workspace, loading, submitting, failure];
+}
+
+final class ProductQualityWorkflowReady extends ProductQualityWorkflowState {
+  const ProductQualityWorkflowReady({super.workspace});
+}
+
+final class ProductQualityWorkflowLoading extends ProductQualityWorkflowState {
+  const ProductQualityWorkflowLoading({super.workspace}) : super(loading: true);
+}
+
+final class ProductQualityWorkflowSubmitting
+    extends ProductQualityWorkflowState {
+  const ProductQualityWorkflowSubmitting({required super.workspace})
+    : super(submitting: true);
+}
+
+final class ProductQualityWorkflowFailure extends ProductQualityWorkflowState {
+  const ProductQualityWorkflowFailure(Failure failure, {super.workspace})
+    : super(failure: failure);
+}
+
+class ProductQualityWorkflowCubit
+    extends SafeCubit<ProductQualityWorkflowState> {
+  final ProductQualityWorkflowRepository _repository;
+  final LoadProductQualityWorkspaceUseCase _load;
+
+  ProductQualityWorkflowCubit(this._repository, this._load)
+    : super(const ProductQualityWorkflowReady());
+
+  Future<void> load(int orderId) async {
+    safeEmit(ProductQualityWorkflowLoading(workspace: state.workspace));
+    final result = await _load(orderId);
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(ProductQualityWorkflowReady(workspace: data));
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductQualityWorkflowFailure(failure, workspace: state.workspace),
+        );
+    }
+  }
+
+  Future<bool> saveDecision(QualityDecisionDraft draft) async {
+    final workspace = state.workspace;
+    if (workspace == null) return false;
+    safeEmit(ProductQualityWorkflowSubmitting(workspace: workspace));
+    final current = workspace.currentDecision;
+    final result = current == null
+        ? await _repository.createDecision(draft)
+        : await _repository.reviseDecision(
+            decisionId: current.id,
+            decisionVersion: current.currentRevision,
+            lines: draft.lines,
+            comments: draft.comments,
+          );
+    return _refreshAfter(result, workspace.productionOrderId);
+  }
+
+  Future<bool> resolveHold(int lineId, String disposition) async {
+    final workspace = state.workspace;
+    if (workspace == null) return false;
+    safeEmit(ProductQualityWorkflowSubmitting(workspace: workspace));
+    return _refreshAfter(
+      await _repository.resolveHold(lineId, disposition),
+      workspace.productionOrderId,
+    );
+  }
+
+  Future<bool> quarantine(int batchId) async {
+    final workspace = state.workspace;
+    if (workspace == null) return false;
+    safeEmit(ProductQualityWorkflowSubmitting(workspace: workspace));
+    return _refreshAfter(
+      await _repository.quarantine(batchId),
+      workspace.productionOrderId,
+    );
+  }
+
+  Future<QualityBatchTrace?> trace(int batchId) async {
+    final result = await _repository.loadTrace(batchId);
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure(:final failure) => _traceFailure(failure),
+    };
+  }
+
+  QualityBatchTrace? _traceFailure(Failure failure) {
+    safeEmit(
+      ProductQualityWorkflowFailure(failure, workspace: state.workspace),
+    );
+    return null;
+  }
+
+  Future<bool> _refreshAfter(ApiResult<Object?> result, int orderId) async {
+    switch (result) {
+      case ApiSuccess():
+        await load(orderId);
+        return true;
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductQualityWorkflowFailure(failure, workspace: state.workspace),
+        );
+        return false;
+    }
+  }
+}
+
+class ProductQualityWorkspaceScreen extends StatelessWidget {
+  final int productionOrderId;
+
+  const ProductQualityWorkspaceScreen({
+    super.key,
+    required this.productionOrderId,
+  });
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => sl<ProductQualityWorkflowCubit>()..load(productionOrderId),
+    child: const _ProductQualityWorkspaceView(),
+  );
+}
+
+class _ProductQualityWorkspaceView extends StatelessWidget {
+  const _ProductQualityWorkspaceView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return BlocConsumer<
+      ProductQualityWorkflowCubit,
+      ProductQualityWorkflowState
+    >(
+      listener: (context, state) {
+        final failure = state.failure;
+        if (failure != null) {
+          PernitFeedback.error(
+            context,
+            FailureMessageLocalizer.messageForFailure(l10n, failure),
+          );
+        }
+      },
+      builder: (context, state) {
+        final workspace = state.workspace;
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.qualityWorkspaceTitle)),
+          body: workspace == null
+              ? state.loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : Center(
+                        child: PernitButton(
+                          label: l10n.commonRetry,
+                          icon: Icons.refresh_rounded,
+                          fullWidth: false,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      )
+              : Stack(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: () => context
+                          .read<ProductQualityWorkflowCubit>()
+                          .load(workspace.productionOrderId),
+                      child: ListView(
+                        padding: EdgeInsets.all(16.r),
+                        children: [
+                          _WorkspaceHeader(workspace: workspace),
+                          SizedBox(height: 16.h),
+                          if (workspace.blockers.isNotEmpty ||
+                              workspace.decisionLockedBySales)
+                            _BlockersCard(workspace: workspace),
+                          _SectionTitle(l10n.qualityWorkspaceSamples),
+                          if (workspace.samples.isEmpty)
+                            _EmptyCard(l10n.qualityNoWorkspaceSamples)
+                          else
+                            for (final sample in workspace.samples)
+                              _SampleCard(sample: sample),
+                          _SectionTitle(l10n.qualityWorkspaceBatches),
+                          if (workspace.batches.isEmpty)
+                            _EmptyCard(l10n.qualityNoWorkspaceBatches)
+                          else
+                            for (final batch in workspace.batches)
+                              _BatchCard(batch: batch),
+                          if (workspace.batches.isNotEmpty)
+                            _DecisionForm(workspace: workspace),
+                          if (workspace.decisions.isNotEmpty) ...[
+                            _SectionTitle(l10n.qualityWorkspaceHistory),
+                            for (final decision in workspace.decisions)
+                              _DecisionHistoryCard(decision: decision),
+                          ],
+                          SizedBox(height: 32.h),
+                        ],
+                      ),
+                    ),
+                    if (state.submitting)
+                      const Positioned.fill(
+                        child: ColoredBox(
+                          color: Color(0x33000000),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _WorkspaceHeader extends StatelessWidget {
+  final ProductQualityWorkspace workspace;
+  const _WorkspaceHeader({required this.workspace});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.all(16.r),
+    decoration: BoxDecoration(
+      color: PernitColors.surface,
+      borderRadius: BorderRadius.circular(12.r),
+      border: Border.all(color: PernitColors.borderMuted),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.fact_check_outlined, color: PernitColors.primary),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              workspace.orderNo,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+        ),
+        PernitStatusBadge(
+          label: workspace.currentDecision == null
+              ? AppLocalizations.of(context)!.prodQualityStatusPending
+              : _decisionLabel(
+                  AppLocalizations.of(context)!,
+                  workspace.currentDecision!.overallDecision,
+                ),
+          tone: workspace.currentDecision == null
+              ? PernitStatusBadgeTone.pending
+              : _decisionTone(workspace.currentDecision!.overallDecision),
+        ),
+      ],
+    ),
+  );
+}
+
+class _BlockersCard extends StatelessWidget {
+  final ProductQualityWorkspace workspace;
+  const _BlockersCard({required this.workspace});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: EdgeInsets.only(bottom: 16.h),
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.warningSurface,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: PernitColors.warningBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.qualityBlockers,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          if (workspace.decisionLockedBySales)
+            Text('• ${l10n.qualityDecisionLocked}'),
+          for (final blocker in workspace.blockers)
+            Text('• ${_blockerMessage(l10n, blocker)}'),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  const _SectionTitle(this.title);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
+
+class _EmptyCard extends StatelessWidget {
+  final String message;
+  const _EmptyCard(this.message);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.all(16.r),
+    decoration: BoxDecoration(
+      color: PernitColors.surface,
+      borderRadius: BorderRadius.circular(8.r),
+      border: Border.all(color: PernitColors.borderMuted),
+    ),
+    child: Text(message),
+  );
+}
+
+class _SampleCard extends StatelessWidget {
+  final QualitySampleSnapshot sample;
+  const _SampleCard({required this.sample});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: ExpansionTile(
+        leading: Icon(
+          sample.hasOutOfSpec ? Icons.error_outline : Icons.science_outlined,
+          color: sample.hasOutOfSpec
+              ? PernitColors.danger
+              : PernitColors.success,
+        ),
+        title: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(
+            sample.sampleNo.isEmpty
+                ? l10n.prodQualitySampleLabel(sample.id)
+                : sample.sampleNo,
+          ),
+        ),
+        subtitle: Text(
+          sample.hasOutOfSpec ? l10n.qualityOutOfSpec : l10n.qualityWithinSpec,
+        ),
+        children: [
+          for (final result in sample.results)
+            ListTile(
+              dense: true,
+              title: Text(result.parameterName),
+              subtitle: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(result.value),
+              ),
+              trailing: result.isWithinRange == null
+                  ? null
+                  : Icon(
+                      result.isWithinRange!
+                          ? Icons.check_circle_outline
+                          : Icons.cancel_outlined,
+                      color: result.isWithinRange!
+                          ? PernitColors.success
+                          : PernitColors.danger,
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BatchCard extends StatelessWidget {
+  final QualityFinishedBatch batch;
+  const _BatchCard({required this.batch});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(12.r),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      batch.batchCode,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                ),
+                PernitStatusBadge(
+                  label: batch.qcStatus,
+                  tone: batch.qcStatus == 'passed'
+                      ? PernitStatusBadgeTone.success
+                      : batch.qcStatus == 'rejected'
+                      ? PernitStatusBadgeTone.danger
+                      : PernitStatusBadgeTone.pending,
+                ),
+              ],
+            ),
+            SizedBox(height: 6.h),
+            Text('${batch.productName} • ${batch.packageName}'),
+            Text(
+              l10n.qualityBatchBagsSummary(
+                batch.totalBags,
+                batch.qualityHoldBags,
+                batch.undecidedBags,
+                batch.availableBags,
+              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
+            SizedBox(height: 10.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: [
+                PernitButton(
+                  label: l10n.qualityTrace,
+                  icon: Icons.account_tree_outlined,
+                  fullWidth: false,
+                  height: 42,
+                  variant: PernitButtonVariant.outlined,
+                  onPressed: () => _showTrace(context, batch.id),
+                ),
+                if (batch.availableBags > 0 &&
+                    _hasPermission('erpsystem.quarantine_finishedgoodsbatch'))
+                  PernitButton(
+                    label: l10n.qualityQuarantine,
+                    icon: Icons.lock_outline,
+                    fullWidth: false,
+                    height: 42,
+                    variant: PernitButtonVariant.outlined,
+                    onPressed: () => _confirmQuarantine(context, batch.id),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTrace(BuildContext context, int batchId) async {
+    final trace = await context.read<ProductQualityWorkflowCubit>().trace(
+      batchId,
+    );
+    if (!context.mounted || trace == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _TraceDialog(trace: trace),
+    );
+  }
+
+  Future<void> _confirmQuarantine(BuildContext context, int batchId) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(l10n.qualityQuarantine),
+        content: Text(l10n.qualityQuarantineConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.commonConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await context.read<ProductQualityWorkflowCubit>().quarantine(batchId);
+    }
+  }
+}
+
+class _DecisionForm extends StatefulWidget {
+  final ProductQualityWorkspace workspace;
+  const _DecisionForm({required this.workspace});
+
+  @override
+  State<_DecisionForm> createState() => _DecisionFormState();
+}
+
+class _DecisionFormState extends State<_DecisionForm> {
+  final _comments = TextEditingController();
+  final Map<int, _EditableBatchDecision> _values = {};
+  String _overallDecision = 'accepted';
+
+  @override
+  void initState() {
+    super.initState();
+    _resetValues();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DecisionForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.workspace != widget.workspace) {
+      _resetValues();
+    }
+  }
+
+  void _resetValues() {
+    _overallDecision =
+        widget.workspace.currentDecision?.overallDecision ?? 'accepted';
+    final isRevision = widget.workspace.currentDecision != null;
+    _values
+      ..clear()
+      ..addEntries(
+        widget.workspace.batches
+            .where(
+              (batch) => isRevision
+                  ? batch.revisableBags > 0
+                  : batch.undecidedBags > 0,
+            )
+            .map(
+              (batch) => MapEntry(
+                batch.id,
+                _EditableBatchDecision(
+                  batchId: batch.id,
+                  affected: isRevision
+                      ? batch.revisableBags
+                      : batch.undecidedBags,
+                ),
+              ),
+            ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _comments.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final canSave =
+        widget.workspace.canCreateDecision &&
+        _values.isNotEmpty &&
+        _hasPermission('erpsystem.decide_product_quality');
+    return Card(
+      margin: EdgeInsets.only(top: 16.h),
+      child: Padding(
+        padding: EdgeInsets.all(16.r),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.workspace.currentDecision == null
+                  ? l10n.qualityCreateDecision
+                  : l10n.qualityReviseDecision,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            SizedBox(height: 12.h),
+            DropdownButtonFormField<String>(
+              initialValue: _overallDecision,
+              decoration: InputDecoration(
+                labelText: l10n.qualityOverallDecision,
+              ),
+              items: _decisionItems(l10n),
+              onChanged: canSave && widget.workspace.currentDecision == null
+                  ? (value) => setState(() => _overallDecision = value!)
+                  : null,
+            ),
+            for (final batch in widget.workspace.batches)
+              if (_values[batch.id] case final value?) ...[
+                SizedBox(height: 16.h),
+                _BatchDecisionFields(
+                  batch: batch,
+                  value: value,
+                  enabled: canSave,
+                  onChanged: () => setState(() {}),
+                ),
+              ],
+            SizedBox(height: 12.h),
+            TextField(
+              controller: _comments,
+              enabled: canSave,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: l10n.qualityComments),
+            ),
+            SizedBox(height: 16.h),
+            PernitButton(
+              label: widget.workspace.currentDecision == null
+                  ? l10n.qualityCreateDecision
+                  : l10n.qualityReviseDecision,
+              icon: Icons.save_outlined,
+              onPressed: canSave ? _submit : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final hasOutOfSpec = widget.workspace.samples.any(
+      (sample) => sample.hasOutOfSpec,
+    );
+    final drafts = _values.values.map((item) => item.toDraft()).toList();
+    final valid =
+        drafts.every((draft) => draft.isValid) &&
+        (!hasOutOfSpec ||
+            drafts
+                .where(
+                  (draft) =>
+                      draft.acceptedBags > 0 ||
+                      draft.lineDecision == 'accepted',
+                )
+                .every((draft) => draft.overrideReason.trim().isNotEmpty));
+    if (!valid) {
+      PernitFeedback.warning(context, l10n.qualityDecisionValidation);
+      return;
+    }
+    final saved = await context
+        .read<ProductQualityWorkflowCubit>()
+        .saveDecision(
+          QualityDecisionDraft(
+            productionOrderId: widget.workspace.productionOrderId,
+            overallDecision: _overallDecision,
+            lines: drafts,
+            comments: _comments.text,
+          ),
+        );
+    if (saved && mounted) {
+      PernitFeedback.success(context, l10n.qualityDecisionSaved);
+    }
+  }
+}
+
+class _EditableBatchDecision {
+  final int batchId;
+  int affected;
+  String decision = 'accepted';
+  int accepted = 0;
+  int rejected = 0;
+  String rejectionReason = '';
+  String disposition = 'hold';
+  String overrideReason = '';
+
+  _EditableBatchDecision({required this.batchId, required this.affected});
+
+  QualityDecisionBatchDraft toDraft() => QualityDecisionBatchDraft(
+    batchId: batchId,
+    lineDecision: decision,
+    affectedRemainingBags: affected,
+    acceptedBags: decision == 'accepted' ? affected : accepted,
+    rejectedBags: decision == 'rejected' ? affected : rejected,
+    rejectionReason: rejectionReason,
+    disposition: disposition,
+    overrideReason: overrideReason,
+  );
+}
+
+class _BatchDecisionFields extends StatelessWidget {
+  final QualityFinishedBatch batch;
+  final _EditableBatchDecision value;
+  final bool enabled;
+  final VoidCallback onChanged;
+
+  const _BatchDecisionFields({
+    required this.batch,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        border: Border.all(color: PernitColors.borderMuted),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              batch.batchCode,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          DropdownButtonFormField<String>(
+            initialValue: value.decision,
+            decoration: InputDecoration(labelText: l10n.qualityOverallDecision),
+            items: _decisionItems(l10n),
+            onChanged: enabled
+                ? (next) {
+                    value.decision = next!;
+                    onChanged();
+                  }
+                : null,
+          ),
+          SizedBox(height: 8.h),
+          TextFormField(
+            initialValue: '${value.affected}',
+            enabled: enabled,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: l10n.qualityAffectedBags),
+            onChanged: (text) => value.affected = int.tryParse(text) ?? 0,
+          ),
+          if (value.decision == 'partial_rejected') ...[
+            SizedBox(height: 8.h),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: '${value.accepted}',
+                    enabled: enabled,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.qualityAcceptedBags,
+                    ),
+                    onChanged: (text) =>
+                        value.accepted = int.tryParse(text) ?? 0,
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: '${value.rejected}',
+                    enabled: enabled,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.qualityRejectedBags,
+                    ),
+                    onChanged: (text) =>
+                        value.rejected = int.tryParse(text) ?? 0,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (value.decision != 'accepted') ...[
+            SizedBox(height: 8.h),
+            TextFormField(
+              enabled: enabled,
+              decoration: InputDecoration(
+                labelText: l10n.qualityRejectionReason,
+              ),
+              onChanged: (text) => value.rejectionReason = text,
+            ),
+            SizedBox(height: 8.h),
+            DropdownButtonFormField<String>(
+              initialValue: value.disposition,
+              decoration: InputDecoration(labelText: l10n.qualityDisposition),
+              items: _dispositionItems(
+                l10n,
+                includeAccepted: false,
+                includeHold: true,
+              ),
+              onChanged: enabled ? (next) => value.disposition = next! : null,
+            ),
+          ],
+          SizedBox(height: 8.h),
+          TextFormField(
+            enabled: enabled,
+            decoration: InputDecoration(labelText: l10n.qualityOverrideReason),
+            onChanged: (text) => value.overrideReason = text,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DecisionHistoryCard extends StatelessWidget {
+  final ProductQualityDecision decision;
+  const _DecisionHistoryCard({required this.decision});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: ExpansionTile(
+        title: Text(
+          '${l10n.prodQualityCheckLabel(decision.id)} • ${_decisionLabel(l10n, decision.overallDecision)}',
+        ),
+        subtitle: Text(
+          '${l10n.qualityRevisionLabel(decision.currentRevision)} • ${decision.checkedByName}',
+        ),
+        children: [
+          for (final revision in decision.revisions)
+            ListTile(
+              title: Text(l10n.qualityRevisionLabel(revision.revisionNumber)),
+              subtitle: Text(
+                revision.lines
+                    .map(
+                      (line) =>
+                          '${line.acceptedBags}/${line.rejectedBags} ${_dispositionLabel(l10n, line.disposition)}',
+                    )
+                    .join(' • '),
+              ),
+              trailing:
+                  revision.lines.any((line) => line.isOnHold) &&
+                      _hasPermission('erpsystem.decide_product_quality')
+                  ? IconButton(
+                      tooltip: l10n.qualityResolveHold,
+                      icon: const Icon(Icons.rule_folder_outlined),
+                      onPressed: () => _resolveRevisionHolds(context, revision),
+                    )
+                  : null,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _resolveRevisionHolds(
+    BuildContext context,
+    QualityDecisionRevision revision,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final line = revision.lines.where((item) => item.isOnHold).firstOrNull;
+    if (line == null) return;
+    final disposition = await showDialog<String>(
+      context: context,
+      builder: (_) => SimpleDialog(
+        title: Text(l10n.qualityResolveHold),
+        children:
+            _dispositionItems(l10n, includeAccepted: true, includeHold: false)
+                .map(
+                  (item) => SimpleDialogOption(
+                    onPressed: () => Navigator.pop(context, item.value),
+                    child: item.child,
+                  ),
+                )
+                .toList(growable: false),
+      ),
+    );
+    if (disposition != null && context.mounted) {
+      await context.read<ProductQualityWorkflowCubit>().resolveHold(
+        line.id,
+        disposition,
+      );
+    }
+  }
+}
+
+class _TraceDialog extends StatelessWidget {
+  final QualityBatchTrace trace;
+  const _TraceDialog({required this.trace});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text('${l10n.qualityTrace} — ${trace.batchCode}'),
+      content: SizedBox(
+        width: 560.w,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${trace.product} • ${trace.status} • ${trace.qcStatus}'),
+              Text(
+                l10n.qualityBatchBagsSummary(
+                  trace.totalBags,
+                  0,
+                  0,
+                  trace.availableBags,
+                ),
+              ),
+              _TraceSection(l10n.qualityTraceSources, trace.rawMaterialSources),
+              _TraceSection(l10n.qualityTraceDecisions, trace.qualityDecisions),
+              _TraceSection(
+                l10n.qualityTraceAllocations,
+                trace.customerAllocations,
+              ),
+              if (trace.error.isNotEmpty) Text(trace.error),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _TraceSection extends StatelessWidget {
+  final String title;
+  final List<Map<String, dynamic>> values;
+  const _TraceSection(this.title, this.values);
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    title: Text('$title (${values.length})'),
+    children: [
+      for (final value in values)
+        ListTile(
+          dense: true,
+          title: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(const JsonEncoder.withIndent('  ').convert(value)),
+          ),
+        ),
+    ],
+  );
+}
+
+List<DropdownMenuItem<String>> _decisionItems(AppLocalizations l10n) => [
+  DropdownMenuItem(
+    value: 'accepted',
+    child: Text(l10n.qualityDecisionAccepted),
+  ),
+  DropdownMenuItem(
+    value: 'partial_rejected',
+    child: Text(l10n.qualityDecisionPartial),
+  ),
+  DropdownMenuItem(
+    value: 'rejected',
+    child: Text(l10n.qualityDecisionRejected),
+  ),
+];
+
+List<DropdownMenuItem<String>> _dispositionItems(
+  AppLocalizations l10n, {
+  required bool includeAccepted,
+  required bool includeHold,
+}) => [
+  if (includeAccepted)
+    DropdownMenuItem(
+      value: 'accepted',
+      child: Text(l10n.qualityDispositionRelease),
+    ),
+  if (includeHold)
+    DropdownMenuItem(value: 'hold', child: Text(l10n.qualityDispositionHold)),
+  DropdownMenuItem(value: 'rework', child: Text(l10n.qualityDispositionRework)),
+  DropdownMenuItem(value: 'repack', child: Text(l10n.qualityDispositionRepack)),
+  DropdownMenuItem(
+    value: 'waste_sale',
+    child: Text(l10n.qualityDispositionWaste),
+  ),
+];
+
+String _decisionLabel(AppLocalizations l10n, String value) => switch (value) {
+  'accepted' => l10n.qualityDecisionAccepted,
+  'partial_rejected' => l10n.qualityDecisionPartial,
+  'rejected' => l10n.qualityDecisionRejected,
+  _ => value,
+};
+
+String _dispositionLabel(AppLocalizations l10n, String value) =>
+    switch (value) {
+      'accepted' => l10n.qualityDispositionRelease,
+      'hold' => l10n.qualityDispositionHold,
+      'rework' => l10n.qualityDispositionRework,
+      'repack' => l10n.qualityDispositionRepack,
+      'waste_sale' => l10n.qualityDispositionWaste,
+      _ => value,
+    };
+
+PernitStatusBadgeTone _decisionTone(String value) => switch (value) {
+  'accepted' => PernitStatusBadgeTone.success,
+  'rejected' => PernitStatusBadgeTone.danger,
+  _ => PernitStatusBadgeTone.pending,
+};
+
+String _blockerMessage(AppLocalizations l10n, QualityWorkflowBlocker blocker) =>
+    switch (blocker.code) {
+      'quality.batch_not_on_hold' => l10n.qualityBlockerNoBatch,
+      'quality.sample_result_required' => l10n.qualityBlockerSampleRequired,
+      'quality.decision_locked_by_sales' => l10n.qualityBlockerSalesLock,
+      _ => blocker.message,
+    };
+
+bool _hasPermission(String permission) {
+  if (!sl.isRegistered<AuthSessionCubit>()) return true;
+  final state = sl<AuthSessionCubit>().state;
+  return state is AuthSessionAuthenticated &&
+      state.session.user.hasPermission(permission);
+}

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_pernit/core/domain/entities/workflow_info.dart';
 
 import 'package:flutter_pernit/core/errors/api_result.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/inventory_workflow.dart';
@@ -91,6 +92,10 @@ void main() {
     final cubit = RawMaterialInventoryCubit(
       LoadRawMaterialWorkflowUseCase(repository),
       RecordRawMaterialActualWeightUseCase(repository),
+      LoadRawMaterialReceivingWorkflowUseCase(repository),
+      ReleaseRawMaterialVehicleUseCase(repository),
+      RecordRawMaterialStorageUseCase(repository),
+      LoadRawMaterialStorageWarehousesUseCase(repository),
       LoadRawMaterialStockUseCase(repository),
       LoadRawMaterialStockMovementsUseCase(repository),
       CreateRawMaterialStockMovementUseCase(repository),
@@ -123,6 +128,35 @@ void main() {
     expect(repository.recordedImagePath, 'scale.jpg');
     await cubit.close();
   });
+
+  test('accepted receipt records storage then releases vehicle', () async {
+    final repository = _WorkflowRepository(pageEntry: _approvedEntry);
+    final cubit = RawMaterialInventoryCubit(
+      LoadRawMaterialWorkflowUseCase(repository),
+      RecordRawMaterialActualWeightUseCase(repository),
+      LoadRawMaterialReceivingWorkflowUseCase(repository),
+      ReleaseRawMaterialVehicleUseCase(repository),
+      RecordRawMaterialStorageUseCase(repository),
+      LoadRawMaterialStorageWarehousesUseCase(repository),
+      LoadRawMaterialStockUseCase(repository),
+      LoadRawMaterialStockMovementsUseCase(repository),
+      CreateRawMaterialStockMovementUseCase(repository),
+    );
+    await cubit.load();
+
+    expect(await cubit.loadStorageWarehouses(_approvedEntry.id), isTrue);
+    expect(cubit.storageWarehouses, hasLength(1));
+    const storage = RawMaterialStorageDraft(
+      batchId: 8,
+      warehouseId: 4,
+      supplierLotNo: 'LOT-8',
+    );
+    expect(await cubit.recordStorage(storage), isTrue);
+    expect(repository.recordedStorage, storage);
+    expect(await cubit.releaseVehicle(8), isTrue);
+    expect(repository.releasedBatchId, 8);
+    await cubit.close();
+  });
 }
 
 RawMaterialQualityCubit _qualityCubit(_WorkflowRepository repository) {
@@ -133,10 +167,12 @@ RawMaterialQualityCubit _qualityCubit(_WorkflowRepository repository) {
     LoadRawMaterialAnalysisUseCase(repository),
     SubmitRawMaterialAnalysisUseCase(repository),
     SubmitRawMaterialQualityDecisionUseCase(repository),
+    LoadRawMaterialReceivingWorkflowUseCase(repository),
   );
 }
 
-class _WorkflowRepository implements RawMaterialEntryRepository {
+class _WorkflowRepository
+    implements RawMaterialEntryRepository, RawMaterialReceivingRepository {
   RawMaterialEntry pageEntry;
   int? sampledBatchId;
   int? recordedBatchId;
@@ -144,6 +180,8 @@ class _WorkflowRepository implements RawMaterialEntryRepository {
   String? recordedImagePath;
   RawMaterialAnalysisSubmission? savedSubmission;
   RawMaterialQualityDecision? savedDecision;
+  RawMaterialStorageDraft? recordedStorage;
+  int? releasedBatchId;
   var workspace = _workspace;
 
   _WorkflowRepository({this.pageEntry = _arrivedEntry});
@@ -221,6 +259,25 @@ class _WorkflowRepository implements RawMaterialEntryRepository {
     recordedBatchId = batchId;
     recordedWeight = measuredQuantity;
     recordedImagePath = measuredImagePath;
+    return const ApiSuccess(true);
+  }
+
+  @override
+  Future<ApiResult<WorkflowInfo>> fetchReceivingWorkflow(int batchId) async {
+    return const ApiSuccess(
+      WorkflowInfo(progressPercent: '50', availableActions: [], blockers: []),
+    );
+  }
+
+  @override
+  Future<ApiResult<bool>> releaseVehicle(int batchId) async {
+    releasedBatchId = batchId;
+    return const ApiSuccess(true);
+  }
+
+  @override
+  Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft) async {
+    recordedStorage = draft;
     return const ApiSuccess(true);
   }
 
@@ -351,7 +408,7 @@ class _WorkflowRepository implements RawMaterialEntryRepository {
   Future<ApiResult<List<LookupOption>>> fetchWarehouses({
     String? search,
   }) async {
-    return const ApiSuccess([]);
+    return const ApiSuccess([LookupOption(id: 4, label: 'Raw Warehouse')]);
   }
 }
 

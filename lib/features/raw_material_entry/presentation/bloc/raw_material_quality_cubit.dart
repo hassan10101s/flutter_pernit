@@ -1,6 +1,7 @@
 import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/domain/entities/workflow_info.dart';
 import '../../domain/entities/raw_material_entry.dart';
 import '../../domain/entities/raw_material_workflow.dart';
 import '../../domain/usecases/raw_material_workflow_use_cases.dart';
@@ -13,7 +14,14 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
   final LoadRawMaterialAnalysisUseCase _loadAnalysis;
   final SubmitRawMaterialAnalysisUseCase _submitAnalysis;
   final SubmitRawMaterialQualityDecisionUseCase _submitDecision;
+  final LoadRawMaterialReceivingWorkflowUseCase _loadReceivingWorkflow;
+  final Map<int, WorkflowInfo> _workflows = {};
   var _loadRequestId = 0;
+  RawMaterialEntryDatePreset _datePreset = RawMaterialEntryDatePreset.all;
+  DateTime? _createdAfter;
+  DateTime? _createdBefore;
+
+  RawMaterialEntryDatePreset get datePreset => _datePreset;
 
   RawMaterialQualityCubit(
     this._loadWorkflow,
@@ -22,7 +30,10 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
     this._loadAnalysis,
     this._submitAnalysis,
     this._submitDecision,
+    this._loadReceivingWorkflow,
   ) : super(const RawMaterialQualityInitial());
+
+  WorkflowInfo? workflowFor(int batchId) => _workflows[batchId];
 
   Future<void> load({bool keepCurrentData = true}) async {
     final requestId = ++_loadRequestId;
@@ -33,7 +44,12 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
       ),
     );
 
-    final entriesResult = await _loadWorkflow(page: 1, isInStock: false);
+    final entriesResult = await _loadWorkflow(
+      page: 1,
+      isInStock: false,
+      createdAfter: _createdAfter,
+      createdBefore: _createdBefore,
+    );
     if (requestId != _loadRequestId) {
       return;
     }
@@ -47,6 +63,16 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
         ApiSuccess<RawMaterialEntryPage>(data: final entriesPage),
         ApiSuccess<RawMaterialSamplePage>(data: final samplesPage),
       ):
+        final workflows = await _loadWorkflows(entriesPage.entries);
+        if (workflows case ApiFailure<Map<int, WorkflowInfo>>(
+          failure: final failure,
+        )) {
+          _emitError(failure);
+          return;
+        }
+        _workflows
+          ..clear()
+          ..addAll((workflows as ApiSuccess<Map<int, WorkflowInfo>>).data);
         safeEmit(
           RawMaterialQualityLoaded(
             entries: entriesPage.entries,
@@ -71,9 +97,24 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
       return;
     }
     safeEmit(_loadingMore(loadingSamples: false));
-    final result = await _loadWorkflow(page: state.page + 1, isInStock: false);
+    final result = await _loadWorkflow(
+      page: state.page + 1,
+      isInStock: false,
+      createdAfter: _createdAfter,
+      createdBefore: _createdBefore,
+    );
     switch (result) {
       case ApiSuccess<RawMaterialEntryPage>(data: final page):
+        final workflows = await _loadWorkflows(page.entries);
+        if (workflows case ApiFailure<Map<int, WorkflowInfo>>(
+          failure: final failure,
+        )) {
+          _emitError(failure);
+          return;
+        }
+        _workflows.addAll(
+          (workflows as ApiSuccess<Map<int, WorkflowInfo>>).data,
+        );
         _emitLoaded(
           entries: _mergeEntries(state.entries, page.entries),
           totalCount: page.totalCount,
@@ -115,6 +156,37 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
         _emitError(failure, activeBatchId: batchId);
         return false;
     }
+  }
+
+  Future<void> selectDatePreset(RawMaterialEntryDatePreset preset) {
+    _datePreset = preset;
+    final now = DateTime.now();
+    switch (preset) {
+      case RawMaterialEntryDatePreset.all:
+        _createdAfter = null;
+        _createdBefore = null;
+      case RawMaterialEntryDatePreset.last24Hours:
+        _createdAfter = now.subtract(const Duration(hours: 24));
+        _createdBefore = now;
+      case RawMaterialEntryDatePreset.yesterday:
+        final today = DateTime(now.year, now.month, now.day);
+        _createdAfter = today.subtract(const Duration(days: 1));
+        _createdBefore = today;
+      case RawMaterialEntryDatePreset.custom:
+        break;
+    }
+    return load(keepCurrentData: false);
+  }
+
+  Future<void> selectCustomDateRange(DateTime start, DateTime end) {
+    _datePreset = RawMaterialEntryDatePreset.custom;
+    _createdAfter = DateTime(start.year, start.month, start.day);
+    _createdBefore = DateTime(
+      end.year,
+      end.month,
+      end.day,
+    ).add(const Duration(days: 1));
+    return load(keepCurrentData: false);
   }
 
   Future<bool> openAnalysis({
@@ -277,6 +349,22 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
       }
     }
     return ApiSuccess(samples);
+  }
+
+  Future<ApiResult<Map<int, WorkflowInfo>>> _loadWorkflows(
+    List<RawMaterialEntry> entries,
+  ) async {
+    final result = <int, WorkflowInfo>{};
+    for (final entry in entries) {
+      final workflow = await _loadReceivingWorkflow(entry.id);
+      switch (workflow) {
+        case ApiSuccess<WorkflowInfo>(data: final data):
+          result[entry.id] = data;
+        case ApiFailure<WorkflowInfo>(failure: final failure):
+          return ApiFailure(failure);
+      }
+    }
+    return ApiSuccess(result);
   }
 
   RawMaterialQualityLoadingMore _loadingMore({required bool loadingSamples}) {

@@ -6,6 +6,7 @@ class ProductionLabResult extends Equatable {
   final String? sampleNo;
   final int parameterId;
   final String? parameterName;
+  final bool isPhysical;
   final String value;
   final int? measuredById;
   final String? measuredByName;
@@ -19,6 +20,7 @@ class ProductionLabResult extends Equatable {
     this.sampleNo,
     required this.parameterId,
     this.parameterName,
+    this.isPhysical = false,
     required this.value,
     this.measuredById,
     this.measuredByName,
@@ -34,6 +36,7 @@ class ProductionLabResult extends Equatable {
     sampleNo,
     parameterId,
     parameterName,
+    isPhysical,
     value,
     measuredById,
     measuredByName,

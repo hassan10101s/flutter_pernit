@@ -224,6 +224,30 @@ abstract class AppLocalizations {
   /// **'This operation conflicts with the current state. Please refresh and try again.'**
   String get failureConflict;
 
+  /// No description provided for @failureReceivingQualityAcceptanceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality acceptance is required before storage or weighing.'**
+  String get failureReceivingQualityAcceptanceRequired;
+
+  /// No description provided for @failureReceivingStepOutOfOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the previous receiving step first.'**
+  String get failureReceivingStepOutOfOrder;
+
+  /// No description provided for @failureVehicleReleaseBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The vehicle cannot leave until quality acceptance, storage, weighing, image evidence, and inventory posting are complete.'**
+  String get failureVehicleReleaseBlocked;
+
+  /// No description provided for @failureReceivingLockedAfterVehicleExit.
+  ///
+  /// In en, this message translates to:
+  /// **'This receipt is locked because the vehicle has already left.'**
+  String get failureReceivingLockedAfterVehicleExit;
+
   /// No description provided for @failureUnknown.
   ///
   /// In en, this message translates to:
@@ -1082,6 +1106,42 @@ abstract class AppLocalizations {
   /// **'Approved — awaiting inventory'**
   String get rawQualityAwaitingInventory;
 
+  /// No description provided for @rawWorkflowPostQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Post quality'**
+  String get rawWorkflowPostQuality;
+
+  /// No description provided for @rawWorkflowAwaitingWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting scale weight'**
+  String get rawWorkflowAwaitingWeight;
+
+  /// No description provided for @rawWorkflowWeightRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale weight recorded'**
+  String get rawWorkflowWeightRecorded;
+
+  /// No description provided for @rawWorkflowInventoryReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get rawWorkflowInventoryReceipt;
+
+  /// No description provided for @rawWorkflowInventoryReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received into inventory'**
+  String get rawWorkflowInventoryReceived;
+
+  /// No description provided for @rawWorkflowNotApplicable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applicable'**
+  String get rawWorkflowNotApplicable;
+
   /// No description provided for @rawQualityRejected.
   ///
   /// In en, this message translates to:
@@ -1319,25 +1379,25 @@ abstract class AppLocalizations {
   /// No description provided for @rawInventoryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Approved raw material intake'**
+  /// **'Raw material receiving'**
   String get rawInventoryTitle;
 
   /// No description provided for @rawInventorySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Only quality-approved batches appear here. Enter the actual scale weight to close receiving.'**
+  /// **'After quality acceptance, record the warehouse and lot, then the actual scale weight, then release the vehicle.'**
   String get rawInventorySubtitle;
 
   /// No description provided for @rawInventoryQueueCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} approved batches awaiting final weight'**
+  /// **'{count} raw receipts in the active workflow'**
   String rawInventoryQueueCount(int count);
 
   /// No description provided for @rawInventoryEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No approved batches are waiting for inventory entry.'**
+  /// **'No raw receipts are waiting in the receiving workflow.'**
   String get rawInventoryEmpty;
 
   /// No description provided for @rawInventoryEnterStock.
@@ -1367,14 +1427,98 @@ abstract class AppLocalizations {
   /// No description provided for @rawInventoryConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Confirm actual weight and add this batch to inventory?'**
+  /// **'Confirm the actual scale weight? The value and image will be locked after vehicle release.'**
   String get rawInventoryConfirm;
 
   /// No description provided for @rawInventorySuccess.
   ///
   /// In en, this message translates to:
-  /// **'The batch was closed and added to inventory using the actual scale weight.'**
+  /// **'The actual scale weight was recorded and the accepted quantity entered available inventory. Release the vehicle to finish.'**
   String get rawInventorySuccess;
+
+  /// No description provided for @rawReceivingAwaitingWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting weight'**
+  String get rawReceivingAwaitingWeight;
+
+  /// No description provided for @rawReceivingAwaitingStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted — awaiting storage data'**
+  String get rawReceivingAwaitingStorage;
+
+  /// No description provided for @rawReceivingWaitingPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the previous required step'**
+  String get rawReceivingWaitingPrevious;
+
+  /// No description provided for @rawWorkflowActorId.
+  ///
+  /// In en, this message translates to:
+  /// **'User #{actorId}'**
+  String rawWorkflowActorId(int actorId);
+
+  /// No description provided for @rawReceivingAwaitingRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting vehicle release'**
+  String get rawReceivingAwaitingRelease;
+
+  /// No description provided for @rawReceivingComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving complete'**
+  String get rawReceivingComplete;
+
+  /// No description provided for @rawReceivingRecordWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Record scale weight'**
+  String get rawReceivingRecordWeight;
+
+  /// No description provided for @rawReceivingRecordStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Record warehouse and lot'**
+  String get rawReceivingRecordStorage;
+
+  /// No description provided for @rawReceivingStorageConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the warehouse and supplier lot for this accepted receipt?'**
+  String get rawReceivingStorageConfirm;
+
+  /// No description provided for @rawReceivingStorageSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse and supplier lot were recorded.'**
+  String get rawReceivingStorageSuccess;
+
+  /// No description provided for @rawReceivingReleaseVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release vehicle'**
+  String get rawReceivingReleaseVehicle;
+
+  /// No description provided for @rawReceivingReleaseConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release vehicle'**
+  String get rawReceivingReleaseConfirmTitle;
+
+  /// No description provided for @rawReceivingReleaseConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm vehicle release? Storage and scale-weight data will be locked after this action.'**
+  String get rawReceivingReleaseConfirmMessage;
+
+  /// No description provided for @rawReceivingReleaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The vehicle was released and the receiving workflow was completed.'**
+  String get rawReceivingReleaseSuccess;
 
   /// No description provided for @rawInventoryCurrentTab.
   ///
@@ -1562,6 +1706,24 @@ abstract class AppLocalizations {
   /// **'Warehouse'**
   String get entryWarehouse;
 
+  /// No description provided for @entryHandlingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt form'**
+  String get entryHandlingMode;
+
+  /// No description provided for @entryHandlingPackaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Packaged'**
+  String get entryHandlingPackaged;
+
+  /// No description provided for @entryHandlingBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk'**
+  String get entryHandlingBulk;
+
   /// No description provided for @entryWarehouseHint.
   ///
   /// In en, this message translates to:
@@ -1681,6 +1843,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 24 h'**
   String get entryLast24Hours;
+
+  /// No description provided for @entryAllDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get entryAllDates;
 
   /// No description provided for @entryYesterday.
   ///
@@ -2167,6 +2335,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No purchase orders.'**
   String get purchaseOrderNoOrders;
+
+  /// No description provided for @purchaseOrderAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get purchaseOrderAll;
+
+  /// No description provided for @purchaseOrderOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get purchaseOrderOpen;
+
+  /// No description provided for @purchaseOrderClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get purchaseOrderClosed;
+
+  /// No description provided for @purchaseOrderStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Commercial status'**
+  String get purchaseOrderStatus;
+
+  /// No description provided for @purchaseOrderStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get purchaseOrderStatusDraft;
+
+  /// No description provided for @purchaseOrderStatusOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered'**
+  String get purchaseOrderStatusOrdered;
+
+  /// No description provided for @purchaseOrderStatusReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get purchaseOrderStatusReceived;
+
+  /// No description provided for @purchaseOrderStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get purchaseOrderStatusCancelled;
+
+  /// No description provided for @purchaseOrderClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close operationally'**
+  String get purchaseOrderClose;
+
+  /// No description provided for @purchaseOrderReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get purchaseOrderReopen;
+
+  /// No description provided for @purchaseOrderCloseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Close reason (optional)'**
+  String get purchaseOrderCloseReason;
+
+  /// No description provided for @purchaseOrderReopenReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen reason (optional)'**
+  String get purchaseOrderReopenReason;
+
+  /// No description provided for @purchaseOrderCloseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this purchase order? It will no longer be available for new raw-material receipts.'**
+  String get purchaseOrderCloseConfirm;
+
+  /// No description provided for @purchaseOrderReopenConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen this purchase order for operational receiving?'**
+  String get purchaseOrderReopenConfirm;
+
+  /// No description provided for @purchaseOrderClosedReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase order is operationally closed. Its lines are read-only.'**
+  String get purchaseOrderClosedReadOnly;
+
+  /// No description provided for @purchaseOrderCloseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase order was closed.'**
+  String get purchaseOrderCloseSuccess;
+
+  /// No description provided for @purchaseOrderReopenSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase order was reopened.'**
+  String get purchaseOrderReopenSuccess;
+
+  /// No description provided for @purchaseOrderTotalQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Total quantity'**
+  String get purchaseOrderTotalQuantity;
+
+  /// No description provided for @purchaseOrderTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get purchaseOrderTotalAmount;
+
+  /// No description provided for @purchaseOrderCreatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Created by'**
+  String get purchaseOrderCreatedBy;
+
+  /// No description provided for @purchaseOrderAdvancedFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced filters'**
+  String get purchaseOrderAdvancedFilters;
+
+  /// No description provided for @purchaseOrderCreatedAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Created from'**
+  String get purchaseOrderCreatedAfter;
+
+  /// No description provided for @purchaseOrderCreatedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Created to'**
+  String get purchaseOrderCreatedBefore;
+
+  /// No description provided for @purchaseOrderExpectedAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected from'**
+  String get purchaseOrderExpectedAfter;
+
+  /// No description provided for @purchaseOrderExpectedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected to'**
+  String get purchaseOrderExpectedBefore;
+
+  /// No description provided for @purchaseOrderClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear advanced filters'**
+  String get purchaseOrderClearFilters;
 
   /// No description provided for @purchaseOrderDetailCreate.
   ///
@@ -3013,6 +3337,965 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filter by status'**
   String get orderStatusFilter;
+
+  /// No description provided for @catalogProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get catalogProductsTitle;
+
+  /// No description provided for @catalogProductsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production setup, formulas, packages, rework, and waste'**
+  String get catalogProductsSubtitle;
+
+  /// No description provided for @catalogProductCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create product'**
+  String get catalogProductCreate;
+
+  /// No description provided for @catalogProductEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get catalogProductEdit;
+
+  /// No description provided for @catalogProductEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products match the current search.'**
+  String get catalogProductEmpty;
+
+  /// No description provided for @catalogProductCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Product code'**
+  String get catalogProductCode;
+
+  /// No description provided for @catalogProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get catalogProductName;
+
+  /// No description provided for @catalogProductCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Product category'**
+  String get catalogProductCategory;
+
+  /// No description provided for @catalogBaseUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Base unit'**
+  String get catalogBaseUnit;
+
+  /// No description provided for @catalogReworkMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework raw material'**
+  String get catalogReworkMaterial;
+
+  /// No description provided for @catalogReworkWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework warehouse'**
+  String get catalogReworkWarehouse;
+
+  /// No description provided for @catalogWasteWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste warehouse'**
+  String get catalogWasteWarehouse;
+
+  /// No description provided for @catalogOptionalField.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get catalogOptionalField;
+
+  /// No description provided for @catalogProductionReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Production ready'**
+  String get catalogProductionReady;
+
+  /// No description provided for @catalogProductionNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Production setup incomplete'**
+  String get catalogProductionNotReady;
+
+  /// No description provided for @catalogProductSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Product saved successfully.'**
+  String get catalogProductSaved;
+
+  /// No description provided for @catalogPackagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Package specifications'**
+  String get catalogPackagesTitle;
+
+  /// No description provided for @catalogPackageAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add package'**
+  String get catalogPackageAdd;
+
+  /// No description provided for @catalogPackageEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit package'**
+  String get catalogPackageEdit;
+
+  /// No description provided for @catalogPackageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Package name'**
+  String get catalogPackageName;
+
+  /// No description provided for @catalogPackageWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Package weight (kg)'**
+  String get catalogPackageWeight;
+
+  /// No description provided for @catalogPackageDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default package'**
+  String get catalogPackageDefault;
+
+  /// No description provided for @catalogPackageActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for new batches'**
+  String get catalogPackageActive;
+
+  /// No description provided for @catalogPackageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Package specification saved.'**
+  String get catalogPackageSaved;
+
+  /// No description provided for @catalogPackageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No package specifications have been added.'**
+  String get catalogPackageEmpty;
+
+  /// No description provided for @catalogFormulasTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula versions'**
+  String get catalogFormulasTitle;
+
+  /// No description provided for @catalogFormulasSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Atomic 100% compositions with immutable approved versions'**
+  String get catalogFormulasSubtitle;
+
+  /// No description provided for @catalogFormulaCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create formula'**
+  String get catalogFormulaCreate;
+
+  /// No description provided for @catalogFormulaEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit draft formula'**
+  String get catalogFormulaEdit;
+
+  /// No description provided for @catalogFormulaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No formulas match the current filters.'**
+  String get catalogFormulaEmpty;
+
+  /// No description provided for @catalogFormulaProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get catalogFormulaProduct;
+
+  /// No description provided for @catalogFormulaCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula code'**
+  String get catalogFormulaCode;
+
+  /// No description provided for @catalogFormulaName.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula name'**
+  String get catalogFormulaName;
+
+  /// No description provided for @catalogFormulaBatchSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference batch size (kg)'**
+  String get catalogFormulaBatchSize;
+
+  /// No description provided for @catalogFormulaVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String catalogFormulaVersion(int version);
+
+  /// No description provided for @catalogFormulaIngredients.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula ingredients'**
+  String get catalogFormulaIngredients;
+
+  /// No description provided for @catalogFormulaIngredientAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add raw material'**
+  String get catalogFormulaIngredientAdd;
+
+  /// No description provided for @catalogFormulaRawMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material'**
+  String get catalogFormulaRawMaterial;
+
+  /// No description provided for @catalogFormulaPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage'**
+  String get catalogFormulaPercentage;
+
+  /// No description provided for @catalogFormulaTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {total}%'**
+  String catalogFormulaTotal(String total);
+
+  /// No description provided for @catalogFormulaTotalRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient percentages must total exactly 100%.'**
+  String get catalogFormulaTotalRequired;
+
+  /// No description provided for @catalogFormulaDuplicateMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Each raw material may appear only once.'**
+  String get catalogFormulaDuplicateMaterial;
+
+  /// No description provided for @catalogFormulaApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve formula'**
+  String get catalogFormulaApprove;
+
+  /// No description provided for @catalogFormulaNewVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new version'**
+  String get catalogFormulaNewVersion;
+
+  /// No description provided for @catalogFormulaSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get catalogFormulaSetDefault;
+
+  /// No description provided for @catalogFormulaDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get catalogFormulaDefault;
+
+  /// No description provided for @catalogFormulaSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula saved successfully.'**
+  String get catalogFormulaSaved;
+
+  /// No description provided for @catalogFormulaActionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula workflow action completed.'**
+  String get catalogFormulaActionDone;
+
+  /// No description provided for @catalogStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get catalogStatusDraft;
+
+  /// No description provided for @catalogStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get catalogStatusApproved;
+
+  /// No description provided for @catalogStatusRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get catalogStatusRetired;
+
+  /// No description provided for @catalogStatusLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy'**
+  String get catalogStatusLegacy;
+
+  /// No description provided for @catalogLookupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search'**
+  String get catalogLookupHint;
+
+  /// No description provided for @catalogLookupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching options.'**
+  String get catalogLookupEmpty;
+
+  /// No description provided for @catalogLookupError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load options.'**
+  String get catalogLookupError;
+
+  /// No description provided for @catalogConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this item? This action cannot be undone.'**
+  String get catalogConfirmDelete;
+
+  /// No description provided for @catalogUnsavedProductPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the product before adding package specifications.'**
+  String get catalogUnsavedProductPackages;
+
+  /// No description provided for @catalogFormInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete all required fields with valid values.'**
+  String get catalogFormInvalid;
+
+  /// No description provided for @catalogLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get catalogLoadMore;
+
+  /// No description provided for @productionWorkflowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production workspace'**
+  String get productionWorkflowTitle;
+
+  /// No description provided for @productionWorkflowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula requirements, silo loading, actual consumption, runtime, and receipt'**
+  String get productionWorkflowSubtitle;
+
+  /// No description provided for @productionPlannedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned quantity'**
+  String get productionPlannedQuantity;
+
+  /// No description provided for @productionUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get productionUnit;
+
+  /// No description provided for @productionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Production line'**
+  String get productionLine;
+
+  /// No description provided for @productionSourceSalesOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Source sales order'**
+  String get productionSourceSalesOrder;
+
+  /// No description provided for @productionNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get productionNotes;
+
+  /// No description provided for @productionOrderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Production order created.'**
+  String get productionOrderCreated;
+
+  /// No description provided for @productionRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula material requirements'**
+  String get productionRequirements;
+
+  /// No description provided for @productionRequirementQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Required: {quantity} kg'**
+  String productionRequirementQuantity(String quantity);
+
+  /// No description provided for @productionSiloBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Production silo balances'**
+  String get productionSiloBalances;
+
+  /// No description provided for @productionSiloBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Available: {quantity} kg'**
+  String productionSiloBalance(String quantity);
+
+  /// No description provided for @productionDeliveredTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered: {quantity} kg'**
+  String productionDeliveredTotal(String quantity);
+
+  /// No description provided for @productionConsumedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Consumed: {quantity} kg'**
+  String productionConsumedTotal(String quantity);
+
+  /// No description provided for @productionRuntimeStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime: {status}'**
+  String productionRuntimeStatus(String status);
+
+  /// No description provided for @productionEligibleSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Eligible material sources'**
+  String get productionEligibleSources;
+
+  /// No description provided for @productionSourceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available: {quantity} kg'**
+  String productionSourceAvailable(String quantity);
+
+  /// No description provided for @productionSourcePackaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Packaged receipt'**
+  String get productionSourcePackaged;
+
+  /// No description provided for @productionSourceBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk warehouse (FIFO)'**
+  String get productionSourceBulk;
+
+  /// No description provided for @productionSourceRework.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework lot'**
+  String get productionSourceRework;
+
+  /// No description provided for @productionQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured quantity'**
+  String get productionQuantity;
+
+  /// No description provided for @productionActualQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual measured weight'**
+  String get productionActualQuantity;
+
+  /// No description provided for @productionBagCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag count'**
+  String get productionBagCount;
+
+  /// No description provided for @productionScaleImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale image'**
+  String get productionScaleImage;
+
+  /// No description provided for @productionSelectScaleImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select scale image'**
+  String get productionSelectScaleImage;
+
+  /// No description provided for @productionDestinationSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination silo'**
+  String get productionDestinationSilo;
+
+  /// No description provided for @productionDeliveryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Load into silo'**
+  String get productionDeliveryAction;
+
+  /// No description provided for @productionConsumptionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Record actual consumption'**
+  String get productionConsumptionAction;
+
+  /// No description provided for @productionReverseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse consumption'**
+  String get productionReverseAction;
+
+  /// No description provided for @productionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get productionReason;
+
+  /// No description provided for @productionStopCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Downtime category'**
+  String get productionStopCategory;
+
+  /// No description provided for @productionActionSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Production action completed.'**
+  String get productionActionSuccess;
+
+  /// No description provided for @productionNoEligibleSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible sources are available for this requirement.'**
+  String get productionNoEligibleSources;
+
+  /// No description provided for @productionDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Material deliveries'**
+  String get productionDeliveries;
+
+  /// No description provided for @productionConsumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual material consumptions'**
+  String get productionConsumptions;
+
+  /// No description provided for @productionNoDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'No material has been loaded into a silo yet.'**
+  String get productionNoDeliveries;
+
+  /// No description provided for @productionNoConsumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual consumption has been recorded yet.'**
+  String get productionNoConsumptions;
+
+  /// No description provided for @productionWorkflowBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is currently blocked.'**
+  String get productionWorkflowBlocked;
+
+  /// No description provided for @productionReceiveBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive finished batch'**
+  String get productionReceiveBatch;
+
+  /// No description provided for @productionPackageSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Package specification'**
+  String get productionPackageSpec;
+
+  /// No description provided for @productionChangeFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Change formula'**
+  String get productionChangeFormula;
+
+  /// No description provided for @productionStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start production'**
+  String get productionStart;
+
+  /// No description provided for @productionStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop production'**
+  String get productionStop;
+
+  /// No description provided for @productionResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume production'**
+  String get productionResume;
+
+  /// No description provided for @productionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete order'**
+  String get productionComplete;
+
+  /// No description provided for @productionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get productionCancel;
+
+  /// No description provided for @productionAbort.
+  ///
+  /// In en, this message translates to:
+  /// **'Abort order'**
+  String get productionAbort;
+
+  /// No description provided for @productionStopBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get productionStopBreakdown;
+
+  /// No description provided for @productionStopMaterialShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Material shortage'**
+  String get productionStopMaterialShortage;
+
+  /// No description provided for @productionStopMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get productionStopMaintenance;
+
+  /// No description provided for @productionStopOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get productionStopOperational;
+
+  /// No description provided for @productionStopQualityWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality wait'**
+  String get productionStopQualityWait;
+
+  /// No description provided for @productionStopOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get productionStopOther;
+
+  /// No description provided for @qualityWorkspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality decision workspace'**
+  String get qualityWorkspaceTitle;
+
+  /// No description provided for @qualityOpenWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Open decision workspace'**
+  String get qualityOpenWorkspace;
+
+  /// No description provided for @qualityWorkspaceBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished batches on quality hold'**
+  String get qualityWorkspaceBatches;
+
+  /// No description provided for @qualityWorkspaceSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Laboratory evidence'**
+  String get qualityWorkspaceSamples;
+
+  /// No description provided for @qualityWorkspaceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision revisions'**
+  String get qualityWorkspaceHistory;
+
+  /// No description provided for @qualityDecisionLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision revisions are locked by a sales allocation.'**
+  String get qualityDecisionLocked;
+
+  /// No description provided for @qualityNoWorkspaceBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No finished batch is currently on quality hold.'**
+  String get qualityNoWorkspaceBatches;
+
+  /// No description provided for @qualityNoWorkspaceSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'No production sample is available for this order.'**
+  String get qualityNoWorkspaceSamples;
+
+  /// No description provided for @qualityBlockers.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision blockers'**
+  String get qualityBlockers;
+
+  /// No description provided for @qualityBatchBagsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total} • hold {hold} • undecided {undecided} • available {available}'**
+  String qualityBatchBagsSummary(
+    int total,
+    int hold,
+    int undecided,
+    int available,
+  );
+
+  /// No description provided for @qualityCreateDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue quality decision'**
+  String get qualityCreateDecision;
+
+  /// No description provided for @qualityReviseDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Create decision revision'**
+  String get qualityReviseDecision;
+
+  /// No description provided for @qualityOverallDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall decision'**
+  String get qualityOverallDecision;
+
+  /// No description provided for @qualityDecisionAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get qualityDecisionAccepted;
+
+  /// No description provided for @qualityDecisionPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially rejected'**
+  String get qualityDecisionPartial;
+
+  /// No description provided for @qualityDecisionRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get qualityDecisionRejected;
+
+  /// No description provided for @qualityAffectedBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected bags'**
+  String get qualityAffectedBags;
+
+  /// No description provided for @qualityAcceptedBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted bags'**
+  String get qualityAcceptedBags;
+
+  /// No description provided for @qualityRejectedBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected bags'**
+  String get qualityRejectedBags;
+
+  /// No description provided for @qualityRejectionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejection reason'**
+  String get qualityRejectionReason;
+
+  /// No description provided for @qualityDisposition.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected-bag disposition'**
+  String get qualityDisposition;
+
+  /// No description provided for @qualityDispositionHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep on hold'**
+  String get qualityDispositionHold;
+
+  /// No description provided for @qualityDispositionRework.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework'**
+  String get qualityDispositionRework;
+
+  /// No description provided for @qualityDispositionRepack.
+  ///
+  /// In en, this message translates to:
+  /// **'Repack'**
+  String get qualityDispositionRepack;
+
+  /// No description provided for @qualityDispositionWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste / sale'**
+  String get qualityDispositionWaste;
+
+  /// No description provided for @qualityDispositionRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and release'**
+  String get qualityDispositionRelease;
+
+  /// No description provided for @qualityOverrideReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Out-of-spec override reason'**
+  String get qualityOverrideReason;
+
+  /// No description provided for @qualityComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision comments'**
+  String get qualityComments;
+
+  /// No description provided for @qualityDecisionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality decision saved atomically.'**
+  String get qualityDecisionSaved;
+
+  /// No description provided for @qualityResolveHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve hold'**
+  String get qualityResolveHold;
+
+  /// No description provided for @qualityQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine batch'**
+  String get qualityQuarantine;
+
+  /// No description provided for @qualityQuarantineConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the batch\'s available bags to quarantine?'**
+  String get qualityQuarantineConfirm;
+
+  /// No description provided for @qualityTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch trace'**
+  String get qualityTrace;
+
+  /// No description provided for @qualityTraceSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw-material sources'**
+  String get qualityTraceSources;
+
+  /// No description provided for @qualityTraceDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality decisions'**
+  String get qualityTraceDecisions;
+
+  /// No description provided for @qualityTraceAllocations.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer allocations'**
+  String get qualityTraceAllocations;
+
+  /// No description provided for @qualityRevisionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision {revision}'**
+  String qualityRevisionLabel(int revision);
+
+  /// No description provided for @qualityOutOfSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside specification'**
+  String get qualityOutOfSpec;
+
+  /// No description provided for @qualityWithinSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'Within specification'**
+  String get qualityWithinSpec;
+
+  /// No description provided for @qualityDecisionValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete every batch decision and make bag totals match before saving.'**
+  String get qualityDecisionValidation;
+
+  /// No description provided for @qualityBlockerNoBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No batch has quality-hold bags.'**
+  String get qualityBlockerNoBatch;
+
+  /// No description provided for @qualityBlockerSampleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one completed laboratory sample is required.'**
+  String get qualityBlockerSampleRequired;
+
+  /// No description provided for @qualityBlockerSalesLock.
+  ///
+  /// In en, this message translates to:
+  /// **'A sales allocation locks decision revision.'**
+  String get qualityBlockerSalesLock;
+
+  /// No description provided for @prodQualityCompleteSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete sample'**
+  String get prodQualityCompleteSample;
+
+  /// No description provided for @prodQualityCompleteSampleSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample is complete and ready for a quality decision.'**
+  String get prodQualityCompleteSampleSuccess;
+
+  /// No description provided for @qualityChemicalResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Chemical'**
+  String get qualityChemicalResult;
+
+  /// No description provided for @qualityPhysicalResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical'**
+  String get qualityPhysicalResult;
 }
 
 class _AppLocalizationsDelegate

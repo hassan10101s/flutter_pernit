@@ -1,6 +1,7 @@
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_code.dart';
+import '../../../../core/domain/entities/workflow_info.dart';
 import '../entities/raw_material_entry.dart';
 import '../entities/raw_material_entry_lookup.dart';
 import '../entities/inventory_workflow.dart';
@@ -15,11 +16,15 @@ class LoadRawMaterialWorkflowUseCase {
   Future<ApiResult<RawMaterialEntryPage>> call({
     RawMaterialEntryStatus? status,
     bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
     required int page,
   }) {
-    return _repository.fetchWorkflowEntries(
+    return _repository.fetchFilteredWorkflowEntries(
       status: status,
       isInStock: isInStock,
+      createdAfter: createdAfter,
+      createdBefore: createdBefore,
       page: page,
     );
   }
@@ -117,6 +122,56 @@ class RecordRawMaterialActualWeightUseCase {
       measuredQuantity: measuredQuantity,
       measuredImagePath: measuredImagePath,
     );
+  }
+}
+
+class LoadRawMaterialReceivingWorkflowUseCase {
+  final RawMaterialReceivingRepository _repository;
+
+  const LoadRawMaterialReceivingWorkflowUseCase(this._repository);
+
+  Future<ApiResult<WorkflowInfo>> call(int batchId) {
+    return _repository.fetchReceivingWorkflow(batchId);
+  }
+}
+
+class ReleaseRawMaterialVehicleUseCase {
+  final RawMaterialReceivingRepository _repository;
+
+  const ReleaseRawMaterialVehicleUseCase(this._repository);
+
+  Future<ApiResult<bool>> call(int batchId) {
+    return _repository.releaseVehicle(batchId);
+  }
+}
+
+class RecordRawMaterialStorageUseCase {
+  final RawMaterialReceivingRepository _repository;
+
+  const RecordRawMaterialStorageUseCase(this._repository);
+
+  Future<ApiResult<bool>> call(RawMaterialStorageDraft draft) {
+    if (!draft.isValid) {
+      return Future.value(
+        const ApiFailure(
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
+        ),
+      );
+    }
+    return _repository.recordStorage(draft);
+  }
+}
+
+class LoadRawMaterialStorageWarehousesUseCase {
+  final RawMaterialEntryRepository _repository;
+
+  const LoadRawMaterialStorageWarehousesUseCase(this._repository);
+
+  Future<ApiResult<List<LookupOption>>> call() {
+    return _repository.fetchWarehouses();
   }
 }
 

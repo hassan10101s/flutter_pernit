@@ -4,6 +4,7 @@ import 'package:flutter_pernit/core/auth/token_manager.dart';
 import 'package:flutter_pernit/core/di/dependency_injection.dart';
 import 'package:flutter_pernit/core/notifications/notification_lifecycle_coordinator.dart';
 import 'package:flutter_pernit/core/notifications/push_notification_service.dart';
+import 'package:flutter_pernit/core/network/idempotency_interceptor.dart';
 import 'package:flutter_pernit/features/auth/domain/repos/auth_repository.dart';
 import 'package:flutter_pernit/features/auth/presentation/bloc/auth_session_cubit.dart';
 import 'package:flutter_pernit/features/auth/presentation/bloc/login_cubit.dart';
@@ -24,6 +25,8 @@ void main() {
     configureDependencies();
 
     expect(sl<TokenStore>(), same(sl<TokenManager>()));
+    expect(sl<IdempotencyKeyFactory>(), isA<IdempotencyKeyFactory>());
+    expect(sl<IdempotencyInterceptor>(), isA<IdempotencyInterceptor>());
     expect(sl<AuthRepository>(), isA<AuthRepository>());
     expect(sl<RawMaterialEntryRepository>(), isA<RawMaterialEntryRepository>());
     expect(sl<LoginCubit>(), isA<LoginCubit>());

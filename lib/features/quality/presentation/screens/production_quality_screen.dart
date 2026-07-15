@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/di/dependency_injection.dart';
+import '../../../auth/presentation/bloc/auth_session_cubit.dart';
+import '../../../auth/presentation/bloc/auth_session_state.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
@@ -19,6 +20,7 @@ import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
+import '../../../../core/routing/routes.dart';
 import '../bloc/production_quality_cubit.dart';
 import '../bloc/production_quality_state.dart';
 
@@ -246,7 +248,9 @@ class _SamplesTab extends StatelessWidget {
                   isLoading:
                       state.isCreatingSample &&
                       state.creatingSampleOrderId == order.id,
-                  onCreateSample: state.isCreatingSample
+                  onCreateSample:
+                      state.isCreatingSample ||
+                          !_hasPermission('erpsystem.add_labsampleofproduct')
                       ? null
                       : () => _showCreateSampleSheet(
                           context,
@@ -256,18 +260,35 @@ class _SamplesTab extends StatelessWidget {
           else if (state.samples.isEmpty)
             _EmptyState(message: l10n.prodQualitySamplesEmpty)
           else ...[
-            Padding(
-              padding: EdgeInsets.only(bottom: 12.h),
-              child: PernitButton(
-                label: l10n.prodQualityCreateSample,
-                icon: Icons.add_circle_outline,
-                isLoading: state.isCreatingSample,
-                onPressed: state.isCreatingSample
-                    ? null
-                    : () => _showCreateSampleSheet(context),
+            if (_hasPermission('erpsystem.add_labsampleofproduct'))
+              Padding(
+                padding: EdgeInsets.only(bottom: 12.h),
+                child: PernitButton(
+                  label: l10n.prodQualityCreateSample,
+                  icon: Icons.add_circle_outline,
+                  isLoading: state.isCreatingSample,
+                  onPressed: state.isCreatingSample
+                      ? null
+                      : () => _showCreateSampleSheet(context),
+                ),
               ),
-            ),
-            for (final sample in state.samples) _SampleCard(sample: sample),
+            for (final sample in state.samples)
+              _SampleCard(
+                sample: sample,
+                onComplete:
+                    sample.status == 'pending' &&
+                        _hasPermission('erpsystem.change_labsampleofproduct')
+                    ? () async {
+                        final completed = await cubit.completeSample(sample.id);
+                        if (completed && context.mounted) {
+                          PernitFeedback.success(
+                            context,
+                            l10n.prodQualityCompleteSampleSuccess,
+                          );
+                        }
+                      }
+                    : null,
+              ),
             if (state.samplesHasMore)
               Center(
                 child: PernitButton(
@@ -297,11 +318,10 @@ class _SamplesTab extends StatelessWidget {
       backgroundColor: PernitColors.surface,
       builder: (_) => CreateSampleSheet(
         initialOrder: initialOrder,
-        onCreated: (orderId, quantityTaken) {
+        onCreated: (orderId) {
           if (!context.mounted) return;
           context.read<ProductionQualityCubit>().createSample(
             productionOrderId: orderId,
-            quantityTaken: quantityTaken,
           );
         },
       ),
@@ -467,17 +487,19 @@ class _ResultsTab extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.only(top: 8.h),
         children: [
-          Padding(
-            padding: EdgeInsets.only(bottom: 12.h),
-            child: PernitButton(
-              label: l10n.prodQualityCreateResult,
-              icon: Icons.add_circle_outline,
-              isLoading: state.isCreatingResult,
-              onPressed: state.isCreatingResult
-                  ? null
-                  : () => _showCreateResultSheet(context),
+          if (_hasPermission('erpsystem.add_labresultproduct') ||
+              _hasPermission('erpsystem.add_physicallabresultproduct'))
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: PernitButton(
+                label: l10n.prodQualityCreateResult,
+                icon: Icons.add_circle_outline,
+                isLoading: state.isCreatingResult,
+                onPressed: state.isCreatingResult
+                    ? null
+                    : () => _showCreateResultSheet(context),
+              ),
             ),
-          ),
           if (state.results.isEmpty)
             _EmptyState(message: l10n.prodQualityResultsEmpty)
           else ...[
@@ -510,11 +532,12 @@ class _ResultsTab extends StatelessWidget {
       backgroundColor: PernitColors.surface,
       builder: (_) => CreateResultSheet(
         loadedSamples: currentSamples,
-        onCreated: (sampleId, parameterId, value) {
+        onCreated: (sampleId, parameterId, isPhysical, value) {
           if (!context.mounted) return;
           context.read<ProductionQualityCubit>().createResult(
             sampleId: sampleId,
             parameterId: parameterId,
+            isPhysical: isPhysical,
             value: value,
           );
         },
@@ -761,6 +784,18 @@ class _PendingDecisionSampleCard extends StatelessWidget {
               ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
             ),
           ],
+          SizedBox(height: 10.h),
+          PernitButton(
+            label: l10n.qualityOpenWorkspace,
+            icon: Icons.fact_check_outlined,
+            onPressed: sample.productionOrderId <= 0
+                ? null
+                : () => Navigator.pushNamed(
+                    context,
+                    Routes.productQualityWorkspace,
+                    arguments: sample.productionOrderId,
+                  ),
+          ),
         ],
       ),
     );
@@ -769,8 +804,9 @@ class _PendingDecisionSampleCard extends StatelessWidget {
 
 class _SampleCard extends StatelessWidget {
   final ProductionLabSample sample;
+  final VoidCallback? onComplete;
 
-  const _SampleCard({required this.sample});
+  const _SampleCard({required this.sample, this.onComplete});
 
   @override
   Widget build(BuildContext context) {
@@ -808,6 +844,14 @@ class _SampleCard extends StatelessWidget {
               ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
             ),
           ],
+          if (onComplete != null) ...[
+            SizedBox(height: 10.h),
+            PernitButton(
+              label: l10n.prodQualityCompleteSample,
+              icon: Icons.task_alt_outlined,
+              onPressed: onComplete,
+            ),
+          ],
         ],
       ),
     );
@@ -839,7 +883,7 @@ class _ResultCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   result.parameterName ??
-                      l10n.entryIdPrefix(result.id.toString()),
+                      '${result.isPhysical ? l10n.qualityPhysicalResult : l10n.qualityChemicalResult} #${result.parameterId}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
@@ -939,7 +983,7 @@ class _CheckCard extends StatelessWidget {
 
 class CreateSampleSheet extends StatefulWidget {
   final ProductionOrderLookup? initialOrder;
-  final void Function(int orderId, String? quantityTaken) onCreated;
+  final ValueChanged<int> onCreated;
 
   const CreateSampleSheet({
     super.key,
@@ -952,7 +996,6 @@ class CreateSampleSheet extends StatefulWidget {
 }
 
 class _CreateSampleSheetState extends State<CreateSampleSheet> {
-  final _quantityController = TextEditingController();
   int? _selectedOrderId;
   PernitLookupItem<int>? _selectedOrderItem;
 
@@ -964,12 +1007,6 @@ class _CreateSampleSheetState extends State<CreateSampleSheet> {
       _selectedOrderId = initialOrder.id;
       _selectedOrderItem = _lookupItemFromOrder(initialOrder);
     }
-  }
-
-  @override
-  void dispose() {
-    _quantityController.dispose();
-    super.dispose();
   }
 
   Future<List<PernitLookupItem<int>>> _fetchOrders(String query) async {
@@ -1011,29 +1048,13 @@ class _CreateSampleSheetState extends State<CreateSampleSheet> {
             loadingText: l10n.rawWorkflowRefresh,
             retryText: l10n.failureRetry,
           ),
-          SizedBox(height: 12.h),
-          TextField(
-            controller: _quantityController,
-            decoration: InputDecoration(
-              labelText: l10n.prodQualityQuantityTaken,
-              hintText: l10n.prodQualityQuantityTakenHint,
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
-            ],
-          ),
           SizedBox(height: 20.h),
           PernitButton(
             label: l10n.prodQualityCreateSampleAction,
             onPressed: _selectedOrderId == null
                 ? null
                 : () {
-                    final quantity = _quantityController.text.trim();
-                    widget.onCreated(
-                      _selectedOrderId!,
-                      quantity.isNotEmpty ? quantity : null,
-                    );
+                    widget.onCreated(_selectedOrderId!);
                     Navigator.of(context).pop();
                   },
           ),
@@ -1043,9 +1064,22 @@ class _CreateSampleSheetState extends State<CreateSampleSheet> {
   }
 }
 
+bool _hasPermission(String permission) {
+  if (!sl.isRegistered<AuthSessionCubit>()) return true;
+  final state = sl<AuthSessionCubit>().state;
+  return state is AuthSessionAuthenticated &&
+      state.session.user.hasPermission(permission);
+}
+
 class CreateResultSheet extends StatefulWidget {
   final List<ProductionLabSample> loadedSamples;
-  final void Function(int sampleId, int parameterId, String value) onCreated;
+  final void Function(
+    int sampleId,
+    int parameterId,
+    bool isPhysical,
+    String value,
+  )
+  onCreated;
 
   const CreateResultSheet({
     super.key,
@@ -1062,9 +1096,10 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
   int _sampleResolveRequestId = 0;
   int? _selectedSampleId;
   int? _selectedParameterId;
+  bool _selectedParameterIsPhysical = false;
   int? _selectedSampleProductId;
   PernitLookupItem<int>? _selectedSampleItem;
-  PernitLookupItem<int>? _selectedParameterItem;
+  PernitLookupItem<String>? _selectedParameterItem;
   bool _isResolvingProduct = false;
 
   @override
@@ -1075,6 +1110,7 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
 
   Future<List<PernitLookupItem<int>>> _fetchSamples(String query) async {
     final filtered = widget.loadedSamples.where((s) {
+      if (s.status != 'pending') return false;
       final code = s.productionOrderCode ?? '';
       return code.toLowerCase().contains(query.toLowerCase());
     }).toList();
@@ -1090,7 +1126,7 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
         .toList();
   }
 
-  Future<List<PernitLookupItem<int>>> _fetchParameters(String query) async {
+  Future<List<PernitLookupItem<String>>> _fetchParameters(String query) async {
     final cubit = context.read<ProductionQualityCubit>();
     final allParams = cubit.state.analysisParameters;
     var filtered = allParams;
@@ -1104,10 +1140,11 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
     }).toList();
     return matched
         .map(
-          (ProductionAnalysisParameterLookup p) => PernitLookupItem<int>(
-            value: p.id,
+          (ProductionAnalysisParameterLookup p) => PernitLookupItem<String>(
+            value: '${p.isPhysical ? 'p' : 'c'}:${p.id}',
             label: p.parameterName,
-            subtitle: p.productId.toString(),
+            subtitle:
+                '${p.isPhysical ? AppLocalizations.of(context)!.qualityPhysicalResult : AppLocalizations.of(context)!.qualityChemicalResult} • ${p.productId}',
           ),
         )
         .toList();
@@ -1183,6 +1220,7 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
               setState(() {
                 _selectedSampleId = null;
                 _selectedParameterId = null;
+                _selectedParameterIsPhysical = false;
                 _selectedSampleProductId = null;
                 _selectedSampleItem = null;
                 _selectedParameterItem = null;
@@ -1236,18 +1274,21 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
               ),
             ),
           if (productResolved && hasMatchingParams)
-            PernitLookupAutocompleteField<int>(
+            PernitLookupAutocompleteField<String>(
               fetchItems: _fetchParameters,
               selectedItem: _selectedParameterItem,
               onSelected: (item) {
+                final parts = item.value.split(':');
                 setState(() {
-                  _selectedParameterId = item.value;
+                  _selectedParameterId = int.tryParse(parts.last);
+                  _selectedParameterIsPhysical = parts.first == 'p';
                   _selectedParameterItem = item;
                 });
               },
               onCleared: () {
                 setState(() {
                   _selectedParameterId = null;
+                  _selectedParameterIsPhysical = false;
                   _selectedParameterItem = null;
                 });
               },
@@ -1275,6 +1316,7 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
                     widget.onCreated(
                       _selectedSampleId!,
                       _selectedParameterId!,
+                      _selectedParameterIsPhysical,
                       _valueController.text.trim(),
                     );
                     Navigator.of(context).pop();

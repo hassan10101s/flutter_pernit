@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_constants.dart';
+import '../../../../core/network/idempotency_interceptor.dart';
+import '../../../../core/data/models/workflow_info_model.dart';
 import '../../domain/entities/raw_material_entry.dart';
 import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../../domain/entities/inventory_workflow.dart';
@@ -14,6 +16,15 @@ abstract class RawMaterialEntryRemoteDataSource {
   Future<List<RawMaterialEntryModel>> fetchEntries({
     RawMaterialEntryStatus? status,
   });
+
+  Future<List<RawMaterialEntryModel>> fetchFilteredEntries({
+    RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+  }) {
+    return fetchEntries(status: status);
+  }
 
   Future<List<LookupOptionModel>> fetchRawMaterials({String? search});
 
@@ -32,6 +43,20 @@ abstract class RawMaterialEntryRemoteDataSource {
     bool? isInStock,
     required int page,
   });
+
+  Future<RawMaterialEntryPageModel> fetchFilteredWorkflowEntries({
+    RawMaterialEntryStatus? status,
+    bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+    required int page,
+  }) {
+    return fetchWorkflowEntries(
+      status: status,
+      isInStock: isInStock,
+      page: page,
+    );
+  }
 
   Future<RawMaterialSampleModel> takeSample(int batchId);
 
@@ -60,6 +85,12 @@ abstract class RawMaterialEntryRemoteDataSource {
     required double measuredQuantity,
     required String measuredImagePath,
   });
+
+  Future<void> recordStorage(RawMaterialStorageDraft draft);
+
+  Future<void> releaseVehicle({required int batchId});
+
+  Future<WorkflowInfoModel> fetchReceivingWorkflow(int batchId);
 
   Future<RawMaterialStockPageModel> fetchRawMaterialStock({required int page});
 
@@ -116,6 +147,16 @@ class DioRawMaterialEntryRemoteDataSource
   @override
   Future<List<RawMaterialEntryModel>> fetchEntries({
     RawMaterialEntryStatus? status,
+  }) {
+    return fetchFilteredEntries(status: status);
+  }
+
+  @override
+  Future<List<RawMaterialEntryModel>> fetchFilteredEntries({
+    RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
   }) async {
     _entriesCancelToken?.cancel();
     _entriesCancelToken = CancelToken();
@@ -124,6 +165,11 @@ class DioRawMaterialEntryRemoteDataSource
       queryParameters: {
         'ordering': '-created_at',
         if (status != null) 'status': status.apiValue,
+        if (pending) 'is_qc_done': false,
+        if (createdAfter != null)
+          'created_at_after': createdAfter.toUtc().toIso8601String(),
+        if (createdBefore != null)
+          'created_at_before': createdBefore.toUtc().toIso8601String(),
       },
       cancelToken: _entriesCancelToken,
     );
@@ -167,7 +213,10 @@ class DioRawMaterialEntryRemoteDataSource
   }) async {
     final response = await _dio.get<dynamic>(
       ApiConstants.purchaseOrderDetails,
-      queryParameters: _lookupQuery(search, ordering: 'raw_material__name'),
+      queryParameters: {
+        ..._lookupQuery(search, ordering: 'raw_material__name'),
+        'purchase_order_is_closed': false,
+      },
     );
 
     return _modelsFromPayload(
@@ -192,27 +241,42 @@ class DioRawMaterialEntryRemoteDataSource
 
   @override
   Future<RawMaterialEntryModel> createEntry(RawMaterialEntryDraft draft) async {
-    final response = await _dio.post<dynamic>(
+    final createResponse = await _dio.post<dynamic>(
       ApiConstants.receivedRawMaterials,
       data: _draftToJson(draft),
+      options: Options(extra: {IdempotencyInterceptor.requiredExtraKey: true}),
     );
-
-    final payload = response.data;
-    if (payload is Map<String, dynamic>) {
-      return RawMaterialEntryModel.fromJson(payload);
+    final created = _mapFromPayload(createResponse.data);
+    final batchId = _readInt(created['id']);
+    if (batchId == null || batchId <= 0) {
+      throw DioException(
+        requestOptions: createResponse.requestOptions,
+        response: createResponse,
+        message: 'Receipt creation response is missing id.',
+      );
     }
-
-    throw DioException(
-      requestOptions: response.requestOptions,
-      response: response,
-      message: 'Unexpected response format for createEntry',
-    );
+    return RawMaterialEntryModel.fromJson(created);
   }
 
   @override
   Future<RawMaterialEntryPageModel> fetchWorkflowEntries({
     RawMaterialEntryStatus? status,
     bool? isInStock,
+    required int page,
+  }) {
+    return fetchFilteredWorkflowEntries(
+      status: status,
+      isInStock: isInStock,
+      page: page,
+    );
+  }
+
+  @override
+  Future<RawMaterialEntryPageModel> fetchFilteredWorkflowEntries({
+    RawMaterialEntryStatus? status,
+    bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
     required int page,
   }) async {
     _workflowEntriesCancelToken?.cancel();
@@ -224,6 +288,10 @@ class DioRawMaterialEntryRemoteDataSource
         'page': page,
         'status': ?status?.apiValue,
         'is_in_stock': ?isInStock,
+        if (createdAfter != null)
+          'created_at_after': createdAfter.toUtc().toIso8601String(),
+        if (createdBefore != null)
+          'created_at_before': createdBefore.toUtc().toIso8601String(),
       },
       cancelToken: _workflowEntriesCancelToken,
     );
@@ -304,12 +372,14 @@ class DioRawMaterialEntryRemoteDataSource
     String? comments,
   }) async {
     await _dio.post<dynamic>(
-      ApiConstants.rawMaterialQualityChecks,
+      ApiConstants.receivedRawMaterialAction(batchId, 'create-quality-check'),
       data: {
-        'received_raw_material': batchId,
         'status': decision.apiValue,
         if (_hasText(comments)) 'comments': comments!.trim(),
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
   }
 
@@ -319,13 +389,68 @@ class DioRawMaterialEntryRemoteDataSource
     required double measuredQuantity,
     required String measuredImagePath,
   }) async {
+    final detailResponse = await _dio.get<dynamic>(
+      '${ApiConstants.receivedRawMaterials}$batchId/',
+    );
+    final detail = _mapFromPayload(detailResponse.data);
+    final rawUnit = detail['entered_unit']?.toString().trim().toLowerCase();
+    final unit = rawUnit == null || rawUnit.isEmpty ? null : rawUnit;
+    if (unit != 'kg' && unit != 'ton') {
+      throw DioException(
+        requestOptions: detailResponse.requestOptions,
+        response: detailResponse,
+        message: 'The received batch has no supported mass unit.',
+      );
+    }
     await _dio.post<dynamic>(
-      ApiConstants.recordAcceptedRawMaterialQuantity(batchId),
+      ApiConstants.receivedRawMaterialAction(batchId, 'record-weight'),
       data: FormData.fromMap({
-        'measured_quantity': measuredQuantity.toString(),
+        'quantity': measuredQuantity.toString(),
+        'unit': unit,
         'measured_image': await MultipartFile.fromFile(measuredImagePath),
       }),
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
+  }
+
+  @override
+  Future<void> recordStorage(RawMaterialStorageDraft draft) async {
+    final expiryDate = draft.expiryDate;
+    await _dio.post<dynamic>(
+      ApiConstants.receivedRawMaterialAction(draft.batchId, 'record-storage'),
+      data: {
+        'warehouse': draft.warehouseId,
+        'supplier_lot_no': draft.supplierLotNo.trim(),
+        if (expiryDate != null)
+          'expiry_date':
+              '${expiryDate.year.toString().padLeft(4, '0')}-'
+              '${expiryDate.month.toString().padLeft(2, '0')}-'
+              '${expiryDate.day.toString().padLeft(2, '0')}',
+      },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
+    );
+  }
+
+  @override
+  Future<void> releaseVehicle({required int batchId}) async {
+    await _dio.post<dynamic>(
+      ApiConstants.receivedRawMaterialAction(batchId, 'release-vehicle'),
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
+    );
+  }
+
+  @override
+  Future<WorkflowInfoModel> fetchReceivingWorkflow(int batchId) async {
+    final response = await _dio.get<dynamic>(
+      '${ApiConstants.receivedRawMaterials}$batchId/workflow/',
+    );
+    return WorkflowInfoModel.fromJson(_mapFromPayload(response.data));
   }
 
   @override
@@ -453,7 +578,7 @@ class DioRawMaterialEntryRemoteDataSource
     _productionReceiveCancelToken?.cancel();
     _productionReceiveCancelToken = CancelToken();
     final response = await _dio.get<dynamic>(
-      ApiConstants.productionQualityChecks,
+      ApiConstants.productQualityDecisionLines,
       queryParameters: {
         'ordering': '-created_at',
         'page': page,
@@ -502,7 +627,7 @@ class DioRawMaterialEntryRemoteDataSource
     ProductionFinishedGoodsReceiveDraft draft,
   ) async {
     await _dio.post<dynamic>(
-      ApiConstants.productionOrderReceiveFinishedGoods(draft.productionOrderId),
+      ApiConstants.productionOrderReceiveFinishedBatch(draft.productionOrderId),
       data: {
         'accepted_quantity': draft.acceptedQuantity.toString(),
         'rejected_quantity': '0',
@@ -525,21 +650,12 @@ class DioRawMaterialEntryRemoteDataSource
   }
 
   Map<String, dynamic> _draftToJson(RawMaterialEntryDraft draft) {
-    final expiryDate = draft.expiryDate;
     return {
-      'raw_material': draft.rawMaterialId,
-      if (draft.purchaseOrderDetailId != null)
-        'purchase_order': draft.purchaseOrderDetailId,
-      if (draft.warehouseId != null) 'warehouse': draft.warehouseId,
+      'purchase_order_line': draft.purchaseOrderDetailId,
       'quantity_from_supplier': draft.quantityFromSupplier.toString(),
-      if (_hasText(draft.vehicleNo)) 'vehicle_no': draft.vehicleNo!.trim(),
-      if (_hasText(draft.driverName)) 'driver_name': draft.driverName!.trim(),
-      if (_hasText(draft.lotNo)) 'lot_no': draft.lotNo!.trim(),
-      if (expiryDate != null)
-        'expiry_date':
-            '${expiryDate.year.toString().padLeft(4, '0')}-'
-            '${expiryDate.month.toString().padLeft(2, '0')}-'
-            '${expiryDate.day.toString().padLeft(2, '0')}',
+      'vehicle_no': draft.vehicleNo!.trim(),
+      'driver_name': draft.driverName!.trim(),
+      'handling_mode': draft.handlingMode.apiValue,
     };
   }
 

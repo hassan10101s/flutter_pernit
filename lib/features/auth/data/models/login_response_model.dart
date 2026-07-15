@@ -38,6 +38,8 @@ class AuthUserModel {
   final String firstName;
   final String lastName;
   final List<String> groups;
+  final List<String> permissions;
+  final bool businessScopeEnabled;
 
   const AuthUserModel({
     required this.id,
@@ -46,10 +48,14 @@ class AuthUserModel {
     required this.firstName,
     required this.lastName,
     required this.groups,
+    required this.permissions,
+    required this.businessScopeEnabled,
   });
 
   factory AuthUserModel.fromJson(Map<String, dynamic> json) {
     final groupsJson = json['groups'];
+    final permissionsJson = json['permissions'];
+    final businessScopeJson = json['business_scope'];
     return AuthUserModel(
       id: json['id'] as int? ?? 0,
       username: json['username'] as String? ?? '',
@@ -59,6 +65,11 @@ class AuthUserModel {
       groups: groupsJson is List
           ? groupsJson.map((item) => '$item').toList()
           : const [],
+      permissions: permissionsJson is List
+          ? permissionsJson.map((item) => '$item').toList(growable: false)
+          : const [],
+      businessScopeEnabled:
+          businessScopeJson is Map && businessScopeJson['enabled'] == true,
     );
   }
 
@@ -70,6 +81,8 @@ class AuthUserModel {
       firstName: user.firstName,
       lastName: user.lastName,
       groups: user.groups,
+      permissions: user.permissions,
+      businessScopeEnabled: user.businessScope.enabled,
     );
   }
 
@@ -81,6 +94,8 @@ class AuthUserModel {
       'first_name': firstName,
       'last_name': lastName,
       'groups': groups,
+      'permissions': permissions,
+      'business_scope': {'enabled': businessScopeEnabled},
     };
   }
 
@@ -92,6 +107,8 @@ class AuthUserModel {
       firstName: firstName,
       lastName: lastName,
       groups: groups,
+      permissions: permissions,
+      businessScope: BusinessScopeDeclaration(enabled: businessScopeEnabled),
     );
   }
 }

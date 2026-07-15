@@ -4,6 +4,8 @@ import '../../domain/entities/raw_material_workflow.dart';
 class RawMaterialEntryModel extends RawMaterialEntry {
   const RawMaterialEntryModel({
     required super.id,
+    super.receiptBatchCode,
+    super.handlingMode,
     required super.rawMaterialId,
     required super.purchaseOrderDetailId,
     required super.warehouseId,
@@ -21,12 +23,23 @@ class RawMaterialEntryModel extends RawMaterialEntry {
     required super.rejectedQuantity,
     required super.availableQuantity,
     required super.measuredQuantity,
+    super.measuredQuantityKg,
+    super.measuredImage,
     required super.vehicleNo,
     required super.driverName,
     required super.lotNo,
     required super.expiryDate,
     required super.createdAt,
     super.updatedAt,
+    super.measuredAt,
+    super.vehicleArrivedAt,
+    super.warehouseEnteredAt,
+    super.vehicleExitedAt,
+    super.receivedById,
+    super.storageRecordedById,
+    super.measuredById,
+    super.vehicleReleasedById,
+    super.receivingDurationSeconds,
     super.metadata,
   });
 
@@ -38,6 +51,10 @@ class RawMaterialEntryModel extends RawMaterialEntry {
 
     return RawMaterialEntryModel(
       id: _readInt(json['id']) ?? 0,
+      receiptBatchCode: _readString(json['receipt_batch_code']),
+      handlingMode: RawMaterialHandlingMode.fromApiValue(
+        _readString(json['handling_mode']),
+      ),
       rawMaterialId: _readInt(json['raw_material']),
       purchaseOrderDetailId: _readInt(
         json['purchase_order'] ?? json['purchase_order_detail'],
@@ -57,12 +74,23 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       rejectedQuantity: _readDouble(json['rejected_quantity']),
       availableQuantity: _readDouble(json['available_quantity']),
       measuredQuantity: _readDouble(json['measured_quantity']),
+      measuredQuantityKg: _readDouble(json['measured_quantity_kg']),
+      measuredImage: _readString(json['measured_image']),
       vehicleNo: _readString(json['vehicle_no']),
       driverName: _readString(json['driver_name']),
-      lotNo: _readString(json['lot_no']),
+      lotNo: _readString(json['supplier_lot_no'] ?? json['lot_no']),
       expiryDate: _readDate(json['expiry_date']),
       createdAt: _readDate(json['created_at']),
       updatedAt: _readDate(json['updated_at']),
+      measuredAt: _readDate(json['measured_at']),
+      vehicleArrivedAt: _readDate(json['vehicle_arrived_at']),
+      warehouseEnteredAt: _readDate(json['warehouse_entered_at']),
+      vehicleExitedAt: _readDate(json['vehicle_exited_at']),
+      receivedById: _readInt(json['received_by']),
+      storageRecordedById: _readInt(json['storage_recorded_by']),
+      measuredById: _readInt(json['measured_by']),
+      vehicleReleasedById: _readInt(json['vehicle_released_by']),
+      receivingDurationSeconds: _readInt(json['receiving_duration_seconds']),
       metadata: _parseMetadata(_readMap(json['metadata'])),
     );
   }
@@ -70,6 +98,8 @@ class RawMaterialEntryModel extends RawMaterialEntry {
   RawMaterialEntry toEntity() {
     return RawMaterialEntry(
       id: id,
+      receiptBatchCode: receiptBatchCode,
+      handlingMode: handlingMode,
       rawMaterialId: rawMaterialId,
       purchaseOrderDetailId: purchaseOrderDetailId,
       warehouseId: warehouseId,
@@ -87,12 +117,23 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       rejectedQuantity: rejectedQuantity,
       availableQuantity: availableQuantity,
       measuredQuantity: measuredQuantity,
+      measuredQuantityKg: measuredQuantityKg,
+      measuredImage: measuredImage,
       vehicleNo: vehicleNo,
       driverName: driverName,
       lotNo: lotNo,
       expiryDate: expiryDate,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      measuredAt: measuredAt,
+      vehicleArrivedAt: vehicleArrivedAt,
+      warehouseEnteredAt: warehouseEnteredAt,
+      vehicleExitedAt: vehicleExitedAt,
+      receivedById: receivedById,
+      storageRecordedById: storageRecordedById,
+      measuredById: measuredById,
+      vehicleReleasedById: vehicleReleasedById,
+      receivingDurationSeconds: receivingDurationSeconds,
       metadata: metadata,
     );
   }

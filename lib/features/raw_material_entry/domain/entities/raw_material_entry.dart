@@ -28,8 +28,29 @@ enum RawMaterialEntryStatus {
   }
 }
 
+enum RawMaterialEntryDatePreset { all, last24Hours, yesterday, custom }
+
+enum RawMaterialHandlingMode {
+  packaged('packaged'),
+  bulk('bulk'),
+  unspecified('unspecified');
+
+  final String apiValue;
+
+  const RawMaterialHandlingMode(this.apiValue);
+
+  static RawMaterialHandlingMode fromApiValue(String? value) {
+    return RawMaterialHandlingMode.values.firstWhere(
+      (mode) => mode.apiValue == value?.trim().toLowerCase(),
+      orElse: () => RawMaterialHandlingMode.unspecified,
+    );
+  }
+}
+
 class RawMaterialEntry extends Equatable {
   final int id;
+  final String? receiptBatchCode;
+  final RawMaterialHandlingMode handlingMode;
   final int? rawMaterialId;
   final int? purchaseOrderDetailId;
   final int? warehouseId;
@@ -47,16 +68,29 @@ class RawMaterialEntry extends Equatable {
   final double? rejectedQuantity;
   final double? availableQuantity;
   final double? measuredQuantity;
+  final double? measuredQuantityKg;
+  final String? measuredImage;
   final String? vehicleNo;
   final String? driverName;
   final String? lotNo;
   final DateTime? expiryDate;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? measuredAt;
+  final DateTime? vehicleArrivedAt;
+  final DateTime? warehouseEnteredAt;
+  final DateTime? vehicleExitedAt;
+  final int? receivedById;
+  final int? storageRecordedById;
+  final int? measuredById;
+  final int? vehicleReleasedById;
+  final int? receivingDurationSeconds;
   final EntryMetadata? metadata;
 
   const RawMaterialEntry({
     required this.id,
+    this.receiptBatchCode,
+    this.handlingMode = RawMaterialHandlingMode.unspecified,
     required this.rawMaterialId,
     required this.purchaseOrderDetailId,
     required this.warehouseId,
@@ -74,16 +108,31 @@ class RawMaterialEntry extends Equatable {
     required this.rejectedQuantity,
     required this.availableQuantity,
     required this.measuredQuantity,
+    this.measuredQuantityKg,
+    this.measuredImage,
     required this.vehicleNo,
     required this.driverName,
     required this.lotNo,
     required this.expiryDate,
     required this.createdAt,
     this.updatedAt,
+    this.measuredAt,
+    this.vehicleArrivedAt,
+    this.warehouseEnteredAt,
+    this.vehicleExitedAt,
+    this.receivedById,
+    this.storageRecordedById,
+    this.measuredById,
+    this.vehicleReleasedById,
+    this.receivingDurationSeconds,
     this.metadata,
   });
 
   String get entryCode {
+    final traceCode = receiptBatchCode?.trim();
+    if (traceCode != null && traceCode.isNotEmpty) {
+      return traceCode;
+    }
     final prefix = rawMaterialName.toUpperCase().contains('VITAMIN')
         ? 'PV'
         : 'SB';
@@ -94,6 +143,8 @@ class RawMaterialEntry extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    receiptBatchCode,
+    handlingMode,
     rawMaterialId,
     purchaseOrderDetailId,
     warehouseId,
@@ -111,12 +162,23 @@ class RawMaterialEntry extends Equatable {
     rejectedQuantity,
     availableQuantity,
     measuredQuantity,
+    measuredQuantityKg,
+    measuredImage,
     vehicleNo,
     driverName,
     lotNo,
     expiryDate,
     createdAt,
     updatedAt,
+    measuredAt,
+    vehicleArrivedAt,
+    warehouseEnteredAt,
+    vehicleExitedAt,
+    receivedById,
+    storageRecordedById,
+    measuredById,
+    vehicleReleasedById,
+    receivingDurationSeconds,
     metadata,
   ];
 }

@@ -50,6 +50,8 @@ abstract class ProductionOrderRemoteDataSource {
     int orderId,
     Map<String, dynamic> data,
   );
+
+  Future<void> performAction(int orderId, String action, {Object? data});
 }
 
 class DioProductionOrderRemoteDataSource
@@ -103,16 +105,16 @@ class DioProductionOrderRemoteDataSource
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _dio.patch<dynamic>(
-      '${ApiConstants.productionOrders}$id/',
-      data: data,
+    throw UnsupportedError(
+      'Production orders are changed through explicit workflow actions.',
     );
-    return _mapFromResponse(response);
   }
 
   @override
   Future<void> deleteOrder(int id) async {
-    await _dio.delete<dynamic>('${ApiConstants.productionOrders}$id/');
+    throw UnsupportedError(
+      'Production orders are cancelled or aborted through workflow actions.',
+    );
   }
 
   @override
@@ -123,25 +125,39 @@ class DioProductionOrderRemoteDataSource
     _materialsToken?.cancel();
     _materialsToken = CancelToken();
     final response = await _dio.get<dynamic>(
-      ApiConstants.productionOrderDetails,
-      queryParameters: {
-        'page': page,
-        'ordering': '-id',
-        'production_order': orderId,
-      },
+      '${ApiConstants.productionOrders}$orderId/',
       cancelToken: _materialsToken,
     );
-
-    return _pageFromPayload(response.data);
+    final order = response.data;
+    if (order is! Map<String, dynamic>) {
+      return const ProductionPagePayload(
+        items: [],
+        totalCount: 0,
+        hasMore: false,
+      );
+    }
+    final items = <Map<String, dynamic>>[];
+    for (final phase in _maps(order['phases'])) {
+      for (final requirement in _maps(phase['material_requirements'])) {
+        items.add({
+          ...requirement,
+          'production_order': orderId,
+          'phase_id': phase['id'],
+        });
+      }
+    }
+    return ProductionPagePayload(
+      items: items,
+      totalCount: items.length,
+      hasMore: false,
+    );
   }
 
   @override
   Future<Map<String, dynamic>> createMaterial(Map<String, dynamic> data) async {
-    final response = await _dio.post<dynamic>(
-      ApiConstants.productionOrderDetails,
-      data: data,
+    throw UnsupportedError(
+      'Material requirements are created atomically from the formula.',
     );
-    return _mapFromResponse(response);
   }
 
   @override
@@ -149,16 +165,24 @@ class DioProductionOrderRemoteDataSource
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _dio.patch<dynamic>(
-      '${ApiConstants.productionOrderDetails}$id/',
-      data: data,
+    throw UnsupportedError(
+      'Material requirements are read-only in production orders.',
     );
-    return _mapFromResponse(response);
   }
 
   @override
   Future<void> deleteMaterial(int id) async {
-    await _dio.delete<dynamic>('${ApiConstants.productionOrderDetails}$id/');
+    throw UnsupportedError(
+      'Material requirements are read-only in production orders.',
+    );
+  }
+
+  @override
+  Future<void> performAction(int orderId, String action, {Object? data}) async {
+    await _dio.post<dynamic>(
+      ApiConstants.productionOrderAction(orderId, action),
+      data: data,
+    );
   }
 
   @override
@@ -511,13 +535,22 @@ class ProductionOrderRepositoryImpl implements ProductionOrderRepository {
       return guard;
     }
 
+    final action = switch (status.trim()) {
+      'in_progress' => 'start-production',
+      'completed' => 'complete',
+      'cancelled' => 'cancel',
+      _ => null,
+    };
+    if (action == null) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+
     try {
+      await _orderRemoteDataSource.performAction(id, action);
       return ApiSuccess(
-        _productionOrderFromJson(
-          await _orderRemoteDataSource.updateOrder(id, {
-            'status': status.trim(),
-          }),
-        ),
+        _productionOrderFromJson(await _orderRemoteDataSource.fetchOrder(id)),
       );
     } on Object catch (error) {
       return ApiFailure(_errorHandler.handle(error));
@@ -728,12 +761,24 @@ ProductionMaterial _productionMaterialFromJson(Map<String, dynamic> json) {
   return ProductionMaterial(
     id: _readInt(json, const ['id']) ?? 0,
     productionOrderId: _readInt(json, const ['production_order']) ?? 0,
-    receivedRawMaterialId: _readInt(json, const ['raw_material_received']) ?? 0,
-    rawMaterialName: _readString(json, 'raw_material_name') ?? '',
-    quantityTons: _readString(json, 'quantity_tons'),
+    receivedRawMaterialId:
+        _readInt(json, const ['raw_material', 'raw_material_received']) ?? 0,
+    rawMaterialName:
+        _readString(json, 'raw_material_name') ??
+        _readString(json, 'raw_material_detail') ??
+        '',
+    quantityTons:
+        _readString(json, 'required_quantity_kg') ??
+        _readString(json, 'quantity_tons'),
     createdAt: _readDate(json, 'created_at'),
     updatedAt: _readDate(json, 'updated_at'),
   );
+}
+
+List<Map<String, dynamic>> _maps(Object? value) {
+  return value is List
+      ? value.whereType<Map<String, dynamic>>().toList(growable: false)
+      : const [];
 }
 
 Map<String, dynamic> _orderPayload(ProductionOrderDraft draft) {

@@ -9,8 +9,9 @@ abstract class ProductionQualityRemoteDataSource {
 
   Future<ProductionLabSampleModel> createSample({
     required int productionOrderId,
-    String? quantityTaken,
   });
+
+  Future<ProductionLabSampleModel> completeSample(int sampleId);
 
   Future<ProductionLabResultPagePayload> fetchResults({required int page});
 
@@ -18,6 +19,7 @@ abstract class ProductionQualityRemoteDataSource {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   });
 
   Future<ProductionQualityCheckPagePayload> fetchChecks({required int page});
@@ -101,16 +103,10 @@ class DioProductionQualityRemoteDataSource
   @override
   Future<ProductionLabSampleModel> createSample({
     required int productionOrderId,
-    String? quantityTaken,
   }) async {
-    final data = <String, dynamic>{'production_order': productionOrderId};
-    if (quantityTaken != null && quantityTaken.trim().isNotEmpty) {
-      data['quantity_taken'] = quantityTaken.trim();
-    }
-
     final response = await _dio.post<dynamic>(
       ApiConstants.productionLabSamples,
-      data: data,
+      data: {'production_order': productionOrderId},
     );
 
     final payload = response.data;
@@ -125,18 +121,51 @@ class DioProductionQualityRemoteDataSource
   }
 
   @override
+  Future<ProductionLabSampleModel> completeSample(int sampleId) async {
+    final response = await _dio.post<dynamic>(
+      '${ApiConstants.productionLabSamples}$sampleId/complete/',
+      data: const <String, dynamic>{},
+    );
+    final payload = response.data;
+    if (payload is Map<String, dynamic>) {
+      return ProductionLabSampleModel.fromJson(payload);
+    }
+    throw DioException(
+      requestOptions: response.requestOptions,
+      response: response,
+      message: 'Unexpected response format for completeSample',
+    );
+  }
+
+  @override
   Future<ProductionLabResultPagePayload> fetchResults({
     required int page,
   }) async {
     _resultsCancelToken?.cancel();
     _resultsCancelToken = CancelToken();
-    final response = await _dio.get<dynamic>(
-      ApiConstants.productionLabResults,
-      queryParameters: {'ordering': '-created_at', 'page': page},
-      cancelToken: _resultsCancelToken,
+    final responses = await Future.wait([
+      _dio.get<dynamic>(
+        ApiConstants.productionLabResults,
+        queryParameters: {'ordering': '-created_at', 'page': page},
+        cancelToken: _resultsCancelToken,
+      ),
+      _dio.get<dynamic>(
+        ApiConstants.productPhysicalLabResults,
+        queryParameters: {'ordering': '-created_at', 'page': page},
+        cancelToken: _resultsCancelToken,
+      ),
+    ]);
+    final chemical = _parsePageOfResults(responses[0].data, page: page);
+    final physical = _parsePageOfResults(responses[1].data, page: page);
+    return ProductionLabResultPagePayload(
+      rawItems: [
+        ...chemical.rawItems,
+        ...physical.rawItems.map(_annotatePhysical),
+      ],
+      totalCount: chemical.totalCount + physical.totalCount,
+      page: page,
+      hasMore: chemical.hasMore || physical.hasMore,
     );
-
-    return _parsePageOfResults(response.data, page: page);
   }
 
   @override
@@ -144,15 +173,24 @@ class DioProductionQualityRemoteDataSource
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) async {
     final response = await _dio.post<dynamic>(
-      ApiConstants.productionLabResults,
-      data: {'sample': sampleId, 'parameter': parameterId, 'value': value},
+      isPhysical
+          ? ApiConstants.productPhysicalLabResults
+          : ApiConstants.productionLabResults,
+      data: {
+        'sample': sampleId,
+        isPhysical ? 'physical_parameter' : 'parameter': parameterId,
+        'value': value,
+      },
     );
 
     final payload = response.data;
     if (payload is Map<String, dynamic>) {
-      return ProductionLabResultModel.fromJson(payload);
+      return ProductionLabResultModel.fromJson(
+        isPhysical ? _annotatePhysical(payload) : payload,
+      );
     }
     throw DioException(
       requestOptions: response.requestOptions,
@@ -168,7 +206,7 @@ class DioProductionQualityRemoteDataSource
     _checksCancelToken?.cancel();
     _checksCancelToken = CancelToken();
     final response = await _dio.get<dynamic>(
-      ApiConstants.productionQualityChecks,
+      ApiConstants.productQualityDecisions,
       queryParameters: {'ordering': '-created_at', 'page': page},
       cancelToken: _checksCancelToken,
     );
@@ -180,12 +218,20 @@ class DioProductionQualityRemoteDataSource
   Future<List<Map<String, dynamic>>> fetchAnalysisParameters() async {
     _paramsCancelToken?.cancel();
     _paramsCancelToken = CancelToken();
-    final response = await _dio.get<dynamic>(
-      ApiConstants.productionAnalysisParameters,
-      cancelToken: _paramsCancelToken,
-    );
-
-    return _listFromPayload(response.data);
+    final responses = await Future.wait([
+      _dio.get<dynamic>(
+        ApiConstants.productionAnalysisParameters,
+        cancelToken: _paramsCancelToken,
+      ),
+      _dio.get<dynamic>(
+        ApiConstants.productPhysicalAnalysisParameters,
+        cancelToken: _paramsCancelToken,
+      ),
+    ]);
+    return [
+      ..._listFromPayload(responses[0].data),
+      ..._listFromPayload(responses[1].data).map(_annotatePhysical),
+    ];
   }
 
   @override
@@ -317,4 +363,9 @@ class DioProductionQualityRemoteDataSource
 
     return const [];
   }
+
+  Map<String, dynamic> _annotatePhysical(Object? value) => {
+    if (value is Map) ...Map<String, dynamic>.from(value),
+    '_is_physical': true,
+  };
 }

@@ -10,7 +10,7 @@ void main() {
   group('ApiErrorHandler', () {
     test('maps HTML 502 responses to generic server failure', () {
       final requestOptions = RequestOptions(
-        path: '/v1/auth/erp/received-raw-materials/',
+        path: '/v1/erp/received-raw-materials/',
       );
       final failure = const ApiErrorHandler().handle(
         DioException(
@@ -34,7 +34,7 @@ void main() {
     });
 
     test('keeps API validation messages from structured JSON', () {
-      final requestOptions = RequestOptions(path: '/v1/auth/erp/orders/');
+      final requestOptions = RequestOptions(path: '/v1/erp/orders/');
       final failure = const ApiErrorHandler().handle(
         DioException(
           requestOptions: requestOptions,
@@ -55,6 +55,42 @@ void main() {
       expect(failure.code, FailureCode.validation);
       expect(failure.nonFieldErrors, ['Quantity must be greater than zero.']);
       expect(failure.fieldErrors['quantity'], ['This field is required.']);
+    });
+
+    test('maps the nested ApiErrorResponse contract', () {
+      final requestOptions = RequestOptions(path: '/v1/erp/purchase-orders/');
+      final failure = const ApiErrorHandler().handle(
+        DioException(
+          requestOptions: requestOptions,
+          response: Response<dynamic>(
+            requestOptions: requestOptions,
+            statusCode: 409,
+            data: const {
+              'error': {
+                'code': 'production.workflow_conflict',
+                'message': 'The workflow state changed.',
+                'details': {
+                  'blockers': ['Another order is running.'],
+                },
+                'field_errors': [
+                  {'field': 'production_line', 'message': 'Line is busy.'},
+                ],
+                'request_id': 'request-41',
+              },
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+      );
+
+      expect(failure.code, FailureCode.conflict);
+      expect(failure.serverCode, 'production.workflow_conflict');
+      expect(failure.requestId, 'request-41');
+      expect(failure.fieldErrors['production_line'], ['Line is busy.']);
+      expect(failure.nonFieldErrors, [
+        'The workflow state changed.',
+        'Another order is running.',
+      ]);
     });
   });
 

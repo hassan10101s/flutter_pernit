@@ -77,6 +77,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'This operation conflicts with the current state. Please refresh and try again.';
 
   @override
+  String get failureReceivingQualityAcceptanceRequired =>
+      'Quality acceptance is required before storage or weighing.';
+
+  @override
+  String get failureReceivingStepOutOfOrder =>
+      'Complete the previous receiving step first.';
+
+  @override
+  String get failureVehicleReleaseBlocked =>
+      'The vehicle cannot leave until quality acceptance, storage, weighing, image evidence, and inventory posting are complete.';
+
+  @override
+  String get failureReceivingLockedAfterVehicleExit =>
+      'This receipt is locked because the vehicle has already left.';
+
+  @override
   String get failureUnknown => 'Something went wrong. Please try again.';
 
   @override
@@ -550,6 +566,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawQualityAwaitingInventory => 'Approved — awaiting inventory';
 
   @override
+  String get rawWorkflowPostQuality => 'Post quality';
+
+  @override
+  String get rawWorkflowAwaitingWeight => 'Awaiting scale weight';
+
+  @override
+  String get rawWorkflowWeightRecorded => 'Scale weight recorded';
+
+  @override
+  String get rawWorkflowInventoryReceipt => 'Inventory';
+
+  @override
+  String get rawWorkflowInventoryReceived => 'Received into inventory';
+
+  @override
+  String get rawWorkflowNotApplicable => 'Not applicable';
+
+  @override
   String get rawQualityRejected => 'Rejected';
 
   @override
@@ -692,20 +726,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawQualityDecisionSuccess => 'The quality decision was saved.';
 
   @override
-  String get rawInventoryTitle => 'Approved raw material intake';
+  String get rawInventoryTitle => 'Raw material receiving';
 
   @override
   String get rawInventorySubtitle =>
-      'Only quality-approved batches appear here. Enter the actual scale weight to close receiving.';
+      'After quality acceptance, record the warehouse and lot, then the actual scale weight, then release the vehicle.';
 
   @override
   String rawInventoryQueueCount(int count) {
-    return '$count approved batches awaiting final weight';
+    return '$count raw receipts in the active workflow';
   }
 
   @override
   String get rawInventoryEmpty =>
-      'No approved batches are waiting for inventory entry.';
+      'No raw receipts are waiting in the receiving workflow.';
 
   @override
   String get rawInventoryEnterStock => 'Enter into inventory';
@@ -724,11 +758,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rawInventoryConfirm =>
-      'Confirm actual weight and add this batch to inventory?';
+      'Confirm the actual scale weight? The value and image will be locked after vehicle release.';
 
   @override
   String get rawInventorySuccess =>
-      'The batch was closed and added to inventory using the actual scale weight.';
+      'The actual scale weight was recorded and the accepted quantity entered available inventory. Release the vehicle to finish.';
+
+  @override
+  String get rawReceivingAwaitingWeight => 'Awaiting weight';
+
+  @override
+  String get rawReceivingAwaitingStorage => 'Accepted — awaiting storage data';
+
+  @override
+  String get rawReceivingWaitingPrevious =>
+      'Waiting for the previous required step';
+
+  @override
+  String rawWorkflowActorId(int actorId) {
+    return 'User #$actorId';
+  }
+
+  @override
+  String get rawReceivingAwaitingRelease => 'Awaiting vehicle release';
+
+  @override
+  String get rawReceivingComplete => 'Receiving complete';
+
+  @override
+  String get rawReceivingRecordWeight => 'Record scale weight';
+
+  @override
+  String get rawReceivingRecordStorage => 'Record warehouse and lot';
+
+  @override
+  String get rawReceivingStorageConfirm =>
+      'Confirm the warehouse and supplier lot for this accepted receipt?';
+
+  @override
+  String get rawReceivingStorageSuccess =>
+      'Warehouse and supplier lot were recorded.';
+
+  @override
+  String get rawReceivingReleaseVehicle => 'Release vehicle';
+
+  @override
+  String get rawReceivingReleaseConfirmTitle => 'Release vehicle';
+
+  @override
+  String get rawReceivingReleaseConfirmMessage =>
+      'Confirm vehicle release? Storage and scale-weight data will be locked after this action.';
+
+  @override
+  String get rawReceivingReleaseSuccess =>
+      'The vehicle was released and the receiving workflow was completed.';
 
   @override
   String get rawInventoryCurrentTab => 'Current stock';
@@ -838,6 +921,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryWarehouse => 'Warehouse';
 
   @override
+  String get entryHandlingMode => 'Receipt form';
+
+  @override
+  String get entryHandlingPackaged => 'Packaged';
+
+  @override
+  String get entryHandlingBulk => 'Bulk';
+
+  @override
   String get entryWarehouseHint => 'Choose receiving warehouse';
 
   @override
@@ -897,6 +989,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryLast24Hours => 'Last 24 h';
+
+  @override
+  String get entryAllDates => 'All dates';
 
   @override
   String get entryYesterday => 'Yesterday';
@@ -1159,6 +1254,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchaseOrderNoOrders => 'No purchase orders.';
+
+  @override
+  String get purchaseOrderAll => 'All';
+
+  @override
+  String get purchaseOrderOpen => 'Open';
+
+  @override
+  String get purchaseOrderClosed => 'Closed';
+
+  @override
+  String get purchaseOrderStatus => 'Commercial status';
+
+  @override
+  String get purchaseOrderStatusDraft => 'Draft';
+
+  @override
+  String get purchaseOrderStatusOrdered => 'Ordered';
+
+  @override
+  String get purchaseOrderStatusReceived => 'Received';
+
+  @override
+  String get purchaseOrderStatusCancelled => 'Cancelled';
+
+  @override
+  String get purchaseOrderClose => 'Close operationally';
+
+  @override
+  String get purchaseOrderReopen => 'Reopen';
+
+  @override
+  String get purchaseOrderCloseReason => 'Close reason (optional)';
+
+  @override
+  String get purchaseOrderReopenReason => 'Reopen reason (optional)';
+
+  @override
+  String get purchaseOrderCloseConfirm =>
+      'Close this purchase order? It will no longer be available for new raw-material receipts.';
+
+  @override
+  String get purchaseOrderReopenConfirm =>
+      'Reopen this purchase order for operational receiving?';
+
+  @override
+  String get purchaseOrderClosedReadOnly =>
+      'This purchase order is operationally closed. Its lines are read-only.';
+
+  @override
+  String get purchaseOrderCloseSuccess => 'The purchase order was closed.';
+
+  @override
+  String get purchaseOrderReopenSuccess => 'The purchase order was reopened.';
+
+  @override
+  String get purchaseOrderTotalQuantity => 'Total quantity';
+
+  @override
+  String get purchaseOrderTotalAmount => 'Total amount';
+
+  @override
+  String get purchaseOrderCreatedBy => 'Created by';
+
+  @override
+  String get purchaseOrderAdvancedFilters => 'Advanced filters';
+
+  @override
+  String get purchaseOrderCreatedAfter => 'Created from';
+
+  @override
+  String get purchaseOrderCreatedBefore => 'Created to';
+
+  @override
+  String get purchaseOrderExpectedAfter => 'Expected from';
+
+  @override
+  String get purchaseOrderExpectedBefore => 'Expected to';
+
+  @override
+  String get purchaseOrderClearFilters => 'Clear advanced filters';
 
   @override
   String get purchaseOrderDetailCreate => 'Add line item';
@@ -1597,4 +1773,526 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderStatusFilter => 'Filter by status';
+
+  @override
+  String get catalogProductsTitle => 'Products';
+
+  @override
+  String get catalogProductsSubtitle =>
+      'Production setup, formulas, packages, rework, and waste';
+
+  @override
+  String get catalogProductCreate => 'Create product';
+
+  @override
+  String get catalogProductEdit => 'Edit product';
+
+  @override
+  String get catalogProductEmpty => 'No products match the current search.';
+
+  @override
+  String get catalogProductCode => 'Product code';
+
+  @override
+  String get catalogProductName => 'Product name';
+
+  @override
+  String get catalogProductCategory => 'Product category';
+
+  @override
+  String get catalogBaseUnit => 'Base unit';
+
+  @override
+  String get catalogReworkMaterial => 'Rework raw material';
+
+  @override
+  String get catalogReworkWarehouse => 'Rework warehouse';
+
+  @override
+  String get catalogWasteWarehouse => 'Waste warehouse';
+
+  @override
+  String get catalogOptionalField => 'Optional';
+
+  @override
+  String get catalogProductionReady => 'Production ready';
+
+  @override
+  String get catalogProductionNotReady => 'Production setup incomplete';
+
+  @override
+  String get catalogProductSaved => 'Product saved successfully.';
+
+  @override
+  String get catalogPackagesTitle => 'Package specifications';
+
+  @override
+  String get catalogPackageAdd => 'Add package';
+
+  @override
+  String get catalogPackageEdit => 'Edit package';
+
+  @override
+  String get catalogPackageName => 'Package name';
+
+  @override
+  String get catalogPackageWeight => 'Package weight (kg)';
+
+  @override
+  String get catalogPackageDefault => 'Default package';
+
+  @override
+  String get catalogPackageActive => 'Available for new batches';
+
+  @override
+  String get catalogPackageSaved => 'Package specification saved.';
+
+  @override
+  String get catalogPackageEmpty =>
+      'No package specifications have been added.';
+
+  @override
+  String get catalogFormulasTitle => 'Formula versions';
+
+  @override
+  String get catalogFormulasSubtitle =>
+      'Atomic 100% compositions with immutable approved versions';
+
+  @override
+  String get catalogFormulaCreate => 'Create formula';
+
+  @override
+  String get catalogFormulaEdit => 'Edit draft formula';
+
+  @override
+  String get catalogFormulaEmpty => 'No formulas match the current filters.';
+
+  @override
+  String get catalogFormulaProduct => 'Product';
+
+  @override
+  String get catalogFormulaCode => 'Formula code';
+
+  @override
+  String get catalogFormulaName => 'Formula name';
+
+  @override
+  String get catalogFormulaBatchSize => 'Reference batch size (kg)';
+
+  @override
+  String catalogFormulaVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get catalogFormulaIngredients => 'Formula ingredients';
+
+  @override
+  String get catalogFormulaIngredientAdd => 'Add raw material';
+
+  @override
+  String get catalogFormulaRawMaterial => 'Raw material';
+
+  @override
+  String get catalogFormulaPercentage => 'Percentage';
+
+  @override
+  String catalogFormulaTotal(String total) {
+    return 'Total: $total%';
+  }
+
+  @override
+  String get catalogFormulaTotalRequired =>
+      'Ingredient percentages must total exactly 100%.';
+
+  @override
+  String get catalogFormulaDuplicateMaterial =>
+      'Each raw material may appear only once.';
+
+  @override
+  String get catalogFormulaApprove => 'Approve formula';
+
+  @override
+  String get catalogFormulaNewVersion => 'Create new version';
+
+  @override
+  String get catalogFormulaSetDefault => 'Set as default';
+
+  @override
+  String get catalogFormulaDefault => 'Default';
+
+  @override
+  String get catalogFormulaSaved => 'Formula saved successfully.';
+
+  @override
+  String get catalogFormulaActionDone => 'Formula workflow action completed.';
+
+  @override
+  String get catalogStatusDraft => 'Draft';
+
+  @override
+  String get catalogStatusApproved => 'Approved';
+
+  @override
+  String get catalogStatusRetired => 'Retired';
+
+  @override
+  String get catalogStatusLegacy => 'Legacy';
+
+  @override
+  String get catalogLookupHint => 'Type to search';
+
+  @override
+  String get catalogLookupEmpty => 'No matching options.';
+
+  @override
+  String get catalogLookupError => 'Could not load options.';
+
+  @override
+  String get catalogConfirmDelete =>
+      'Delete this item? This action cannot be undone.';
+
+  @override
+  String get catalogUnsavedProductPackages =>
+      'Save the product before adding package specifications.';
+
+  @override
+  String get catalogFormInvalid =>
+      'Complete all required fields with valid values.';
+
+  @override
+  String get catalogLoadMore => 'Load more';
+
+  @override
+  String get productionWorkflowTitle => 'Production workspace';
+
+  @override
+  String get productionWorkflowSubtitle =>
+      'Formula requirements, silo loading, actual consumption, runtime, and receipt';
+
+  @override
+  String get productionPlannedQuantity => 'Planned quantity';
+
+  @override
+  String get productionUnit => 'Unit';
+
+  @override
+  String get productionLine => 'Production line';
+
+  @override
+  String get productionSourceSalesOrder => 'Source sales order';
+
+  @override
+  String get productionNotes => 'Notes';
+
+  @override
+  String get productionOrderCreated => 'Production order created.';
+
+  @override
+  String get productionRequirements => 'Formula material requirements';
+
+  @override
+  String productionRequirementQuantity(String quantity) {
+    return 'Required: $quantity kg';
+  }
+
+  @override
+  String get productionSiloBalances => 'Production silo balances';
+
+  @override
+  String productionSiloBalance(String quantity) {
+    return 'Available: $quantity kg';
+  }
+
+  @override
+  String productionDeliveredTotal(String quantity) {
+    return 'Delivered: $quantity kg';
+  }
+
+  @override
+  String productionConsumedTotal(String quantity) {
+    return 'Consumed: $quantity kg';
+  }
+
+  @override
+  String productionRuntimeStatus(String status) {
+    return 'Runtime: $status';
+  }
+
+  @override
+  String get productionEligibleSources => 'Eligible material sources';
+
+  @override
+  String productionSourceAvailable(String quantity) {
+    return 'Available: $quantity kg';
+  }
+
+  @override
+  String get productionSourcePackaged => 'Packaged receipt';
+
+  @override
+  String get productionSourceBulk => 'Bulk warehouse (FIFO)';
+
+  @override
+  String get productionSourceRework => 'Rework lot';
+
+  @override
+  String get productionQuantity => 'Measured quantity';
+
+  @override
+  String get productionActualQuantity => 'Actual measured weight';
+
+  @override
+  String get productionBagCount => 'Bag count';
+
+  @override
+  String get productionScaleImage => 'Scale image';
+
+  @override
+  String get productionSelectScaleImage => 'Select scale image';
+
+  @override
+  String get productionDestinationSilo => 'Destination silo';
+
+  @override
+  String get productionDeliveryAction => 'Load into silo';
+
+  @override
+  String get productionConsumptionAction => 'Record actual consumption';
+
+  @override
+  String get productionReverseAction => 'Reverse consumption';
+
+  @override
+  String get productionReason => 'Reason';
+
+  @override
+  String get productionStopCategory => 'Downtime category';
+
+  @override
+  String get productionActionSuccess => 'Production action completed.';
+
+  @override
+  String get productionNoEligibleSources =>
+      'No eligible sources are available for this requirement.';
+
+  @override
+  String get productionDeliveries => 'Material deliveries';
+
+  @override
+  String get productionConsumptions => 'Actual material consumptions';
+
+  @override
+  String get productionNoDeliveries =>
+      'No material has been loaded into a silo yet.';
+
+  @override
+  String get productionNoConsumptions =>
+      'No actual consumption has been recorded yet.';
+
+  @override
+  String get productionWorkflowBlocked => 'This action is currently blocked.';
+
+  @override
+  String get productionReceiveBatch => 'Receive finished batch';
+
+  @override
+  String get productionPackageSpec => 'Package specification';
+
+  @override
+  String get productionChangeFormula => 'Change formula';
+
+  @override
+  String get productionStart => 'Start production';
+
+  @override
+  String get productionStop => 'Stop production';
+
+  @override
+  String get productionResume => 'Resume production';
+
+  @override
+  String get productionComplete => 'Complete order';
+
+  @override
+  String get productionCancel => 'Cancel order';
+
+  @override
+  String get productionAbort => 'Abort order';
+
+  @override
+  String get productionStopBreakdown => 'Breakdown';
+
+  @override
+  String get productionStopMaterialShortage => 'Material shortage';
+
+  @override
+  String get productionStopMaintenance => 'Maintenance';
+
+  @override
+  String get productionStopOperational => 'Operational';
+
+  @override
+  String get productionStopQualityWait => 'Quality wait';
+
+  @override
+  String get productionStopOther => 'Other';
+
+  @override
+  String get qualityWorkspaceTitle => 'Quality decision workspace';
+
+  @override
+  String get qualityOpenWorkspace => 'Open decision workspace';
+
+  @override
+  String get qualityWorkspaceBatches => 'Finished batches on quality hold';
+
+  @override
+  String get qualityWorkspaceSamples => 'Laboratory evidence';
+
+  @override
+  String get qualityWorkspaceHistory => 'Decision revisions';
+
+  @override
+  String get qualityDecisionLocked =>
+      'Decision revisions are locked by a sales allocation.';
+
+  @override
+  String get qualityNoWorkspaceBatches =>
+      'No finished batch is currently on quality hold.';
+
+  @override
+  String get qualityNoWorkspaceSamples =>
+      'No production sample is available for this order.';
+
+  @override
+  String get qualityBlockers => 'Decision blockers';
+
+  @override
+  String qualityBatchBagsSummary(
+    int total,
+    int hold,
+    int undecided,
+    int available,
+  ) {
+    return 'Total $total • hold $hold • undecided $undecided • available $available';
+  }
+
+  @override
+  String get qualityCreateDecision => 'Issue quality decision';
+
+  @override
+  String get qualityReviseDecision => 'Create decision revision';
+
+  @override
+  String get qualityOverallDecision => 'Overall decision';
+
+  @override
+  String get qualityDecisionAccepted => 'Accepted';
+
+  @override
+  String get qualityDecisionPartial => 'Partially rejected';
+
+  @override
+  String get qualityDecisionRejected => 'Rejected';
+
+  @override
+  String get qualityAffectedBags => 'Affected bags';
+
+  @override
+  String get qualityAcceptedBags => 'Accepted bags';
+
+  @override
+  String get qualityRejectedBags => 'Rejected bags';
+
+  @override
+  String get qualityRejectionReason => 'Rejection reason';
+
+  @override
+  String get qualityDisposition => 'Rejected-bag disposition';
+
+  @override
+  String get qualityDispositionHold => 'Keep on hold';
+
+  @override
+  String get qualityDispositionRework => 'Rework';
+
+  @override
+  String get qualityDispositionRepack => 'Repack';
+
+  @override
+  String get qualityDispositionWaste => 'Waste / sale';
+
+  @override
+  String get qualityDispositionRelease => 'Accept and release';
+
+  @override
+  String get qualityOverrideReason => 'Out-of-spec override reason';
+
+  @override
+  String get qualityComments => 'Decision comments';
+
+  @override
+  String get qualityDecisionSaved => 'Quality decision saved atomically.';
+
+  @override
+  String get qualityResolveHold => 'Resolve hold';
+
+  @override
+  String get qualityQuarantine => 'Quarantine batch';
+
+  @override
+  String get qualityQuarantineConfirm =>
+      'Move the batch\'s available bags to quarantine?';
+
+  @override
+  String get qualityTrace => 'Batch trace';
+
+  @override
+  String get qualityTraceSources => 'Raw-material sources';
+
+  @override
+  String get qualityTraceDecisions => 'Quality decisions';
+
+  @override
+  String get qualityTraceAllocations => 'Customer allocations';
+
+  @override
+  String qualityRevisionLabel(int revision) {
+    return 'Revision $revision';
+  }
+
+  @override
+  String get qualityOutOfSpec => 'Outside specification';
+
+  @override
+  String get qualityWithinSpec => 'Within specification';
+
+  @override
+  String get qualityDecisionValidation =>
+      'Complete every batch decision and make bag totals match before saving.';
+
+  @override
+  String get qualityBlockerNoBatch => 'No batch has quality-hold bags.';
+
+  @override
+  String get qualityBlockerSampleRequired =>
+      'At least one completed laboratory sample is required.';
+
+  @override
+  String get qualityBlockerSalesLock =>
+      'A sales allocation locks decision revision.';
+
+  @override
+  String get prodQualityCompleteSample => 'Complete sample';
+
+  @override
+  String get prodQualityCompleteSampleSuccess =>
+      'The sample is complete and ready for a quality decision.';
+
+  @override
+  String get qualityChemicalResult => 'Chemical';
+
+  @override
+  String get qualityPhysicalResult => 'Physical';
 }

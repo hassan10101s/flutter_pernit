@@ -4,13 +4,16 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../features/notifications/domain/entities/notification.dart'
     as domain;
+import 'notification_device_store.dart';
 
 /// Handles system-level (status-bar) local notifications.
 ///
 /// Initialised once at app startup via [init] and then called from the
 /// Notification Cubit whenever a new WebSocket event arrives.
 class LocalNotificationService {
-  LocalNotificationService();
+  final NotificationDeviceStore _deviceStore;
+
+  LocalNotificationService(this._deviceStore);
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -61,6 +64,7 @@ class LocalNotificationService {
   /// Skips if the same [notification.id] was already shown.
   Future<void> showNotification(domain.Notification notification) async {
     if (!_shownIds.add(notification.id)) return;
+    if (await _deviceStore.hasDisplayedNotification(notification.id)) return;
 
     const androidDetails = AndroidNotificationDetails(
       _channelId,
@@ -90,5 +94,6 @@ class LocalNotificationService {
       notification.message,
       details,
     );
+    await _deviceStore.rememberDisplayedNotification(notification.id);
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../core/network/api_constants.dart';
 import '../../../../design_system/dialogs/pernit_screen_detail_dialog.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 import '../../../screen_records/presentation/widgets/screen_record_feature_section.dart';
@@ -21,7 +22,7 @@ class QualityScreensSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.science_outlined,
           label: l10n.qualityLabSamplesRawMaterials,
-          endpoint: '/v1/auth/erp/lab-samples-of-received-raw-materials/',
+          endpoint: '/v1/erp/lab-samples-of-received-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'RM-SAMPLE-001',
@@ -37,7 +38,7 @@ class QualityScreensSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.biotech_outlined,
           label: l10n.qualityLabResultsRawMaterials,
-          endpoint: '/v1/auth/erp/lab-results-raw-materials/',
+          endpoint: '/v1/erp/lab-results-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'Moisture result',
@@ -53,7 +54,7 @@ class QualityScreensSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.speed_outlined,
           label: l10n.qualityPhysicalLabResultsRawMaterials,
-          endpoint: '/v1/auth/erp/physical-lab-results-raw-materials/',
+          endpoint: '/v1/erp/physical-lab-results-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'Bulk density',
@@ -69,7 +70,7 @@ class QualityScreensSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.fact_check_outlined,
           label: l10n.qualityChecksRawMaterials,
-          endpoint: '/v1/auth/erp/quality-checks-raw-materials/',
+          endpoint: '/v1/erp/quality-checks-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'QC-RM-001',
@@ -85,7 +86,7 @@ class QualityScreensSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.verified_outlined,
           label: l10n.qualityChecksProduction,
-          endpoint: '/v1/auth/erp/quality-checks-production/',
+          endpoint: ApiConstants.productQualityDecisions,
           records: const [
             PernitScreenRecord.api(
               title: 'QC-PROD-001',

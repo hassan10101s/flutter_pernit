@@ -6,6 +6,7 @@ class ProductionAnalysisParameterLookupModel {
   final int productId;
   final String? normalMin;
   final String? normalMax;
+  final bool isPhysical;
 
   const ProductionAnalysisParameterLookupModel({
     required this.id,
@@ -13,6 +14,7 @@ class ProductionAnalysisParameterLookupModel {
     required this.productId,
     this.normalMin,
     this.normalMax,
+    this.isPhysical = false,
   });
 
   factory ProductionAnalysisParameterLookupModel.fromJson(
@@ -23,11 +25,13 @@ class ProductionAnalysisParameterLookupModel {
       id: id,
       parameterName:
           _readString(json, 'parameter_name') ??
+          _readString(json, 'physical_parameter_name') ??
           _readString(json, 'name') ??
           id.toString(),
       productId: _readInt(json, const ['product', 'product_name']) ?? 0,
       normalMin: _readString(json, 'normal_min'),
       normalMax: _readString(json, 'normal_max'),
+      isPhysical: json['_is_physical'] == true,
     );
   }
 
@@ -38,6 +42,7 @@ class ProductionAnalysisParameterLookupModel {
       productId: productId,
       normalMin: normalMin,
       normalMax: normalMax,
+      isPhysical: isPhysical,
     );
   }
 

@@ -1,4 +1,5 @@
 import '../../../../core/errors/api_result.dart';
+import '../../../../core/domain/entities/workflow_info.dart';
 import '../entities/raw_material_entry.dart';
 import '../entities/raw_material_entry_lookup.dart';
 import '../entities/inventory_workflow.dart';
@@ -96,4 +97,73 @@ abstract class RawMaterialEntryRepository {
   Future<ApiResult<bool>> receiveProductionFinishedGoods(
     ProductionFinishedGoodsReceiveDraft draft,
   );
+}
+
+abstract interface class FilteredRawMaterialEntryRepository {
+  Future<ApiResult<List<RawMaterialEntry>>> fetchFilteredEntries({
+    RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+  });
+
+  Future<ApiResult<RawMaterialEntryPage>> fetchFilteredWorkflowEntries({
+    RawMaterialEntryStatus? status,
+    bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+    required int page,
+  });
+}
+
+abstract interface class RawMaterialReceivingRepository {
+  Future<ApiResult<WorkflowInfo>> fetchReceivingWorkflow(int batchId);
+
+  Future<ApiResult<bool>> releaseVehicle(int batchId);
+
+  Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft);
+}
+
+extension RawMaterialEntryRepositoryFiltering on RawMaterialEntryRepository {
+  Future<ApiResult<List<RawMaterialEntry>>> fetchFilteredEntries({
+    RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+  }) {
+    final repository = this;
+    if (repository is FilteredRawMaterialEntryRepository) {
+      return repository.fetchFilteredEntries(
+        status: status,
+        pending: pending,
+        createdAfter: createdAfter,
+        createdBefore: createdBefore,
+      );
+    }
+    return fetchEntries(status: status);
+  }
+
+  Future<ApiResult<RawMaterialEntryPage>> fetchFilteredWorkflowEntries({
+    RawMaterialEntryStatus? status,
+    bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+    required int page,
+  }) {
+    final repository = this;
+    if (repository is FilteredRawMaterialEntryRepository) {
+      return repository.fetchFilteredWorkflowEntries(
+        status: status,
+        isInStock: isInStock,
+        createdAfter: createdAfter,
+        createdBefore: createdBefore,
+        page: page,
+      );
+    }
+    return fetchWorkflowEntries(
+      status: status,
+      isInStock: isInStock,
+      page: page,
+    );
+  }
 }

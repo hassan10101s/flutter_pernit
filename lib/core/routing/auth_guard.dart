@@ -1,17 +1,19 @@
 import '../../features/auth/presentation/bloc/auth_session_cubit.dart';
 import '../../features/auth/presentation/bloc/auth_session_state.dart';
-import '../di/dependency_injection.dart';
 import 'route_requirements.dart';
 import 'routes.dart';
 
 class AuthGuard {
+  final AuthSessionCubit _authSessionCubit;
+
+  const AuthGuard(this._authSessionCubit);
+
   String? guard(RouteRequirement requirement) {
     if (!requirement.requiresLogin) {
       return null;
     }
 
-    final cubit = sl<AuthSessionCubit>();
-    final state = cubit.state;
+    final state = _authSessionCubit.state;
     if (state is AuthSessionAuthenticated) {
       return null;
     }

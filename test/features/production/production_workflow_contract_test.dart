@@ -1,0 +1,200 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:flutter_pernit/core/network/api_constants.dart';
+import 'package:flutter_pernit/core/network/idempotency_interceptor.dart';
+import 'package:flutter_pernit/features/production/production_feature.dart';
+
+void main() {
+  group('production workflow domain rules', () {
+    const rework = EligibleMaterialSource(
+      id: 22,
+      sourceType: 'rework_lot',
+      label: 'REWORK-22',
+      rawMaterialName: 'Rework feed',
+      receiptBatchCode: '',
+      supplierLotNo: '',
+      availableQuantityKg: '985',
+      availableBags: 20,
+      handlingMode: 'rework',
+    );
+    const bulk = EligibleMaterialSource(
+      id: 3,
+      sourceType: 'bulk_warehouse',
+      label: 'Bulk warehouse',
+      rawMaterialName: 'Corn',
+      receiptBatchCode: '',
+      supplierLotNo: '',
+      availableQuantityKg: '8000',
+      handlingMode: 'bulk',
+    );
+
+    test('rework requires bag count and independent actual weight', () {
+      const valid = MaterialDeliveryDraft(
+        requirementId: 91,
+        siloId: 4,
+        source: rework,
+        quantity: '',
+        unit: 'ton',
+        bagCount: 20,
+        actualQuantity: '0.985',
+        weightImagePath: 'scale.jpg',
+      );
+      const missingActual = MaterialDeliveryDraft(
+        requirementId: 91,
+        siloId: 4,
+        source: rework,
+        quantity: '0.985',
+        unit: 'ton',
+        bagCount: 20,
+        weightImagePath: 'scale.jpg',
+      );
+
+      expect(valid.isValid, isTrue);
+      expect(missingActual.isValid, isFalse);
+    });
+
+    test('bulk is direct delivery only and requires no image', () {
+      const draft = MaterialDeliveryDraft(
+        requirementId: 91,
+        siloId: 4,
+        source: bulk,
+        quantity: '8.750',
+        unit: 'ton',
+      );
+
+      expect(bulk.canReserve, isFalse);
+      expect(draft.isValid, isTrue);
+    });
+  });
+
+  group('production workflow HTTP contract', () {
+    test(
+      'creation and writes use canonical endpoints and idempotency',
+      () async {
+        final adapter = _RecordingAdapter();
+        final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));
+
+        await remote.createOrder(const {
+          'product': 8,
+          'formula': 15,
+          'planned_quantity': '10',
+          'planned_unit': 'ton',
+          'production_line': 2,
+          'warehouse': 5,
+        });
+        await remote.reserve(40, const {
+          'items': [
+            {
+              'material_requirement': 91,
+              'received_raw_material': 150,
+              'quantity': '1000',
+              'unit': 'kg',
+            },
+          ],
+        });
+        await remote.consume(40, const {
+          'material_requirement': 91,
+          'silo': 4,
+          'quantity': '500',
+          'unit': 'kg',
+        });
+        await remote.executeAction(40, 'start-production', const {});
+
+        expect(adapter.requests.map((item) => item.path), [
+          ApiConstants.productionOrders,
+          ApiConstants.productionOrderReserveMaterials(40),
+          ApiConstants.productionOrderMaterialConsumptions(40),
+          ApiConstants.productionOrderAction(40, 'start-production'),
+        ]);
+        expect(adapter.requests.map((item) => item.method).toSet(), {'POST'});
+        for (final request in adapter.requests) {
+          expect(
+            request.extra[IdempotencyInterceptor.requiredExtraKey],
+            isTrue,
+          );
+        }
+      },
+    );
+
+    test('eligible sources are requested by requirement and page', () async {
+      final adapter = _RecordingAdapter();
+      final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));
+
+      await remote.getEligibleSources(40, 91, 3);
+
+      final request = adapter.requests.single;
+      expect(
+        request.path,
+        ApiConstants.productionOrderEligibleMaterialSources(40),
+      );
+      expect(request.queryParameters, {'material_requirement': 91, 'page': 3});
+    });
+
+    test('consumption reversal uses immutable correction endpoint', () async {
+      final adapter = _RecordingAdapter();
+      final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));
+
+      await remote.reverseConsumption(40, 18, const {
+        'quantity': '100',
+        'unit': 'kg',
+        'reason': 'Scale correction',
+      });
+
+      final request = adapter.requests.single;
+      expect(
+        request.path,
+        ApiConstants.productionOrderReverseConsumption(40, 18),
+      );
+      expect(request.method, 'POST');
+      expect(request.data, containsPair('reason', 'Scale correction'));
+    });
+  });
+}
+
+Dio _dioWith(HttpClientAdapter adapter) {
+  return Dio(BaseOptions(baseUrl: 'https://pernit.test'))
+    ..httpClientAdapter = adapter;
+}
+
+class _RecordingAdapter implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    await requestStream?.drain<void>();
+    requests.add(options);
+    final payload = options.method == 'GET'
+        ? const {'count': 0, 'next': null, 'results': []}
+        : const {
+            'id': 40,
+            'order_no': 'PO-40',
+            'product': 8,
+            'formula': 15,
+            'production_line': 2,
+            'warehouse_finished_goods': 5,
+            'planned_quantity_kg': '10000',
+            'status': 'planned',
+            'runtime_status': 'not_started',
+            'total_delivered_kg': '0',
+            'total_consumed_kg': '0',
+          };
+    return ResponseBody.fromString(
+      jsonEncode(payload),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}

@@ -3,12 +3,14 @@ class Routes {
 
   static const startup = '/startup';
   static const login = '/login';
+  static const accessDenied = '/access-denied';
   static const home = '/home';
   static const rawMaterialEntry = '/raw-material-entry';
   static const inventory = '/inventory';
   static const quality = '/quality';
   static const rawMaterialQuality = '/quality/raw-materials';
   static const productionQuality = '/quality/production';
+  static const productQualityWorkspace = '/quality/production/workspace';
   static const production = '/production';
   static const productionOrders = '/production/orders';
   static const productionOrderDetail = '/production/orders/detail';
@@ -24,4 +26,8 @@ class Routes {
   static const salesOrderForm = '/sales-orders/form';
   static const salesOrderDetail = '/sales-orders/detail';
   static const salesOrderStatus = '/sales-orders/status';
+  static const products = '/catalog/products';
+  static const productForm = '/catalog/products/form';
+  static const formulas = '/catalog/formulas';
+  static const formulaForm = '/catalog/formulas/form';
 }

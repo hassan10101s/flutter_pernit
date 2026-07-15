@@ -5,7 +5,10 @@ import '../../domain/entities/inventory_workflow.dart';
 import '../../domain/entities/raw_material_entry.dart';
 
 enum RawMaterialInventoryAction {
+  loadingStorageLookups,
+  recordingStorage,
   recordingWeight,
+  releasingVehicle,
   loadingMovements,
   creatingMovement,
 }

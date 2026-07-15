@@ -10,6 +10,11 @@ class FailureMessageLocalizer {
       return messageFor(l10n, failure.messageKey);
     }
 
+    final receivingMessage = messageForServerCode(l10n, failure.serverCode);
+    if (receivingMessage != null) {
+      return receivingMessage;
+    }
+
     final serverMessage = _serverMessageFor(failure);
     if (serverMessage != null &&
         failure.code != FailureCode.unauthorized &&
@@ -18,6 +23,22 @@ class FailureMessageLocalizer {
     }
 
     return messageFor(l10n, failure.messageKey);
+  }
+
+  static String? messageForServerCode(
+    AppLocalizations l10n,
+    String? serverCode,
+  ) {
+    return switch (serverCode) {
+      'production.receiving_quality_acceptance_required' =>
+        l10n.failureReceivingQualityAcceptanceRequired,
+      'production.receiving_step_out_of_order' =>
+        l10n.failureReceivingStepOutOfOrder,
+      'production.vehicle_release_blocked' => l10n.failureVehicleReleaseBlocked,
+      'production.receiving_locked_after_vehicle_exit' =>
+        l10n.failureReceivingLockedAfterVehicleExit,
+      _ => null,
+    };
   }
 
   static String messageFor(AppLocalizations l10n, String messageKey) {

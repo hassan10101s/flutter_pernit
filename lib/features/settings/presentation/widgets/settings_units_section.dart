@@ -22,7 +22,7 @@ class SettingsUnitsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.straighten_outlined,
           label: l10n.settingsUnits,
-          endpoint: '/v1/auth/erp/units/',
+          endpoint: '/v1/erp/units/',
           records: const [
             PernitScreenRecord.api(
               title: 'KG',

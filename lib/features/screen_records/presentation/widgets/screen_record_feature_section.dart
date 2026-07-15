@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/helpers/spacing.dart';
+import '../../../../core/localization/failure_message_localizer.dart';
+import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/dialogs/pernit_screen_detail_dialog.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
@@ -70,10 +72,10 @@ class _ScreenRecordFeatureTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => createCubit(item, item.records)..load(),
+      create: (_) => createCubit(item, item.records),
       child: BlocBuilder<ScreenRecordsCubit, ScreenRecordsState>(
         builder: (context, state) {
-          return _ScreenTile(item: item);
+          return _ScreenTile(item: item, state: state);
         },
       ),
     );
@@ -82,8 +84,9 @@ class _ScreenRecordFeatureTile extends StatelessWidget {
 
 class _ScreenTile extends StatelessWidget {
   final PernitScreenDetailItem item;
+  final ScreenRecordsState state;
 
-  const _ScreenTile({required this.item});
+  const _ScreenTile({required this.item, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -97,21 +100,32 @@ class _ScreenTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(8.r),
-        onTap: () => showDialog<void>(
-          context: context,
-          builder: (_) => BlocBuilder<ScreenRecordsCubit, ScreenRecordsState>(
-            bloc: cubit,
-            builder: (context, state) {
-              return PernitScreenDetailDialog(
-                item: item,
-                records: _recordsForState(state),
-                onAdd: cubit.addRecord,
-                onEdit: cubit.updateRecord,
-                onDelete: cubit.deleteRecord,
-              );
-            },
-          ),
-        ),
+        onTap: () {
+          cubit.load();
+          showDialog<void>(
+            context: context,
+            builder: (_) => BlocBuilder<ScreenRecordsCubit, ScreenRecordsState>(
+              bloc: cubit,
+              builder: (context, state) {
+                return PernitScreenDetailDialog(
+                  item: item,
+                  records: _recordsForState(state),
+                  onAdd: cubit.addRecord,
+                  onEdit: cubit.updateRecord,
+                  onDelete: cubit.deleteRecord,
+                  isLoading: state is ScreenRecordsLoading,
+                  failureMessage: state is ScreenRecordsError
+                      ? FailureMessageLocalizer.messageForFailure(
+                          AppLocalizations.of(context)!,
+                          state.failure,
+                        )
+                      : null,
+                  onRetry: cubit.load,
+                );
+              },
+            ),
+          );
+        },
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           child: Row(
@@ -132,11 +146,24 @@ class _ScreenTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: PernitColors.textMuted,
-                size: 22.r,
-              ),
+              if (state is ScreenRecordsLoading)
+                SizedBox(
+                  width: 20.r,
+                  height: 20.r,
+                  child: const CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (state is ScreenRecordsError)
+                Icon(
+                  Icons.error_outline,
+                  color: PernitColors.danger,
+                  size: 22.r,
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: PernitColors.textMuted,
+                  size: 22.r,
+                ),
             ],
           ),
         ),

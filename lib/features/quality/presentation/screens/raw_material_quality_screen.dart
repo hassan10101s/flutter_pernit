@@ -9,7 +9,6 @@ import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
-import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../../raw_material_entry/domain/entities/raw_material_entry.dart';
@@ -17,6 +16,7 @@ import '../../../raw_material_entry/domain/entities/raw_material_workflow.dart';
 import '../../../raw_material_entry/presentation/bloc/raw_material_quality_cubit.dart';
 import '../../../raw_material_entry/presentation/bloc/raw_material_quality_state.dart';
 import '../../../raw_material_entry/presentation/widgets/raw_material_analysis_sheet.dart';
+import '../../../raw_material_entry/presentation/widgets/raw_material_entry_status_filter_bar.dart';
 import '../../../raw_material_entry/presentation/widgets/raw_material_workflow_card.dart';
 import '../widgets/quality_analysis_samples_card.dart';
 
@@ -40,8 +40,6 @@ class _QualityWorkflowView extends StatefulWidget {
 }
 
 class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
-  var _selectedTab = 0;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -78,6 +76,14 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
                   ],
                 ),
               ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: RawMaterialDateFilterChips(
+                  selectedDatePreset: cubit.datePreset,
+                  onDatePresetSelected: cubit.selectDatePreset,
+                  onCustomDateSelected: () => _selectCustomDate(context, cubit),
+                ),
+              ),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -88,31 +94,9 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
                             state.entries.isEmpty &&
                             state.samples.isEmpty
                         ? const _QualityLoadingList()
-                        : switch (_selectedTab) {
-                            0 => _SamplingTab(state: state, cubit: cubit),
-                            1 => _AnalysisTab(state: state, cubit: cubit),
-                            _ => _DecisionTab(state: state, cubit: cubit),
-                          },
+                        : _StrictQualityQueue(state: state, cubit: cubit),
                   ),
                 ),
-              ),
-              PernitBottomSegmentedBar(
-                selectedIndex: _selectedTab,
-                onSelected: (index) => setState(() => _selectedTab = index),
-                items: [
-                  PernitBottomSegmentedBarItem(
-                    icon: Icons.colorize_outlined,
-                    label: l10n.rawQualitySamplingTab,
-                  ),
-                  PernitBottomSegmentedBarItem(
-                    icon: Icons.science_outlined,
-                    label: l10n.rawQualityAnalysisTab,
-                  ),
-                  PernitBottomSegmentedBarItem(
-                    icon: Icons.fact_check_outlined,
-                    label: l10n.rawQualityDecisionTab,
-                  ),
-                ],
               ),
             ],
           ),
@@ -122,20 +106,234 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
   }
 
   String _queueLabel(AppLocalizations l10n, RawMaterialQualityState state) {
-    return switch (_selectedTab) {
-      0 => l10n.rawQualitySamplingCount(
-        state.entries.where((entry) => !entry.isQcDone).length,
+    return l10n.rawQualitySamplingCount(
+      state.entries.where((entry) => !entry.isQcDone).length,
+    );
+  }
+
+  Future<void> _selectCustomDate(
+    BuildContext context,
+    RawMaterialQualityCubit cubit,
+  ) async {
+    final now = DateTime.now();
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: DateTimeRange(
+        start: now.subtract(const Duration(days: 7)),
+        end: now,
       ),
-      1 => l10n.rawQualitySamplesCount(state.sampleTotalCount),
-      _ => l10n.rawQualityDecisionCount(
-        state.entries
-            .where((entry) => entry.isLabDone && !entry.isQcDone)
-            .length,
-      ),
-    };
+    );
+    if (range != null && context.mounted) {
+      await cubit.selectCustomDateRange(range.start, range.end);
+    }
   }
 }
 
+class _StrictQualityQueue extends StatelessWidget {
+  final RawMaterialQualityState state;
+  final RawMaterialQualityCubit cubit;
+
+  const _StrictQualityQueue({required this.state, required this.cubit});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final entries = state.entries
+        .where((entry) => !entry.isQcDone && !entry.isInStock)
+        .toList(growable: false);
+    if (entries.isEmpty) {
+      return _EmptyQualityState(message: l10n.rawQualitySamplingEmpty);
+    }
+    return ListView.separated(
+      padding: EdgeInsets.only(bottom: 16.h),
+      itemCount: entries.length + (state.hasNextPage ? 1 : 0),
+      separatorBuilder: (_, _) => SizedBox(height: 10.h),
+      itemBuilder: (context, index) {
+        if (index == entries.length) {
+          return Center(
+            child: PernitButton(
+              label: l10n.rawWorkflowLoadMore,
+              icon: Icons.expand_more_rounded,
+              fullWidth: false,
+              isLoading: state is RawMaterialQualityLoadingMore,
+              onPressed: state is RawMaterialQualityLoadingMore
+                  ? null
+                  : cubit.loadMoreEntries,
+            ),
+          );
+        }
+        return _StrictQualityCard(
+          entry: entries[index],
+          samples: state.samples
+              .where((sample) => sample.batchId == entries[index].id)
+              .toList(growable: false),
+          state: state,
+          cubit: cubit,
+        );
+      },
+    );
+  }
+}
+
+class _StrictQualityCard extends StatelessWidget {
+  final RawMaterialEntry entry;
+  final List<RawMaterialSample> samples;
+  final RawMaterialQualityState state;
+  final RawMaterialQualityCubit cubit;
+
+  const _StrictQualityCard({
+    required this.entry,
+    required this.samples,
+    required this.state,
+    required this.cubit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasSample = samples.isNotEmpty;
+    final testsComplete = entry.isLabDone;
+    final workflow = cubit.workflowFor(entry.id);
+    final workflowAction = !hasSample
+        ? workflow?.action('create_lab_sample')
+        : testsComplete
+        ? workflow?.action('issue_quality_decision')
+        : null;
+    final workflowAllowsAction = workflowAction?.allowed == true;
+    final actionLabel = !hasSample
+        ? l10n.rawQualityTakeAnotherSample
+        : testsComplete
+        ? l10n.rawQualityDecisionTitle
+        : l10n.rawQualityAnalysisTab;
+    final statusLabel = !hasSample
+        ? l10n.rawQualitySamplingTab
+        : testsComplete
+        ? l10n.rawQualityReviewAnalysis
+        : l10n.rawQualitySampleCount(samples.length);
+    final action = !hasSample
+        ? RawMaterialQualityAction.takingSample
+        : testsComplete
+        ? RawMaterialQualityAction.loadingDecision
+        : RawMaterialQualityAction.loadingAnalysis;
+    return RawMaterialWorkflowCard(
+      entry: entry,
+      workflow: workflow,
+      statusLabel: statusLabel,
+      statusTone: PernitStatusBadgeTone.pending,
+      actionLabel: actionLabel,
+      actionIcon: !hasSample
+          ? Icons.colorize_outlined
+          : testsComplete
+          ? Icons.fact_check_outlined
+          : Icons.science_outlined,
+      isWorking:
+          state is RawMaterialQualityWorking &&
+          state.activeBatchId == entry.id &&
+          state.action == action,
+      blockers: workflowAction?.allowed == false
+          ? workflowAction!.blockers
+                .map(
+                  (blocker) =>
+                      FailureMessageLocalizer.messageForServerCode(
+                        l10n,
+                        blocker.code,
+                      ) ??
+                      blocker.message,
+                )
+                .toList(growable: false)
+          : const [],
+      onAction: (!hasSample || testsComplete) && !workflowAllowsAction
+          ? null
+          : () async {
+              if (!hasSample) {
+                final succeeded = await cubit.takeSample(entry.id);
+                if (succeeded && context.mounted) {
+                  PernitFeedback.success(context, l10n.rawQualitySampleSuccess);
+                }
+                return;
+              }
+              if (!testsComplete) {
+                final pendingSample = samples.firstWhere(
+                  (sample) => sample.status != 'completed',
+                  orElse: () => samples.first,
+                );
+                await _openStrictAnalysis(context, pendingSample);
+                return;
+              }
+              await _openStrictDecision(context);
+            },
+    );
+  }
+
+  Future<void> _openStrictAnalysis(
+    BuildContext context,
+    RawMaterialSample sample,
+  ) async {
+    final opened = await cubit.openAnalysis(
+      sampleId: sample.id,
+      batchId: sample.batchId,
+    );
+    if (!opened || !context.mounted || cubit.state.workspace == null) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: BlocBuilder<RawMaterialQualityCubit, RawMaterialQualityState>(
+          builder: (sheetContext, sheetState) {
+            final workspace = sheetState.workspace;
+            if (workspace == null) return const SizedBox.shrink();
+            return RawMaterialAnalysisSheet(
+              workspace: workspace,
+              isWorking:
+                  sheetState is RawMaterialQualityWorking &&
+                  sheetState.action == RawMaterialQualityAction.savingAnalysis,
+              onSave: cubit.submitAnalysis,
+            );
+          },
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    cubit.closeWorkspace();
+    if (saved == true) {
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawAnalysisSaveSuccess,
+      );
+      await cubit.load();
+    }
+  }
+
+  Future<void> _openStrictDecision(BuildContext context) async {
+    final opened = await cubit.openDecision(entry.id);
+    if (!opened || !context.mounted) return;
+    final succeeded = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _QualityDecisionSheet(entry: entry),
+      ),
+    );
+    if (!context.mounted) return;
+    cubit.closeWorkspace();
+    if (succeeded == true) {
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawQualityDecisionSuccess,
+      );
+    }
+  }
+}
+
+// ignore: unused_element
 class _SamplingTab extends StatelessWidget {
   final RawMaterialQualityState state;
   final RawMaterialQualityCubit cubit;
@@ -203,6 +401,7 @@ class _SamplingTab extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _AnalysisTab extends StatelessWidget {
   final RawMaterialQualityState state;
   final RawMaterialQualityCubit cubit;
@@ -304,6 +503,7 @@ class _AnalysisTab extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _DecisionTab extends StatelessWidget {
   final RawMaterialQualityState state;
   final RawMaterialQualityCubit cubit;

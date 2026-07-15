@@ -51,6 +51,9 @@ class ApiErrorHandler {
     final data = response?.data;
     final validationErrors = _extractFieldErrors(data);
     final serverMessages = _extractServerMessages(data);
+    final serverCode = _nestedErrorString(data, 'code');
+    final requestId = _nestedErrorString(data, 'request_id');
+    final safeDetails = _extractSafeDetails(data);
 
     if (statusCode == 400 || statusCode == 422) {
       return Failure(
@@ -58,7 +61,9 @@ class ApiErrorHandler {
         messageKey: 'failureValidation',
         fieldErrors: validationErrors,
         nonFieldErrors: serverMessages,
-        details: data,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       );
     }
 
@@ -74,7 +79,9 @@ class ApiErrorHandler {
         code: FailureCode.server,
         messageKey: 'failureServer',
         nonFieldErrors: serverMessages,
-        details: _safeDetails(data),
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       );
     }
 
@@ -86,25 +93,37 @@ class ApiErrorHandler {
             ? 'failureUnauthorized'
             : 'failureSessionExpired',
         nonFieldErrors: serverMessages,
-        details: data,
+        fieldErrors: validationErrors,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       ),
       403 => Failure(
         code: FailureCode.forbidden,
         messageKey: 'failureForbidden',
         nonFieldErrors: serverMessages,
-        details: data,
+        fieldErrors: validationErrors,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       ),
       404 => Failure(
         code: FailureCode.notFound,
         messageKey: 'failureNotFound',
         nonFieldErrors: serverMessages,
-        details: data,
+        fieldErrors: validationErrors,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       ),
       409 => Failure(
         code: FailureCode.conflict,
         messageKey: 'failureConflict',
         nonFieldErrors: serverMessages,
-        details: data,
+        fieldErrors: validationErrors,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       ),
       _ => const Failure(
         code: FailureCode.unknown,
@@ -124,18 +143,34 @@ class ApiErrorHandler {
     if (nestedErrors is Map) {
       _collectFieldErrors(nestedErrors, errors);
     }
+    final contractError = data['error'];
+    if (contractError is Map) {
+      _collectContractFieldErrors(contractError['field_errors'], errors);
+      final details = contractError['details'];
+      if (details is Map) {
+        _collectContractFieldErrors(details['field_errors'], errors);
+      }
+    }
     return errors;
   }
 
   void _collectFieldErrors(Map data, Map<String, List<String>> errors) {
     for (final entry in data.entries) {
-      if (entry.key is! String || _messageKeys.contains(entry.key)) {
+      if (entry.key is! String) {
         continue;
       }
 
       final value = entry.value;
+      if (entry.key == 'field_errors') {
+        _collectContractFieldErrors(value, errors);
+        continue;
+      }
+      if (_messageKeys.contains(entry.key)) {
+        continue;
+      }
       if (value is List) {
         final messages = value
+            .where((item) => item is String || item is num || item is bool)
             .map(_safeMessage)
             .nonNulls
             .toList(growable: false);
@@ -173,6 +208,27 @@ class ApiErrorHandler {
     }
   }
 
+  void _collectContractFieldErrors(
+    Object? value,
+    Map<String, List<String>> errors,
+  ) {
+    if (value is! List) {
+      return;
+    }
+    for (final item in value.whereType<Map>()) {
+      final field = item['field']?.toString().trim();
+      final message = _safeMessage(item['message']);
+      if (field == null || field.isEmpty || message == null) {
+        continue;
+      }
+      errors.update(
+        field,
+        (messages) => [...messages, message],
+        ifAbsent: () => [message],
+      );
+    }
+  }
+
   List<String> _extractServerMessages(Object? data) {
     final messages = <String>[];
     _collectServerMessages(data, messages);
@@ -204,11 +260,27 @@ class ApiErrorHandler {
         if (entry.key is! String) {
           continue;
         }
-        if (_serverMessageKeys.contains(entry.key)) {
+        if (_serverMessageKeys.contains(entry.key) ||
+            _serverContainerKeys.contains(entry.key)) {
           _collectServerMessages(entry.value, messages);
         }
       }
     }
+  }
+
+  String? _nestedErrorString(Object? data, String key) {
+    if (data is! Map || data['error'] is! Map) {
+      return null;
+    }
+    final value = (data['error'] as Map)[key]?.toString().trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Object? _extractSafeDetails(Object? data) {
+    if (data is Map && data['error'] is Map) {
+      return _safeDetails((data['error'] as Map)['details']);
+    }
+    return _safeDetails(data);
   }
 
   Object? _safeDetails(Object? data) {
@@ -254,6 +326,14 @@ const _messageKeys = {
   'error',
   'errors',
   'non_field_errors',
+  'field_errors',
 };
 
-const _serverMessageKeys = {'detail', 'message', 'error', 'non_field_errors'};
+const _serverMessageKeys = {
+  'detail',
+  'message',
+  'non_field_errors',
+  'blockers',
+};
+
+const _serverContainerKeys = {'error', 'details'};

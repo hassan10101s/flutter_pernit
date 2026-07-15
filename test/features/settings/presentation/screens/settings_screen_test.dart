@@ -11,35 +11,36 @@ void main() {
     await sl.reset();
   });
 
-  testWidgets('settings units item opens records dialog', (tester) async {
-    configureDependencies();
+  testWidgets(
+    'settings units exposes missing API configuration instead of example data',
+    (tester) async {
+      configureDependencies();
 
-    await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(375, 812),
-        minTextAdapt: false,
-        builder: (context, child) => MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('en'),
-          home: const Scaffold(
-            body: SingleChildScrollView(child: SettingsScreen()),
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(375, 812),
+          minTextAdapt: false,
+          builder: (context, child) => MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: SettingsScreen()),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Core setup'), findsOneWidget);
-    expect(find.text('Units'), findsWidgets);
+      expect(find.text('Core setup'), findsOneWidget);
+      expect(find.text('Units'), findsWidgets);
 
-    await tester.tap(find.text('Units').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Units').last);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Current records'), findsOneWidget);
-    expect(find.text('KG'), findsOneWidget);
-    expect(find.text('short_code: KG'), findsOneWidget);
-    expect(find.byIcon(Icons.edit_outlined), findsWidgets);
-    expect(find.byIcon(Icons.delete_outline), findsWidgets);
-    expect(find.text('Add'), findsOneWidget);
-  });
+      expect(find.text('Current records'), findsOneWidget);
+      expect(find.text('API configuration is missing.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('KG'), findsNothing);
+    },
+  );
 }

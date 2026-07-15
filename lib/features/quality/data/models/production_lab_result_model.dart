@@ -6,6 +6,7 @@ class ProductionLabResultModel {
   final String? sampleNo;
   final int parameterId;
   final String? parameterName;
+  final bool isPhysical;
   final String value;
   final int? measuredById;
   final String? measuredByName;
@@ -19,6 +20,7 @@ class ProductionLabResultModel {
     this.sampleNo,
     required this.parameterId,
     this.parameterName,
+    this.isPhysical = false,
     required this.value,
     this.measuredById,
     this.measuredByName,
@@ -36,7 +38,7 @@ class ProductionLabResultModel {
       sampleId = (sample as num?)?.toInt() ?? 0;
     }
 
-    final parameter = json['parameter'];
+    final parameter = json['parameter'] ?? json['physical_parameter'];
     final int parameterId;
     if (parameter is Map<String, dynamic>) {
       parameterId = parameter['id'] as int;
@@ -44,7 +46,11 @@ class ProductionLabResultModel {
       parameterId = (parameter as num?)?.toInt() ?? 0;
     }
 
-    final String? parameterName = json['parameter_name'] as String?;
+    final isPhysical =
+        json['_is_physical'] == true || json['physical_parameter'] != null;
+    final String? parameterName =
+        json['parameter_name'] as String? ??
+        json['physical_parameter_name'] as String?;
 
     final measuredBy = json['measured_by'];
     final int? measuredById;
@@ -64,9 +70,10 @@ class ProductionLabResultModel {
       sampleNo: json['sample_no'] as String?,
       parameterId: parameterId,
       parameterName: parameterName,
+      isPhysical: isPhysical,
       value: json['value'] as String? ?? '',
       measuredById: measuredById,
-      measuredByName: measuredByName,
+      measuredByName: json['measured_by_name'] as String? ?? measuredByName,
       measuredAtRaw: json['measured_at'] as String?,
       isWithinRange: json['is_within_range'] == true,
       createdAtRaw: json['created_at'] as String? ?? '',
@@ -80,6 +87,7 @@ class ProductionLabResultModel {
       sampleNo: sampleNo,
       parameterId: parameterId,
       parameterName: parameterName,
+      isPhysical: isPhysical,
       value: value,
       measuredById: measuredById,
       measuredByName: measuredByName,
@@ -92,7 +100,11 @@ class ProductionLabResultModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {'sample': sampleId, 'parameter': parameterId, 'value': value};
+    return {
+      'sample': sampleId,
+      isPhysical ? 'physical_parameter' : 'parameter': parameterId,
+      'value': value,
+    };
   }
 
   static List<ProductionLabResult> listFromJson(List<dynamic> jsonList) {

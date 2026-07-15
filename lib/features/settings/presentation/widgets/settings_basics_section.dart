@@ -22,7 +22,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.description_outlined,
           label: l10n.settingsSop,
-          endpoint: '/v1/auth/erp/sops-lab/',
+          endpoint: '/v1/erp/sops-lab/',
           records: const [
             PernitScreenRecord.api(
               title: 'SOP-LAB-001',
@@ -38,7 +38,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.subject_outlined,
           label: l10n.settingsSopDetails,
-          endpoint: '/v1/auth/erp/sop-details-lab/',
+          endpoint: '/v1/erp/sop-details-lab/',
           records: const [
             PernitScreenRecord.api(
               title: 'Sample preparation',
@@ -54,7 +54,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.warehouse_outlined,
           label: l10n.settingsWarehouses,
-          endpoint: '/v1/auth/erp/warehouses/',
+          endpoint: '/v1/erp/warehouses/',
           records: const [
             PernitScreenRecord.api(
               title: 'Main warehouse',
@@ -63,25 +63,9 @@ class SettingsBasicsSection extends StatelessWidget {
           ],
         ),
         PernitScreenDetailItem(
-          icon: Icons.inventory_outlined,
-          label: l10n.settingsProducts,
-          endpoint: '/v1/auth/erp/products/',
-          records: const [
-            PernitScreenRecord.api(
-              title: 'Starter Feed',
-              fields: {
-                'short_code': 'ST-FEED',
-                'name': 'Starter Feed',
-                'category': '1',
-                'base_unit': '1',
-              },
-            ),
-          ],
-        ),
-        PernitScreenDetailItem(
           icon: Icons.science_outlined,
           label: l10n.settingsRawMaterials,
-          endpoint: '/v1/auth/erp/raw-materials/',
+          endpoint: '/v1/erp/raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'Soybean Meal',
@@ -97,7 +81,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.category_outlined,
           label: l10n.settingsProductCategories,
-          endpoint: '/v1/auth/erp/category-products/',
+          endpoint: '/v1/erp/category-products/',
           records: const [
             PernitScreenRecord.api(
               title: 'Feed',
@@ -111,7 +95,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.category_outlined,
           label: l10n.settingsRawMaterialCategories,
-          endpoint: '/v1/auth/erp/category-raw-materials/',
+          endpoint: '/v1/erp/category-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'Protein',
@@ -123,40 +107,9 @@ class SettingsBasicsSection extends StatelessWidget {
           ],
         ),
         PernitScreenDetailItem(
-          icon: Icons.functions_outlined,
-          label: l10n.settingsFormulas,
-          endpoint: '/v1/auth/erp/formulas/',
-          records: const [
-            PernitScreenRecord.api(
-              title: 'F-STARTER',
-              fields: {
-                'short_code': 'F-STARTER',
-                'name': 'Starter formula',
-                'created_by': 'admin',
-              },
-            ),
-          ],
-        ),
-        PernitScreenDetailItem(
-          icon: Icons.list_alt_outlined,
-          label: l10n.settingsFormulaDetails,
-          endpoint: '/v1/auth/erp/formula-details/',
-          records: const [
-            PernitScreenRecord.api(
-              title: 'SBM 18%',
-              fields: {
-                'formula': '1',
-                'raw_material_name': 'Soybean Meal',
-                'quantity': '4.500000',
-                'percentage': '18.0000',
-              },
-            ),
-          ],
-        ),
-        PernitScreenDetailItem(
           icon: Icons.rule_outlined,
           label: l10n.settingsProductionRules,
-          endpoint: '/v1/auth/erp/production-rules/',
+          endpoint: '/v1/erp/production-rules/',
           records: const [
             PernitScreenRecord.api(
               title: 'Moisture guard',
@@ -172,7 +125,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.biotech_outlined,
           label: l10n.settingsLabParameters,
-          endpoint: '/v1/auth/erp/parameter-labs/',
+          endpoint: '/v1/erp/parameter-labs/',
           records: const [
             PernitScreenRecord.api(
               title: 'Moisture',
@@ -187,7 +140,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.science_outlined,
           label: l10n.settingsPhysicalLabs,
-          endpoint: '/v1/auth/erp/physical-labs/',
+          endpoint: '/v1/erp/physical-labs/',
           records: const [
             PernitScreenRecord.api(
               title: 'Bulk density',
@@ -201,7 +154,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.tune_outlined,
           label: l10n.settingsAnalysisParameters,
-          endpoint: '/v1/auth/erp/analysis-parameters-raw-materials/',
+          endpoint: '/v1/erp/analysis-parameters-raw-materials/',
           records: const [
             PernitScreenRecord.api(
               title: 'Moisture range',
@@ -217,7 +170,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.fact_check_outlined,
           label: l10n.settingsReferenceMethods,
-          endpoint: '/v1/auth/erp/reference-methods/',
+          endpoint: '/v1/erp/reference-methods/',
           records: const [
             PernitScreenRecord.api(
               title: 'Oven drying',
@@ -231,7 +184,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.insights_outlined,
           label: l10n.settingsPredictiveResults,
-          endpoint: '/v1/auth/erp/predictive-results/',
+          endpoint: '/v1/erp/predictive-results/',
           records: const [
             PernitScreenRecord.api(
               title: 'Yield forecast',
@@ -247,7 +200,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.local_shipping_outlined,
           label: l10n.settingsSuppliers,
-          endpoint: '/v1/auth/erp/suppliers/',
+          endpoint: '/v1/erp/suppliers/',
           records: const [
             PernitScreenRecord.api(
               title: 'Delta Supply',
@@ -263,7 +216,7 @@ class SettingsBasicsSection extends StatelessWidget {
         PernitScreenDetailItem(
           icon: Icons.groups_outlined,
           label: l10n.settingsCustomers,
-          endpoint: '/v1/auth/erp/customers/',
+          endpoint: '/v1/erp/customers/',
           records: const [
             PernitScreenRecord.api(
               title: 'North Customer',
@@ -288,57 +241,47 @@ class SettingsBasicsSection extends StatelessWidget {
     final dependencies = sl<ScreenRecordRepositoryDependencies>();
 
     return switch (item.endpoint) {
-      '/v1/auth/erp/sops-lab/' => SopRecordsCubit(
+      '/v1/erp/sops-lab/' => SopRecordsCubit(
         SopRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/sop-details-lab/' => SopDetailsRecordsCubit(
+      '/v1/erp/sop-details-lab/' => SopDetailsRecordsCubit(
         SopDetailsRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/warehouses/' => WarehousesRecordsCubit(
+      '/v1/erp/warehouses/' => WarehousesRecordsCubit(
         WarehousesRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/products/' => ProductsRecordsCubit(
-        ProductsRecordsRepository(records, dependencies),
-      ),
-      '/v1/auth/erp/raw-materials/' => RawMaterialsRecordsCubit(
+      '/v1/erp/raw-materials/' => RawMaterialsRecordsCubit(
         RawMaterialsRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/category-products/' => ProductCategoriesRecordsCubit(
+      '/v1/erp/category-products/' => ProductCategoriesRecordsCubit(
         ProductCategoriesRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/category-raw-materials/' =>
-        RawMaterialCategoriesRecordsCubit(
-          RawMaterialCategoriesRecordsRepository(records, dependencies),
-        ),
-      '/v1/auth/erp/formulas/' => FormulasRecordsCubit(
-        FormulasRecordsRepository(records, dependencies),
+      '/v1/erp/category-raw-materials/' => RawMaterialCategoriesRecordsCubit(
+        RawMaterialCategoriesRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/formula-details/' => FormulaDetailsRecordsCubit(
-        FormulaDetailsRecordsRepository(records, dependencies),
-      ),
-      '/v1/auth/erp/production-rules/' => ProductionRulesRecordsCubit(
+      '/v1/erp/production-rules/' => ProductionRulesRecordsCubit(
         ProductionRulesRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/parameter-labs/' => LabParametersRecordsCubit(
+      '/v1/erp/parameter-labs/' => LabParametersRecordsCubit(
         LabParametersRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/physical-labs/' => PhysicalLabsRecordsCubit(
+      '/v1/erp/physical-labs/' => PhysicalLabsRecordsCubit(
         PhysicalLabsRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/analysis-parameters-raw-materials/' =>
+      '/v1/erp/analysis-parameters-raw-materials/' =>
         AnalysisParametersRecordsCubit(
           AnalysisParametersRecordsRepository(records, dependencies),
         ),
-      '/v1/auth/erp/reference-methods/' => ReferenceMethodsRecordsCubit(
+      '/v1/erp/reference-methods/' => ReferenceMethodsRecordsCubit(
         ReferenceMethodsRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/predictive-results/' => PredictiveResultsRecordsCubit(
+      '/v1/erp/predictive-results/' => PredictiveResultsRecordsCubit(
         PredictiveResultsRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/suppliers/' => SuppliersRecordsCubit(
+      '/v1/erp/suppliers/' => SuppliersRecordsCubit(
         SuppliersRecordsRepository(records, dependencies),
       ),
-      '/v1/auth/erp/customers/' => CustomersRecordsCubit(
+      '/v1/erp/customers/' => CustomersRecordsCubit(
         CustomersRecordsRepository(records, dependencies),
       ),
       _ => throw UnsupportedError('Unsupported settings screen endpoint'),

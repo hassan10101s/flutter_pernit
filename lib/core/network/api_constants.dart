@@ -1,76 +1,134 @@
 class ApiConstants {
   const ApiConstants._();
 
+  static const erpBasePath = '/v1/erp/';
+
   static const login = '/v1/login_u/';
   static const logout = '/v1/auth/api/logout/';
   static const tokenRefresh = '/v1/token/refresh/';
   static const tokenVerify = '/v1/token/verify/';
-  static const purchaseOrders = '/v1/auth/erp/purchase-orders/';
-  static const purchaseOrderDetails = '/v1/auth/erp/purchase-order-details/';
-  static const rawMaterials = '/v1/auth/erp/raw-materials/';
-  static const products = '/v1/auth/erp/products/';
-  static const receivedRawMaterials = '/v1/auth/erp/received-raw-materials/';
-  static const rawMaterialInventory = '/v1/auth/erp/inventory-raw-materials/';
-  static const productInventory = '/v1/auth/erp/inventory-products/';
+  static const purchaseOrders = '${erpBasePath}purchase-orders/';
+  static const purchaseOrderDetails = '${erpBasePath}purchase-order-details/';
+  static const rawMaterials = '${erpBasePath}raw-materials/';
+  static const products = '${erpBasePath}products/';
+  static const productCategories = '${erpBasePath}category-products/';
+  static const receivedRawMaterials = '${erpBasePath}received-raw-materials/';
+  static const rawMaterialInventory = '${erpBasePath}inventory-raw-materials/';
+  static const productInventory = '${erpBasePath}inventory-products/';
   static const rawMaterialInventoryMovements =
-      '/v1/auth/erp/inventory-movement-raw-materials/';
+      '${erpBasePath}inventory-movement-raw-materials/';
   static const productInventoryMovements =
-      '/v1/auth/erp/inventory-movement-products/';
-  static const warehouses = '/v1/auth/erp/warehouses/';
-  static const allDrivers = '/v1/auth/erp/all-drivers/';
+      '${erpBasePath}inventory-movement-products/';
+  static const warehouses = '${erpBasePath}warehouses/';
+  static const allDrivers = '${erpBasePath}all-drivers/';
   static const rawMaterialLabSamples =
-      '/v1/auth/erp/lab-samples-of-received-raw-materials/';
+      '${erpBasePath}lab-samples-of-received-raw-materials/';
   static const rawMaterialQualityChecks =
-      '/v1/auth/erp/quality-checks-raw-materials/';
+      '${erpBasePath}quality-checks-raw-materials/';
   static const rawMaterialLabResults =
-      '/v1/auth/erp/lab-results-raw-materials/';
+      '${erpBasePath}lab-results-raw-materials/';
   static const rawMaterialPhysicalLabResults =
-      '/v1/auth/erp/physical-lab-results-raw-materials/';
-  static const productionQualityChecks =
-      '/v1/auth/erp/quality-checks-production/';
-  static const productionLabSamples = '/v1/auth/erp/lab-samples-of-production/';
-  static const productionLabResults = '/v1/auth/erp/lab-results-production/';
+      '${erpBasePath}physical-lab-results-raw-materials/';
+  static const productQualityDecisions =
+      '${erpBasePath}product-quality-decisions/';
+  static const productQualityDecisionLines =
+      '${erpBasePath}product-quality-decision-lines/';
+  static const productionLabSamples =
+      '${erpBasePath}lab-samples-of-production/';
+  static const productionLabResults = '${erpBasePath}lab-results-production/';
+  static const productPhysicalLabResults =
+      '${erpBasePath}physical-lab-results-products/';
   static const productionAnalysisParameters =
-      '/v1/auth/erp/analysis-parameters-production/';
-  static const productionOrders = '/v1/auth/erp/production-orders/';
-  static const productionOrderDetails =
-      '/v1/auth/erp/production-order-details/';
-  static const salesOrders = '/v1/auth/erp/sales-orders/';
-  static const salesOrderDetails = '/v1/auth/erp/sales-order-details/';
-  static const suppliers = '/v1/auth/erp/suppliers/';
-  static const customers = '/v1/auth/erp/customers/';
-  static const formulas = '/v1/auth/erp/formulas/';
-  static const units = '/v1/auth/erp/units/';
+      '${erpBasePath}analysis-parameters-production/';
+  static const productPhysicalAnalysisParameters =
+      '${erpBasePath}physical-lab-analysis-products/';
+  static const productionOrders = '${erpBasePath}production-orders/';
+  static const productionSilos = '${erpBasePath}production-silos/';
+  static const productionLines = '${erpBasePath}production-lines/';
+  static const finishedGoodsBatches = '${erpBasePath}finished-goods-batches/';
+  static const productPackageSpecs = '${erpBasePath}product-package-specs/';
+  static const reworkLots = '${erpBasePath}rework-lots/';
+  static const wasteLots = '${erpBasePath}waste-lots/';
+  static const salesOrders = '${erpBasePath}sales-orders/';
+  static const salesOrderDetails = '${erpBasePath}sales-order-details/';
+  static const suppliers = '${erpBasePath}suppliers/';
+  static const customers = '${erpBasePath}customers/';
+  static const formulas = '${erpBasePath}formulas/';
+  static const units = '${erpBasePath}units/';
 
-  static String productionOrderReserveMaterials(int id) {
-    return '$productionOrders$id/reserve_materials/';
+  static String formulaAction(int id, String action) {
+    return '$formulas$id/$action/';
   }
 
-  static String productionOrderReceiveFinishedGoods(int id) {
-    return '$productionOrders$id/receive-finished-goods/';
+  static String productionOrderReserveMaterials(int id) {
+    return '$productionOrders$id/reserve-materials/';
+  }
+
+  static String productionOrderReceiveFinishedBatch(int id) {
+    return '$productionOrders$id/receive-finished-batch/';
+  }
+
+  static String productionOrderWorkflow(int id) {
+    return '$productionOrders$id/workflow/';
+  }
+
+  static String productionOrderEligibleMaterialSources(int id) {
+    return '$productionOrders$id/eligible-material-sources/';
+  }
+
+  static String productionOrderMaterialDeliveries(int id) {
+    return '$productionOrders$id/material-deliveries/';
+  }
+
+  static String productionOrderMaterialConsumptions(int id) {
+    return '$productionOrders$id/material-consumptions/';
+  }
+
+  static String productionOrderReverseConsumption(
+    int orderId,
+    int consumptionId,
+  ) {
+    return '$productionOrders$orderId/material-consumptions/'
+        '$consumptionId/reverse/';
+  }
+
+  static String productionOrderQualityDecisionWorkspace(int id) {
+    return '$productionOrders$id/quality-decision-workspace/';
+  }
+
+  static String productionOrderTimeline(int id) {
+    return '$productionOrders$id/timeline/';
+  }
+
+  static String productionOrderAction(int id, String action) {
+    return '$productionOrders$id/$action/';
+  }
+
+  static String purchaseOrderAction(int id, String action) {
+    return '$purchaseOrders$id/$action/';
   }
 
   static String rawMaterialAnalysisWorkspace(int sampleId) {
     return '$rawMaterialLabSamples$sampleId/analysis-workspace/';
   }
 
-  static String recordAcceptedRawMaterialQuantity(int batchId) {
-    return '$receivedRawMaterials$batchId/record-accepted-quantity/';
+  static String receivedRawMaterialAction(int batchId, String action) {
+    return '$receivedRawMaterials$batchId/$action/';
   }
 
-  static const addProductStock = '/v1/auth/erp/inventory-products/add-stock/';
+  static const addProductStock = '${erpBasePath}inventory-products/add-stock/';
 
   // Notifications
-  static const notifications = '/v1/auth/erp/notifications/';
+  static const notifications = '${erpBasePath}notifications/';
   static const notificationsUnreadCount =
-      '/v1/auth/erp/notifications/unread_count/';
+      '${erpBasePath}notifications/unread_count/';
   static const notificationsMarkAllRead =
-      '/v1/auth/erp/notifications/mark_all_read/';
+      '${erpBasePath}notifications/mark_all_read/';
 
   // Push device registration
-  static const notificationDevices = '/v1/auth/erp/notification-devices/';
+  static const notificationDevices = '${erpBasePath}notification-devices/';
   static const notificationDevicesUnregister =
-      '/v1/auth/erp/notification-devices/unregister/';
+      '${erpBasePath}notification-devices/unregister/';
 
   static String notificationMarkRead(int id) {
     return '$notifications$id/mark_read/';

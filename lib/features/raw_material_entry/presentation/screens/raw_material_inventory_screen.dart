@@ -20,6 +20,7 @@ import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../domain/entities/inventory_workflow.dart';
 import '../../domain/entities/raw_material_entry.dart';
+import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../bloc/raw_material_inventory_cubit.dart';
 import '../bloc/raw_material_inventory_state.dart';
 import '../widgets/inventory_pdf_fab.dart';
@@ -871,18 +872,7 @@ class _RawMaterialReceivingTab extends StatelessWidget {
     return ListView(
       children: [
         for (final entry in state.entries) ...[
-          RawMaterialWorkflowCard(
-            entry: entry,
-            statusLabel: l10n.rawQualityAwaitingInventory,
-            statusTone: PernitStatusBadgeTone.success,
-            actionLabel: l10n.rawInventoryEnterStock,
-            actionIcon: Icons.scale_outlined,
-            isWorking:
-                state is RawMaterialInventoryWorking &&
-                state.action == RawMaterialInventoryAction.recordingWeight &&
-                state.activeBatchId == entry.id,
-            onAction: () => _openWeightSheet(context, entry),
-          ),
+          _receivingCard(context, entry),
           SizedBox(height: 10.h),
         ],
         if (state.hasNextPage)
@@ -899,6 +889,135 @@ class _RawMaterialReceivingTab extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Widget _receivingCard(BuildContext context, RawMaterialEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
+    final workflow = cubit.receivingWorkflowFor(entry.id);
+    final isRejected = entry.status == RawMaterialEntryStatus.rejected;
+    final nextStep = isRejected ? null : workflow?.nextIncompleteStep;
+    final actionCode = switch (nextStep) {
+      'storage' => 'record_storage',
+      'weight' => 'record_weight',
+      'vehicle_release' => 'release_vehicle',
+      _ => null,
+    };
+    final selectedAction = actionCode == null
+        ? null
+        : workflow?.action(actionCode);
+    final isComplete = workflow != null && nextStep == null;
+    final canShowAction = selectedAction?.allowed == true;
+    final showStorage = actionCode == 'record_storage';
+    final showWeight = actionCode == 'record_weight';
+    final working =
+        state is RawMaterialInventoryWorking &&
+        state.activeBatchId == entry.id &&
+        (state.action == RawMaterialInventoryAction.loadingStorageLookups ||
+            state.action == RawMaterialInventoryAction.recordingStorage ||
+            state.action == RawMaterialInventoryAction.recordingWeight ||
+            state.action == RawMaterialInventoryAction.releasingVehicle);
+
+    return RawMaterialWorkflowCard(
+      entry: entry,
+      workflow: workflow,
+      statusLabel: isComplete
+          ? isRejected
+                ? l10n.rawQualityRejected
+                : l10n.rawReceivingComplete
+          : actionCode == null
+          ? l10n.rawReceivingWaitingPrevious
+          : showStorage
+          ? l10n.rawReceivingAwaitingStorage
+          : showWeight
+          ? l10n.rawReceivingAwaitingWeight
+          : l10n.rawReceivingAwaitingRelease,
+      statusTone: isComplete
+          ? isRejected
+                ? PernitStatusBadgeTone.danger
+                : PernitStatusBadgeTone.success
+          : PernitStatusBadgeTone.pending,
+      actionLabel: isComplete || actionCode == null || !canShowAction
+          ? null
+          : showStorage
+          ? l10n.rawReceivingRecordStorage
+          : showWeight
+          ? l10n.rawReceivingRecordWeight
+          : l10n.rawReceivingReleaseVehicle,
+      actionIcon: actionCode == null || !canShowAction
+          ? null
+          : showStorage
+          ? Icons.warehouse_outlined
+          : showWeight
+          ? Icons.scale_outlined
+          : Icons.exit_to_app_rounded,
+      blockers: selectedAction?.allowed == false
+          ? selectedAction!.blockers
+                .map(
+                  (blocker) =>
+                      FailureMessageLocalizer.messageForServerCode(
+                        l10n,
+                        blocker.code,
+                      ) ??
+                      blocker.message,
+                )
+                .toList()
+          : const [],
+      isWorking: working,
+      onAction: isComplete || selectedAction?.allowed != true
+          ? null
+          : showStorage
+          ? () => _openStorageSheet(context, entry)
+          : showWeight
+          ? () => _openWeightSheet(context, entry)
+          : () => _confirmReleaseVehicle(context, entry),
+    );
+  }
+
+  Future<void> _openStorageSheet(
+    BuildContext context,
+    RawMaterialEntry entry,
+  ) async {
+    final loaded = await cubit.loadStorageWarehouses(entry.id);
+    if (!loaded || !context.mounted) {
+      return;
+    }
+    final succeeded = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _StorageSheet(entry: entry),
+      ),
+    );
+    if (succeeded == true && context.mounted) {
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawReceivingStorageSuccess,
+      );
+    }
+  }
+
+  Future<void> _confirmReleaseVehicle(
+    BuildContext context,
+    RawMaterialEntry entry,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showPernitConfirmationDialog(
+      context: context,
+      title: l10n.rawReceivingReleaseConfirmTitle,
+      message: l10n.rawReceivingReleaseConfirmMessage,
+      cancelLabel: l10n.screenCancelAction,
+      confirmLabel: l10n.commonConfirm,
+    );
+    if (!confirmed || !context.mounted) {
+      return;
+    }
+    final succeeded = await cubit.releaseVehicle(entry.id);
+    if (succeeded && context.mounted) {
+      PernitFeedback.success(context, l10n.rawReceivingReleaseSuccess);
+    }
   }
 
   Future<void> _openWeightSheet(
@@ -920,6 +1039,161 @@ class _RawMaterialReceivingTab extends StatelessWidget {
         context,
         AppLocalizations.of(context)!.rawInventorySuccess,
       );
+    }
+  }
+}
+
+class _StorageSheet extends StatefulWidget {
+  final RawMaterialEntry entry;
+
+  const _StorageSheet({required this.entry});
+
+  @override
+  State<_StorageSheet> createState() => _StorageSheetState();
+}
+
+class _StorageSheetState extends State<_StorageSheet> {
+  final _lotController = TextEditingController();
+  final _expiryController = TextEditingController();
+  int? _warehouseId;
+  String? _error;
+
+  @override
+  void dispose() {
+    _lotController.dispose();
+    _expiryController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<RawMaterialInventoryCubit>();
+    return BlocBuilder<RawMaterialInventoryCubit, RawMaterialInventoryState>(
+      builder: (context, state) {
+        final isSubmitting =
+            state is RawMaterialInventoryWorking &&
+            state.action == RawMaterialInventoryAction.recordingStorage &&
+            state.activeBatchId == widget.entry.id;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            14.h,
+            16.w,
+            16.h + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PernitSheetHeader(
+                  title: l10n.rawReceivingRecordStorage,
+                  canClose: !isSubmitting,
+                  subtitle: Text(widget.entry.rawMaterialName),
+                ),
+                SizedBox(height: 12.h),
+                DropdownButtonFormField<int>(
+                  initialValue: _warehouseId,
+                  decoration: InputDecoration(
+                    labelText: l10n.entryWarehouse,
+                    prefixIcon: const Icon(Icons.warehouse_outlined),
+                  ),
+                  items: [
+                    for (final warehouse in cubit.storageWarehouses)
+                      DropdownMenuItem(
+                        value: warehouse.id,
+                        child: Text(warehouse.label),
+                      ),
+                  ],
+                  onChanged: isSubmitting
+                      ? null
+                      : (value) => setState(() {
+                          _warehouseId = value;
+                          _error = null;
+                        }),
+                ),
+                SizedBox(height: 10.h),
+                TextField(
+                  controller: _lotController,
+                  enabled: !isSubmitting,
+                  decoration: InputDecoration(
+                    labelText: l10n.entryLotNo,
+                    prefixIcon: const Icon(Icons.numbers_outlined),
+                  ),
+                  onChanged: (_) => setState(() => _error = null),
+                ),
+                SizedBox(height: 10.h),
+                TextField(
+                  controller: _expiryController,
+                  enabled: !isSubmitting,
+                  keyboardType: TextInputType.datetime,
+                  decoration: InputDecoration(
+                    labelText: l10n.entryExpiryDate,
+                    hintText: l10n.entryExpiryDateHint,
+                    prefixIcon: const Icon(Icons.event_outlined),
+                  ),
+                ),
+                if (_error != null) ...[
+                  SizedBox(height: 7.h),
+                  Text(
+                    _error!,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+                  ),
+                ],
+                SizedBox(height: 14.h),
+                PernitButton(
+                  label: l10n.rawReceivingRecordStorage,
+                  icon: Icons.warehouse_outlined,
+                  isLoading: isSubmitting,
+                  onPressed: isSubmitting ? null : _submit,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final expiryText = _expiryController.text.trim();
+    final expiryDate = expiryText.isEmpty
+        ? null
+        : DateTime.tryParse(expiryText);
+    if (_warehouseId == null || _lotController.text.trim().isEmpty) {
+      setState(() => _error = l10n.entryRequiredFields);
+      return;
+    }
+    if (expiryText.isNotEmpty && expiryDate == null) {
+      setState(() => _error = l10n.entryInvalidDate);
+      return;
+    }
+    final confirmed = await showPernitConfirmationDialog(
+      context: context,
+      title: l10n.rawReceivingRecordStorage,
+      message: l10n.rawReceivingStorageConfirm,
+      cancelLabel: l10n.screenCancelAction,
+      confirmLabel: l10n.commonConfirm,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    final succeeded = await context
+        .read<RawMaterialInventoryCubit>()
+        .recordStorage(
+          RawMaterialStorageDraft(
+            batchId: widget.entry.id,
+            warehouseId: _warehouseId!,
+            supplierLotNo: _lotController.text.trim(),
+            expiryDate: expiryDate,
+          ),
+        );
+    if (succeeded && mounted) {
+      Navigator.of(context).pop(true);
     }
   }
 }

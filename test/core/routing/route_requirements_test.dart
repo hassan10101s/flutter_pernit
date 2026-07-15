@@ -6,12 +6,14 @@ void main() {
   const declaredRoutes = <String>{
     Routes.startup,
     Routes.login,
+    Routes.accessDenied,
     Routes.home,
     Routes.rawMaterialEntry,
     Routes.inventory,
     Routes.quality,
     Routes.rawMaterialQuality,
     Routes.productionQuality,
+    Routes.productQualityWorkspace,
     Routes.production,
     Routes.productionOrders,
     Routes.productionOrderDetail,
@@ -27,6 +29,10 @@ void main() {
     Routes.salesOrderForm,
     Routes.salesOrderDetail,
     Routes.salesOrderStatus,
+    Routes.products,
+    Routes.productForm,
+    Routes.formulas,
+    Routes.formulaForm,
   };
 
   test('route requirements cover every declared route exactly once', () {

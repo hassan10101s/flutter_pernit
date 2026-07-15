@@ -6,6 +6,7 @@ class ProductionAnalysisParameterLookup extends Equatable {
   final int productId;
   final String? normalMin;
   final String? normalMax;
+  final bool isPhysical;
 
   const ProductionAnalysisParameterLookup({
     required this.id,
@@ -13,6 +14,7 @@ class ProductionAnalysisParameterLookup extends Equatable {
     required this.productId,
     this.normalMin,
     this.normalMax,
+    this.isPhysical = false,
   });
 
   @override
@@ -22,5 +24,6 @@ class ProductionAnalysisParameterLookup extends Equatable {
     productId,
     normalMin,
     normalMax,
+    isPhysical,
   ];
 }

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/errors/api_result.dart';
+import '../../../core/pagination/paginated_page.dart';
 
 class OrderLookup extends Equatable {
   final int id;
@@ -19,29 +20,23 @@ class OrderLookup extends Equatable {
   List<Object?> get props => [id, label, subtitle, metadata];
 }
 
-class OrderPage<T> extends Equatable {
-  final List<T> items;
-  final int page;
-  final int totalCount;
-  final bool hasMore;
-
-  const OrderPage({
-    required this.items,
-    required this.page,
-    required this.totalCount,
-    required this.hasMore,
-  });
-
-  @override
-  List<Object?> get props => [items, page, totalCount, hasMore];
-}
+typedef OrderPage<T> = PaginatedPage<T>;
 
 class PurchaseOrder extends Equatable {
   final int id;
   final int supplierId;
   final String supplierName;
+  final String status;
   final DateTime? expectedDate;
+  final String totalAmount;
+  final String totalQuantity;
   final String? notes;
+  final bool isClosed;
+  final DateTime? closedAt;
+  final String? closedByUsername;
+  final String? closeReason;
+  final int? createdById;
+  final String? createdByUsername;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -49,8 +44,17 @@ class PurchaseOrder extends Equatable {
     required this.id,
     required this.supplierId,
     required this.supplierName,
+    required this.status,
+    required this.totalAmount,
+    required this.totalQuantity,
+    required this.isClosed,
     this.expectedDate,
     this.notes,
+    this.closedAt,
+    this.closedByUsername,
+    this.closeReason,
+    this.createdById,
+    this.createdByUsername,
     this.createdAt,
     this.updatedAt,
   });
@@ -60,8 +64,17 @@ class PurchaseOrder extends Equatable {
     id,
     supplierId,
     supplierName,
+    status,
     expectedDate,
+    totalAmount,
+    totalQuantity,
     notes,
+    isClosed,
+    closedAt,
+    closedByUsername,
+    closeReason,
+    createdById,
+    createdByUsername,
     createdAt,
     updatedAt,
   ];
@@ -79,6 +92,7 @@ class PurchaseOrderDetail extends Equatable {
   final String available;
   final String? priceUnit;
   final String? supplierName;
+  final bool purchaseOrderIsClosed;
 
   const PurchaseOrderDetail({
     required this.id,
@@ -92,6 +106,7 @@ class PurchaseOrderDetail extends Equatable {
     required this.available,
     this.priceUnit,
     this.supplierName,
+    required this.purchaseOrderIsClosed,
   });
 
   @override
@@ -107,24 +122,29 @@ class PurchaseOrderDetail extends Equatable {
     available,
     priceUnit,
     supplierName,
+    purchaseOrderIsClosed,
   ];
 }
 
 class PurchaseOrderDraft extends Equatable {
   final int supplierId;
+  final String status;
   final DateTime? expectedDate;
   final String? notes;
 
   const PurchaseOrderDraft({
     required this.supplierId,
+    this.status = 'draft',
     this.expectedDate,
     this.notes,
   });
 
-  bool get isValid => supplierId > 0;
+  bool get isValid =>
+      supplierId > 0 &&
+      const {'draft', 'ordered', 'received', 'cancelled'}.contains(status);
 
   @override
-  List<Object?> get props => [supplierId, expectedDate, notes];
+  List<Object?> get props => [supplierId, status, expectedDate, notes];
 }
 
 class PurchaseOrderDetailDraft extends Equatable {
@@ -163,11 +183,47 @@ class PurchaseOrderDetailDraft extends Equatable {
 class PurchaseOrderQuery extends Equatable {
   final int page;
   final String? search;
+  final String? status;
+  final bool? isClosed;
+  final bool? includeClosed;
+  final int? supplierId;
+  final int? createdById;
+  final DateTime? createdAfter;
+  final DateTime? createdBefore;
+  final DateTime? expectedAfter;
+  final DateTime? expectedBefore;
+  final String ordering;
 
-  const PurchaseOrderQuery({this.page = 1, this.search});
+  const PurchaseOrderQuery({
+    this.page = 1,
+    this.search,
+    this.status,
+    this.isClosed,
+    this.includeClosed,
+    this.supplierId,
+    this.createdById,
+    this.createdAfter,
+    this.createdBefore,
+    this.expectedAfter,
+    this.expectedBefore,
+    this.ordering = '-created_at',
+  });
 
   @override
-  List<Object?> get props => [page, search];
+  List<Object?> get props => [
+    page,
+    search,
+    status,
+    isClosed,
+    includeClosed,
+    supplierId,
+    createdById,
+    createdAfter,
+    createdBefore,
+    expectedAfter,
+    expectedBefore,
+    ordering,
+  ];
 }
 
 class SalesOrder extends Equatable {
@@ -385,6 +441,10 @@ abstract class PurchaseRepository {
   );
 
   Future<ApiResult<bool>> deleteDetail(int id);
+
+  Future<ApiResult<PurchaseOrder>> closeOrder(int id, {String? reason});
+
+  Future<ApiResult<PurchaseOrder>> reopenOrder(int id, {String? reason});
 }
 
 abstract class SalesRepository {
@@ -588,6 +648,26 @@ class DeletePurchaseOrderDetailUseCase {
 
   Future<ApiResult<bool>> call(int id) {
     return _repository.deleteDetail(id);
+  }
+}
+
+class ClosePurchaseOrderUseCase {
+  final PurchaseRepository _repository;
+
+  const ClosePurchaseOrderUseCase(this._repository);
+
+  Future<ApiResult<PurchaseOrder>> call(int id, {String? reason}) {
+    return _repository.closeOrder(id, reason: reason);
+  }
+}
+
+class ReopenPurchaseOrderUseCase {
+  final PurchaseRepository _repository;
+
+  const ReopenPurchaseOrderUseCase(this._repository);
+
+  Future<ApiResult<PurchaseOrder>> call(int id, {String? reason}) {
+    return _repository.reopenOrder(id, reason: reason);
   }
 }
 

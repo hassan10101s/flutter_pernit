@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_pernit/core/network/api_constants.dart';
+import 'package:flutter_pernit/core/network/idempotency_interceptor.dart';
 import 'package:flutter_pernit/features/raw_material_entry/data/datasources/raw_material_entry_remote_data_source.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry_lookup.dart';
@@ -42,6 +43,30 @@ void main() {
       'status': 'arrived',
     });
     expect(entries.single.rawMaterialName, 'Yellow Corn');
+  });
+
+  test('sends pending and date filters to received materials', () async {
+    final adapter = _RecordingAdapter(
+      payloads: {
+        ApiConstants.receivedRawMaterials: const {'results': []},
+      },
+    );
+    final dataSource = DioRawMaterialEntryRemoteDataSource(_dioWith(adapter));
+    final after = DateTime.utc(2026, 7, 13, 10);
+    final before = DateTime.utc(2026, 7, 14, 10);
+
+    await dataSource.fetchFilteredEntries(
+      pending: true,
+      createdAfter: after,
+      createdBefore: before,
+    );
+
+    expect(adapter.requests.single.queryParameters, {
+      'ordering': '-created_at',
+      'is_qc_done': false,
+      'created_at_after': after.toIso8601String(),
+      'created_at_before': before.toIso8601String(),
+    });
   });
 
   test('fetches lookup data from each autocomplete endpoint', () async {
@@ -111,28 +136,27 @@ void main() {
 
       final entry = await dataSource.createEntry(
         const RawMaterialEntryDraft(
-          rawMaterialId: 3,
           purchaseOrderDetailId: 22,
-          warehouseId: 4,
           quantityFromSupplier: 14,
           vehicleNo: 'TRK-8',
           driverName: 'Hassan',
-          lotNo: 'LOT-1',
-          expiryDate: null,
         ),
       );
 
-      expect(adapter.requests.single.path, ApiConstants.receivedRawMaterials);
-      expect(adapter.requests.single.method, 'POST');
-      expect(adapter.requests.single.data, {
-        'raw_material': 3,
-        'purchase_order': 22,
-        'warehouse': 4,
+      expect(adapter.requests, hasLength(1));
+      expect(adapter.requests.first.path, ApiConstants.receivedRawMaterials);
+      expect(adapter.requests.first.method, 'POST');
+      expect(adapter.requests.first.data, {
+        'purchase_order_line': 22,
         'quantity_from_supplier': '14.0',
         'vehicle_no': 'TRK-8',
         'driver_name': 'Hassan',
-        'lot_no': 'LOT-1',
+        'handling_mode': 'packaged',
       });
+      expect(
+        adapter.requests.first.extra[IdempotencyInterceptor.requiredExtraKey],
+        isTrue,
+      );
       expect(entry.id, 44);
     },
   );
@@ -234,11 +258,70 @@ void main() {
     expect(workspace.isComplete, isTrue);
   });
 
-  test('posts quality decision and actual scale weight', () async {
+  test('posts accepted receiving steps with idempotency', () async {
     final adapter = _RecordingAdapter(
       payloads: {
-        ApiConstants.rawMaterialQualityChecks: const {},
-        ApiConstants.recordAcceptedRawMaterialQuantity(8): const {},
+        ApiConstants.receivedRawMaterialAction(8, 'create-quality-check'):
+            const {},
+        '${ApiConstants.receivedRawMaterials}8/': const {
+          'id': 8,
+          'entered_unit': 'ton',
+        },
+        ApiConstants.receivedRawMaterialAction(8, 'record-weight'): const {},
+        ApiConstants.receivedRawMaterialAction(8, 'record-storage'): const {},
+        ApiConstants.receivedRawMaterialAction(8, 'release-vehicle'): const {},
+        '${ApiConstants.receivedRawMaterials}8/workflow/': const {
+          'status': 'approved',
+          'receiving_duration_seconds': null,
+          'steps': {
+            'basic_information': {
+              'completed': true,
+              'at': '2026-07-14T08:00:00Z',
+              'actor_id': 4,
+            },
+            'sample': {
+              'completed': true,
+              'at': '2026-07-14T08:10:00Z',
+              'actor_id': 5,
+            },
+            'laboratory_tests': {
+              'completed': true,
+              'at': '2026-07-14T09:00:00Z',
+              'actor_id': 5,
+            },
+            'quality_acceptance': {
+              'completed': true,
+              'at': '2026-07-14T09:05:00Z',
+              'actor_id': 6,
+            },
+            'storage': {
+              'completed': true,
+              'at': '2026-07-14T09:10:00Z',
+              'actor_id': 7,
+            },
+            'weight': {
+              'completed': true,
+              'at': '2026-07-14T09:20:00Z',
+              'actor_id': 7,
+            },
+            'vehicle_release': {
+              'completed': false,
+              'at': null,
+              'actor_id': null,
+            },
+          },
+          'available_actions': [
+            {
+              'code': 'release_vehicle',
+              'method': 'POST',
+              'url': '/v1/erp/received-raw-materials/8/release-vehicle/',
+              'allowed': true,
+              'required_permission':
+                  'erpsystem.release_vehicle_receivedrawmaterial',
+              'blockers': [],
+            },
+          ],
+        },
       },
     );
     final dataSource = DioRawMaterialEntryRemoteDataSource(_dioWith(adapter));
@@ -254,21 +337,59 @@ void main() {
         decision: RawMaterialQualityDecision.accepted,
         comments: 'All results reviewed',
       );
+      await dataSource.recordStorage(
+        const RawMaterialStorageDraft(
+          batchId: 8,
+          warehouseId: 4,
+          supplierLotNo: 'LOT-8',
+        ),
+      );
       await dataSource.recordActualWeight(
         batchId: 8,
         measuredQuantity: 9.75,
         measuredImagePath: image.path,
       );
+      await dataSource.releaseVehicle(batchId: 8);
+      final workflow = await dataSource.fetchReceivingWorkflow(8);
 
       expect(adapter.requests.first.data, {
-        'received_raw_material': 8,
         'status': 'accepted',
         'comments': 'All results reviewed',
       });
-      final form = adapter.requests.last.data as FormData;
-      expect(form.fields.single.key, 'measured_quantity');
-      expect(form.fields.single.value, '9.75');
+      expect(
+        adapter.requests.first.path,
+        '/v1/erp/received-raw-materials/8/create-quality-check/',
+      );
+      expect(
+        adapter.requests.first.extra[IdempotencyInterceptor.requiredExtraKey],
+        isTrue,
+      );
+      final storageRequest = adapter.requests[1];
+      expect(storageRequest.data, {'warehouse': 4, 'supplier_lot_no': 'LOT-8'});
+      expect(
+        storageRequest.extra[IdempotencyInterceptor.requiredExtraKey],
+        isTrue,
+      );
+      final weightRequest = adapter.requests[3];
+      final form = weightRequest.data as FormData;
+      expect(Map<String, String>.fromEntries(form.fields), {
+        'quantity': '9.75',
+        'unit': 'ton',
+      });
       expect(form.files.single.key, 'measured_image');
+      expect(
+        weightRequest.extra[IdempotencyInterceptor.requiredExtraKey],
+        isTrue,
+      );
+      final releaseRequest = adapter.requests[4];
+      expect(releaseRequest.data, isNull);
+      expect(
+        releaseRequest.extra[IdempotencyInterceptor.requiredExtraKey],
+        isTrue,
+      );
+      expect(workflow.toEntity().allows('release_vehicle'), isTrue);
+      expect(workflow.toEntity().nextIncompleteStep, 'vehicle_release');
+      expect(workflow.toEntity().step('storage')?.actorId, 7);
     } finally {
       await tempDirectory.delete(recursive: true);
     }

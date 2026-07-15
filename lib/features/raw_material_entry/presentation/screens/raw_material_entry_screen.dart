@@ -55,7 +55,7 @@ class _RawMaterialEntryView extends StatelessWidget {
         return ColoredBox(
           color: PernitColors.background,
           child: RefreshIndicator(
-            onRefresh: () => cubit.load(status: state.selectedStatus),
+            onRefresh: cubit.load,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.all(20.r),
@@ -90,12 +90,16 @@ class _RawMaterialEntryView extends StatelessWidget {
                       SizedBox(height: 14.h),
                       RawMaterialEntryStatusFilterBar(
                         selectedStatus: state.selectedStatus,
+                        selectedDatePreset: cubit.datePreset,
                         onStatusSelected: cubit.selectStatus,
+                        onDatePresetSelected: cubit.selectDatePreset,
+                        onCustomDateSelected: () =>
+                            _selectCustomDate(context, cubit),
                       ),
                       SizedBox(height: 12.h),
                       RawMaterialEntryContent(
                         state: state,
-                        onRetry: () => cubit.load(status: state.selectedStatus),
+                        onRetry: cubit.load,
                       ),
                     ],
                   ),
@@ -106,6 +110,25 @@ class _RawMaterialEntryView extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _selectCustomDate(
+    BuildContext context,
+    RawMaterialEntryCubit cubit,
+  ) async {
+    final now = DateTime.now();
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: DateTimeRange(
+        start: now.subtract(const Duration(days: 7)),
+        end: now,
+      ),
+    );
+    if (range != null && context.mounted) {
+      await cubit.selectCustomDateRange(range.start, range.end);
+    }
   }
 
   Future<void> _openEntrySheet(

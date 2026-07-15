@@ -9,6 +9,7 @@ import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../../domain/usecases/create_production_lab_result_use_case.dart';
 import '../../domain/usecases/create_production_lab_sample_use_case.dart';
+import '../../domain/usecases/complete_production_lab_sample_use_case.dart';
 import '../../domain/usecases/load_analysis_parameters_use_case.dart';
 import '../../domain/usecases/load_production_lab_results_use_case.dart';
 import '../../domain/usecases/load_production_lab_samples_use_case.dart';
@@ -20,6 +21,7 @@ import 'production_quality_state.dart';
 class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
   final LoadProductionLabSamplesUseCase _loadSamples;
   final CreateProductionLabSampleUseCase _createSample;
+  final CompleteProductionLabSampleUseCase _completeSample;
   final LoadProductionLabResultsUseCase _loadResults;
   final CreateProductionLabResultUseCase _createResult;
   final LoadProductionQualityChecksUseCase _loadChecks;
@@ -30,6 +32,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
   ProductionQualityCubit(
     this._loadSamples,
     this._createSample,
+    this._completeSample,
     this._loadResults,
     this._createResult,
     this._loadChecks,
@@ -171,10 +174,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     }
   }
 
-  Future<bool> createSample({
-    required int productionOrderId,
-    String? quantityTaken,
-  }) async {
+  Future<bool> createSample({required int productionOrderId}) async {
     safeEmit(
       ProductionQualityCreating(
         samples: state.samples,
@@ -195,13 +195,41 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       ),
     );
 
-    final result = await _createSample(
-      productionOrderId,
-      quantityTaken: quantityTaken,
-    );
+    final result = await _createSample(productionOrderId);
     switch (result) {
       case ApiSuccess<ProductionLabSample>():
         await loadSampleQueue();
+        return true;
+      case ApiFailure<ProductionLabSample>(failure: final failure):
+        _emitError(failure);
+        return false;
+    }
+  }
+
+  Future<bool> completeSample(int sampleId) async {
+    safeEmit(
+      ProductionQualityCreating(
+        samples: state.samples,
+        samplesTotalCount: state.samplesTotalCount,
+        samplesPage: state.samplesPage,
+        samplesHasMore: state.samplesHasMore,
+        results: state.results,
+        resultsTotalCount: state.resultsTotalCount,
+        resultsPage: state.resultsPage,
+        resultsHasMore: state.resultsHasMore,
+        checks: state.checks,
+        checksTotalCount: state.checksTotalCount,
+        checksPage: state.checksPage,
+        checksHasMore: state.checksHasMore,
+        productionOrders: state.productionOrders,
+        isCreatingResult: true,
+        analysisParameters: state.analysisParameters,
+      ),
+    );
+    final result = await _completeSample(sampleId);
+    switch (result) {
+      case ApiSuccess<ProductionLabSample>():
+        await loadSamples();
         return true;
       case ApiFailure<ProductionLabSample>(failure: final failure):
         _emitError(failure);
@@ -252,6 +280,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) async {
     final sample = state.samples.where((s) => s.id == sampleId).firstOrNull;
     if (sample == null) {
@@ -265,7 +294,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     }
 
     final parameter = state.analysisParameters
-        .where((p) => p.id == parameterId)
+        .where((p) => p.id == parameterId && p.isPhysical == isPhysical)
         .firstOrNull;
     if (parameter == null || parameter.productId != productId) {
       _emitValidationError();
@@ -295,6 +324,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
       sampleId: sampleId,
       parameterId: parameterId,
       value: value,
+      isPhysical: isPhysical,
     );
     switch (result) {
       case ApiSuccess<ProductionLabResult>():

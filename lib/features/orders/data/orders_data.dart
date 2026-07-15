@@ -7,6 +7,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_code.dart';
 import '../../../core/network/api_constants.dart';
 import '../../../core/network/connection_checker.dart';
+import '../../../core/network/idempotency_interceptor.dart';
 import '../domain/orders_domain.dart';
 
 class OrderPagePayload {
@@ -131,6 +132,10 @@ abstract class PurchaseRemoteDataSource {
   Future<Map<String, dynamic>> updateDetail(int id, Map<String, dynamic> data);
 
   Future<void> deleteDetail(int id);
+
+  Future<Map<String, dynamic>> closeOrder(int id, {String? reason});
+
+  Future<Map<String, dynamic>> reopenOrder(int id, {String? reason});
 }
 
 class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
@@ -149,9 +154,23 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
       ApiConstants.purchaseOrders,
       queryParameters: {
         'page': query.page,
-        'ordering': '-created_at',
+        'ordering': query.ordering,
         if (query.search != null && query.search!.trim().isNotEmpty)
           'search': query.search!.trim(),
+        if (query.status != null && query.status!.trim().isNotEmpty)
+          'status': query.status!.trim(),
+        if (query.isClosed != null) 'is_closed': query.isClosed,
+        if (query.includeClosed != null) 'include_closed': query.includeClosed,
+        if (query.supplierId != null) 'supplier': query.supplierId,
+        if (query.createdById != null) 'created_by': query.createdById,
+        if (query.createdAfter != null)
+          'created_at_after': query.createdAfter!.toUtc().toIso8601String(),
+        if (query.createdBefore != null)
+          'created_at_before': query.createdBefore!.toUtc().toIso8601String(),
+        if (query.expectedAfter != null)
+          'expected_date_after': _formatDate(query.expectedAfter),
+        if (query.expectedBefore != null)
+          'expected_date_before': _formatDate(query.expectedBefore),
       },
       cancelToken: _ordersToken,
     );
@@ -172,6 +191,9 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
     final response = await _dio.post<dynamic>(
       ApiConstants.purchaseOrders,
       data: data,
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return _mapFromResponse(response);
   }
@@ -181,9 +203,12 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _dio.patch<dynamic>(
+    final response = await _dio.put<dynamic>(
       '${ApiConstants.purchaseOrders}$id/',
       data: data,
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return _mapFromResponse(response);
   }
@@ -218,6 +243,9 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
     final response = await _dio.post<dynamic>(
       ApiConstants.purchaseOrderDetails,
       data: data,
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return _mapFromResponse(response);
   }
@@ -227,9 +255,12 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
     int id,
     Map<String, dynamic> data,
   ) async {
-    final response = await _dio.patch<dynamic>(
+    final response = await _dio.put<dynamic>(
       '${ApiConstants.purchaseOrderDetails}$id/',
       data: data,
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return _mapFromResponse(response);
   }
@@ -237,6 +268,24 @@ class DioPurchaseRemoteDataSource implements PurchaseRemoteDataSource {
   @override
   Future<void> deleteDetail(int id) async {
     await _dio.delete<dynamic>('${ApiConstants.purchaseOrderDetails}$id/');
+  }
+
+  @override
+  Future<Map<String, dynamic>> closeOrder(int id, {String? reason}) async {
+    final response = await _dio.post<dynamic>(
+      ApiConstants.purchaseOrderAction(id, 'close'),
+      data: _reasonPayload(reason),
+    );
+    return _mapFromResponse(response);
+  }
+
+  @override
+  Future<Map<String, dynamic>> reopenOrder(int id, {String? reason}) async {
+    final response = await _dio.post<dynamic>(
+      ApiConstants.purchaseOrderAction(id, 'reopen'),
+      data: _reasonPayload(reason),
+    );
+    return _mapFromResponse(response);
   }
 }
 
@@ -733,6 +782,37 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     }
   }
 
+  @override
+  Future<ApiResult<PurchaseOrder>> closeOrder(int id, {String? reason}) {
+    return _performOrderAction(
+      id,
+      () => _remoteDataSource.closeOrder(id, reason: reason),
+    );
+  }
+
+  @override
+  Future<ApiResult<PurchaseOrder>> reopenOrder(int id, {String? reason}) {
+    return _performOrderAction(
+      id,
+      () => _remoteDataSource.reopenOrder(id, reason: reason),
+    );
+  }
+
+  Future<ApiResult<PurchaseOrder>> _performOrderAction(
+    int id,
+    Future<Map<String, dynamic>> Function() request,
+  ) async {
+    final validation = _validate<PurchaseOrder>(id > 0);
+    if (validation != null) return validation;
+    final guard = await _ensureReady<PurchaseOrder>();
+    if (guard != null) return guard;
+    try {
+      return ApiSuccess(_purchaseOrderFromJson(await request()));
+    } on Object catch (error) {
+      return ApiFailure(_errorHandler.handle(error));
+    }
+  }
+
   Future<ApiFailure<T>?> _ensureReady<T>() async {
     return _ensureNetwork<T>(_envConfig, _connectionChecker);
   }
@@ -1100,8 +1180,17 @@ PurchaseOrder _purchaseOrderFromJson(Map<String, dynamic> json) {
     id: _readInt(json, const ['id']) ?? 0,
     supplierId: _readInt(json, const ['supplier']) ?? 0,
     supplierName: _readString(json, 'supplier_name') ?? '',
+    status: _readString(json, 'status') ?? 'draft',
     expectedDate: _readDate(json, 'expected_date'),
+    totalAmount: _readString(json, 'total_amount') ?? '0',
+    totalQuantity: _readString(json, 'total_quantity') ?? '0',
     notes: _readString(json, 'notes'),
+    isClosed: json['is_closed'] == true,
+    closedAt: _readDateTime(json, 'closed_at'),
+    closedByUsername: _readString(json, 'closed_by_username'),
+    closeReason: _readString(json, 'close_reason'),
+    createdById: _readInt(json, const ['created_by']),
+    createdByUsername: _readString(json, 'created_by_username'),
     createdAt: _readDateTime(json, 'created_at'),
     updatedAt: _readDateTime(json, 'updated_at'),
   );
@@ -1120,6 +1209,7 @@ PurchaseOrderDetail _purchaseDetailFromJson(Map<String, dynamic> json) {
     available: _readString(json, 'available') ?? '0',
     priceUnit: _readString(json, 'price_unit'),
     supplierName: _readString(json, 'supplier_name'),
+    purchaseOrderIsClosed: json['purchase_order_is_closed'] == true,
   );
 }
 
@@ -1159,9 +1249,17 @@ SalesOrderDetail _salesDetailFromJson(Map<String, dynamic> json) {
 Map<String, dynamic> _purchaseOrderPayload(PurchaseOrderDraft draft) {
   return {
     'supplier': draft.supplierId,
+    'status': draft.status,
     'expected_date': _formatDate(draft.expectedDate),
     'notes': draft.notes?.trim(),
   }..removeWhere((_, value) => value == null || value == '');
+}
+
+Map<String, dynamic> _reasonPayload(String? reason) {
+  final normalized = reason?.trim();
+  return {
+    if (normalized != null && normalized.isNotEmpty) 'reason': normalized,
+  };
 }
 
 Map<String, dynamic> _purchaseDetailPayload(PurchaseOrderDetailDraft draft) {

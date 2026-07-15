@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/bloc/safe_cubit.dart';
 import '../../../core/di/dependency_injection.dart';
+import '../../auth/presentation/bloc/auth_session_cubit.dart';
+import '../../auth/presentation/bloc/auth_session_state.dart';
 import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/failure_message_localizer.dart';
@@ -648,20 +650,22 @@ class _ProductionListView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.productionOrdersTitle)),
-      floatingActionButton: PernitFloatingActionButton(
-        heroTag: 'production-list-create',
-        tooltip: l10n.productionCreateOrder,
-        onPressed: () async {
-          final changed = await Navigator.pushNamed(
-            context,
-            Routes.productionOrderDetail,
-          );
-          if (changed == true && context.mounted) {
-            context.read<ProductionListCubit>().load();
-          }
-        },
-        icon: Icons.add_rounded,
-      ),
+      floatingActionButton: _hasPermission('erpsystem.add_productionorder')
+          ? PernitFloatingActionButton(
+              heroTag: 'production-list-create',
+              tooltip: l10n.productionCreateOrder,
+              onPressed: () async {
+                final changed = await Navigator.pushNamed(
+                  context,
+                  Routes.productionOrderDetail,
+                );
+                if (changed != null && context.mounted) {
+                  context.read<ProductionListCubit>().load();
+                }
+              },
+              icon: Icons.add_rounded,
+            )
+          : null,
       body: _ProductionListBody(
         emptyText: l10n.productionNoOrders,
         onRefresh: () => context.read<ProductionListCubit>().load(),
@@ -809,59 +813,21 @@ class _ProductionOrderTile extends StatelessWidget {
           ? const []
           : [
               PernitActionIconButton(
-                tooltip: l10n.productionMaterialsTitle,
+                tooltip: l10n.productionWorkflowTitle,
                 onPressed: () => Navigator.pushNamed(
                   context,
-                  Routes.productionMaterials,
+                  Routes.productionOrderDetail,
                   arguments: order.id,
                 ),
-                icon: Icons.inventory_2_outlined,
+                icon: Icons.dashboard_customize_outlined,
               ),
-              PernitActionIconButton(
-                tooltip: l10n.productionStatusTitle,
-                onPressed: () => Navigator.pushNamed(
-                  context,
-                  Routes.productionStatus,
-                  arguments: order.id,
-                ),
-                icon: Icons.tune_outlined,
-              ),
-              if (!currentMode)
-                PernitActionIconButton(
-                  tooltip: l10n.screenEditAction,
-                  onPressed: () async {
-                    final changed = await Navigator.pushNamed(
-                      context,
-                      Routes.productionOrderDetail,
-                      arguments: order.id,
-                    );
-                    if (changed == true && context.mounted) {
-                      final cubit = context.read<ProductionListCubit>();
-                      cubit.load();
-                    }
-                  },
-                  icon: Icons.edit_outlined,
-                ),
-              if (!currentMode)
-                PernitActionIconButton(
-                  tooltip: l10n.screenDeleteAction,
-                  onPressed: () async {
-                    if (await _confirm(
-                      context,
-                      l10n.productionOrderDeleteConfirm,
-                    )) {
-                      if (!context.mounted) {
-                        return;
-                      }
-                      final cubit = context.read<ProductionListCubit>();
-                      await cubit.delete(order.id);
-                    }
-                  },
-                  icon: Icons.delete_outline,
-                ),
             ],
       onTap: targetRoute == null
-          ? null
+          ? () => Navigator.pushNamed(
+              context,
+              Routes.productionOrderDetail,
+              arguments: order.id,
+            )
           : () => Navigator.pushReplacementNamed(
               context,
               targetRoute!,
@@ -1869,6 +1835,13 @@ void _showFailure(BuildContext context, Failure failure) {
     FailureMessageLocalizer.messageForFailure(l10n, failure),
     tone: PernitFeedbackTone.error,
   );
+}
+
+bool _hasPermission(String permission) {
+  if (!sl.isRegistered<AuthSessionCubit>()) return true;
+  final state = sl<AuthSessionCubit>().state;
+  return state is AuthSessionAuthenticated &&
+      state.session.user.hasPermission(permission);
 }
 
 void _showText(

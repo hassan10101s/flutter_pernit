@@ -75,6 +75,22 @@ class AppLocalizationsAr extends AppLocalizations {
       'تتعارض هذه العملية مع الحالة الحالية. يرجى التحديث والمحاولة مرة أخرى.';
 
   @override
+  String get failureReceivingQualityAcceptanceRequired =>
+      'يلزم قبول الجودة قبل تسجيل المخزن أو الوزن.';
+
+  @override
+  String get failureReceivingStepOutOfOrder =>
+      'أكمل خطوة الاستلام السابقة أولًا.';
+
+  @override
+  String get failureVehicleReleaseBlocked =>
+      'لا يمكن خروج المركبة قبل اكتمال قبول الجودة والمخزن والوزن وصورة الميزان ودخول المخزون.';
+
+  @override
+  String get failureReceivingLockedAfterVehicleExit =>
+      'تم قفل هذا الاستلام لأن المركبة خرجت بالفعل.';
+
+  @override
   String get failureUnknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 
   @override
@@ -546,6 +562,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawQualityAwaitingInventory => 'مقبولة — بانتظار المخزن';
 
   @override
+  String get rawWorkflowPostQuality => 'ما بعد الجودة';
+
+  @override
+  String get rawWorkflowAwaitingWeight => 'بانتظار وزن الميزان';
+
+  @override
+  String get rawWorkflowWeightRecorded => 'تم تسجيل وزن الميزان';
+
+  @override
+  String get rawWorkflowInventoryReceipt => 'استلام المخزون';
+
+  @override
+  String get rawWorkflowInventoryReceived => 'تم الاستلام بالمخزون';
+
+  @override
+  String get rawWorkflowNotApplicable => 'غير مطلوب';
+
+  @override
   String get rawQualityRejected => 'مرفوضة';
 
   @override
@@ -684,20 +718,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawQualityDecisionSuccess => 'تم حفظ قرار الجودة.';
 
   @override
-  String get rawInventoryTitle => 'إدخال الخامات المقبولة';
+  String get rawInventoryTitle => 'استلام الخامات';
 
   @override
   String get rawInventorySubtitle =>
-      'تظهر هنا الدفعات المعتمدة من الجودة فقط. أدخل وزن الميزان الفعلي لإغلاق الاستلام.';
+      'بعد قبول الجودة، سجّل المخزن والـ Lot ثم وزن الميزان الفعلي، وبعدها حرّر المركبة.';
 
   @override
   String rawInventoryQueueCount(int count) {
-    return '$count دفعة مقبولة بانتظار الوزن النهائي';
+    return '$count استلام خام داخل دورة العمل';
   }
 
   @override
   String get rawInventoryEmpty =>
-      'لا توجد دفعات مقبولة بانتظار الإدخال إلى المخزن.';
+      'لا توجد استلامات خام بانتظار استكمال دورة الاستلام.';
 
   @override
   String get rawInventoryEnterStock => 'إدخال المخزن';
@@ -715,11 +749,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rawInventoryConfirm =>
-      'تأكيد الوزن الفعلي وإضافة هذه الدفعة إلى المخزون؟';
+      'هل تريد تأكيد وزن الميزان الفعلي؟ ستُقفل القيمة والصورة بعد تحرير المركبة.';
 
   @override
   String get rawInventorySuccess =>
-      'تم إغلاق الدفعة وإضافتها للمخزون باستخدام وزن الميزان الفعلي.';
+      'تم تسجيل وزن الميزان ودخول الكمية المقبولة إلى المخزون المتاح. حرّر المركبة لإنهاء الدورة.';
+
+  @override
+  String get rawReceivingAwaitingWeight => 'بانتظار الوزن';
+
+  @override
+  String get rawReceivingAwaitingStorage => 'مقبولة — بانتظار بيانات المخزن';
+
+  @override
+  String get rawReceivingWaitingPrevious =>
+      'بانتظار اكتمال الخطوة الإلزامية السابقة';
+
+  @override
+  String rawWorkflowActorId(int actorId) {
+    return 'المستخدم #$actorId';
+  }
+
+  @override
+  String get rawReceivingAwaitingRelease => 'بانتظار تحرير المركبة';
+
+  @override
+  String get rawReceivingComplete => 'اكتمل الاستلام';
+
+  @override
+  String get rawReceivingRecordWeight => 'تسجيل وزن الميزان';
+
+  @override
+  String get rawReceivingRecordStorage => 'تسجيل المخزن والـ Lot';
+
+  @override
+  String get rawReceivingStorageConfirm =>
+      'هل تريد تأكيد المخزن ورقم تشغيلة المورد لهذا الاستلام المقبول؟';
+
+  @override
+  String get rawReceivingStorageSuccess =>
+      'تم تسجيل المخزن ورقم تشغيلة المورد.';
+
+  @override
+  String get rawReceivingReleaseVehicle => 'تحرير المركبة';
+
+  @override
+  String get rawReceivingReleaseConfirmTitle => 'تحرير المركبة';
+
+  @override
+  String get rawReceivingReleaseConfirmMessage =>
+      'هل تريد تأكيد تحرير المركبة؟ ستُقفل بيانات المخزن ووزن الميزان بعد هذه العملية.';
+
+  @override
+  String get rawReceivingReleaseSuccess =>
+      'تم تحرير المركبة واكتمال دورة الاستلام.';
 
   @override
   String get rawInventoryCurrentTab => 'المخزون الحالي';
@@ -828,6 +911,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get entryWarehouse => 'المخزن';
 
   @override
+  String get entryHandlingMode => 'شكل الاستلام';
+
+  @override
+  String get entryHandlingPackaged => 'معبأ';
+
+  @override
+  String get entryHandlingBulk => 'سائب';
+
+  @override
   String get entryWarehouseHint => 'اختر مخزن الاستلام';
 
   @override
@@ -887,6 +979,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get entryLast24Hours => 'آخر 24 ساعة';
+
+  @override
+  String get entryAllDates => 'كل التواريخ';
 
   @override
   String get entryYesterday => 'أمس';
@@ -1148,6 +1243,87 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purchaseOrderNoOrders => 'لا توجد أوامر شراء.';
+
+  @override
+  String get purchaseOrderAll => 'الكل';
+
+  @override
+  String get purchaseOrderOpen => 'مفتوح';
+
+  @override
+  String get purchaseOrderClosed => 'مغلق';
+
+  @override
+  String get purchaseOrderStatus => 'الحالة التجارية';
+
+  @override
+  String get purchaseOrderStatusDraft => 'مسودة';
+
+  @override
+  String get purchaseOrderStatusOrdered => 'تم الطلب';
+
+  @override
+  String get purchaseOrderStatusReceived => 'تم الاستلام';
+
+  @override
+  String get purchaseOrderStatusCancelled => 'ملغي';
+
+  @override
+  String get purchaseOrderClose => 'إغلاق تشغيلي';
+
+  @override
+  String get purchaseOrderReopen => 'إعادة الفتح';
+
+  @override
+  String get purchaseOrderCloseReason => 'سبب الإغلاق (اختياري)';
+
+  @override
+  String get purchaseOrderReopenReason => 'سبب إعادة الفتح (اختياري)';
+
+  @override
+  String get purchaseOrderCloseConfirm =>
+      'هل تريد إغلاق أمر الشراء؟ لن يكون متاحًا لاستلام خامات جديدة.';
+
+  @override
+  String get purchaseOrderReopenConfirm =>
+      'هل تريد إعادة فتح أمر الشراء للاستلام التشغيلي؟';
+
+  @override
+  String get purchaseOrderClosedReadOnly =>
+      'أمر الشراء مغلق تشغيليًا، وخطوطه متاحة للقراءة فقط.';
+
+  @override
+  String get purchaseOrderCloseSuccess => 'تم إغلاق أمر الشراء.';
+
+  @override
+  String get purchaseOrderReopenSuccess => 'تمت إعادة فتح أمر الشراء.';
+
+  @override
+  String get purchaseOrderTotalQuantity => 'إجمالي الكمية';
+
+  @override
+  String get purchaseOrderTotalAmount => 'إجمالي القيمة';
+
+  @override
+  String get purchaseOrderCreatedBy => 'أنشأه';
+
+  @override
+  String get purchaseOrderAdvancedFilters => 'فلاتر متقدمة';
+
+  @override
+  String get purchaseOrderCreatedAfter => 'تاريخ الإنشاء من';
+
+  @override
+  String get purchaseOrderCreatedBefore => 'تاريخ الإنشاء إلى';
+
+  @override
+  String get purchaseOrderExpectedAfter => 'التوريد المتوقع من';
+
+  @override
+  String get purchaseOrderExpectedBefore => 'التوريد المتوقع إلى';
+
+  @override
+  String get purchaseOrderClearFilters => 'مسح الفلاتر المتقدمة';
 
   @override
   String get purchaseOrderDetailCreate => 'إضافة بند';
@@ -1584,4 +1760,520 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get orderStatusFilter => 'تصفية حسب الحالة';
+
+  @override
+  String get catalogProductsTitle => 'المنتجات';
+
+  @override
+  String get catalogProductsSubtitle =>
+      'إعداد الإنتاج والتركيبات والعبوات والمرتجع والهالك';
+
+  @override
+  String get catalogProductCreate => 'إنشاء منتج';
+
+  @override
+  String get catalogProductEdit => 'تعديل المنتج';
+
+  @override
+  String get catalogProductEmpty => 'لا توجد منتجات مطابقة للبحث الحالي.';
+
+  @override
+  String get catalogProductCode => 'كود المنتج';
+
+  @override
+  String get catalogProductName => 'اسم المنتج';
+
+  @override
+  String get catalogProductCategory => 'تصنيف المنتج';
+
+  @override
+  String get catalogBaseUnit => 'الوحدة الأساسية';
+
+  @override
+  String get catalogReworkMaterial => 'خامة المرتجع';
+
+  @override
+  String get catalogReworkWarehouse => 'مخزن المرتجع';
+
+  @override
+  String get catalogWasteWarehouse => 'مخزن الهالك';
+
+  @override
+  String get catalogOptionalField => 'اختياري';
+
+  @override
+  String get catalogProductionReady => 'جاهز للإنتاج';
+
+  @override
+  String get catalogProductionNotReady => 'إعداد الإنتاج غير مكتمل';
+
+  @override
+  String get catalogProductSaved => 'تم حفظ المنتج بنجاح.';
+
+  @override
+  String get catalogPackagesTitle => 'مواصفات العبوات';
+
+  @override
+  String get catalogPackageAdd => 'إضافة عبوة';
+
+  @override
+  String get catalogPackageEdit => 'تعديل العبوة';
+
+  @override
+  String get catalogPackageName => 'اسم العبوة';
+
+  @override
+  String get catalogPackageWeight => 'وزن العبوة (كجم)';
+
+  @override
+  String get catalogPackageDefault => 'العبوة الافتراضية';
+
+  @override
+  String get catalogPackageActive => 'متاحة للدفعات الجديدة';
+
+  @override
+  String get catalogPackageSaved => 'تم حفظ مواصفات العبوة.';
+
+  @override
+  String get catalogPackageEmpty => 'لم تتم إضافة مواصفات عبوات.';
+
+  @override
+  String get catalogFormulasTitle => 'إصدارات التركيبات';
+
+  @override
+  String get catalogFormulasSubtitle =>
+      'مكونات ذرية بنسبة 100% وإصدارات معتمدة غير قابلة للتعديل';
+
+  @override
+  String get catalogFormulaCreate => 'إنشاء تركيبة';
+
+  @override
+  String get catalogFormulaEdit => 'تعديل مسودة التركيبة';
+
+  @override
+  String get catalogFormulaEmpty => 'لا توجد تركيبات مطابقة للفلاتر الحالية.';
+
+  @override
+  String get catalogFormulaProduct => 'المنتج';
+
+  @override
+  String get catalogFormulaCode => 'كود التركيبة';
+
+  @override
+  String get catalogFormulaName => 'اسم التركيبة';
+
+  @override
+  String get catalogFormulaBatchSize => 'حجم الدفعة المرجعي (كجم)';
+
+  @override
+  String catalogFormulaVersion(int version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String get catalogFormulaIngredients => 'مكونات التركيبة';
+
+  @override
+  String get catalogFormulaIngredientAdd => 'إضافة خامة';
+
+  @override
+  String get catalogFormulaRawMaterial => 'الخامة';
+
+  @override
+  String get catalogFormulaPercentage => 'النسبة المئوية';
+
+  @override
+  String catalogFormulaTotal(String total) {
+    return 'الإجمالي: $total%';
+  }
+
+  @override
+  String get catalogFormulaTotalRequired =>
+      'يجب أن يساوي مجموع نسب المكونات 100% بالضبط.';
+
+  @override
+  String get catalogFormulaDuplicateMaterial =>
+      'لا يمكن تكرار الخامة داخل التركيبة.';
+
+  @override
+  String get catalogFormulaApprove => 'اعتماد التركيبة';
+
+  @override
+  String get catalogFormulaNewVersion => 'إنشاء إصدار جديد';
+
+  @override
+  String get catalogFormulaSetDefault => 'تعيين كافتراضية';
+
+  @override
+  String get catalogFormulaDefault => 'افتراضية';
+
+  @override
+  String get catalogFormulaSaved => 'تم حفظ التركيبة بنجاح.';
+
+  @override
+  String get catalogFormulaActionDone => 'تم تنفيذ إجراء التركيبة بنجاح.';
+
+  @override
+  String get catalogStatusDraft => 'مسودة';
+
+  @override
+  String get catalogStatusApproved => 'معتمدة';
+
+  @override
+  String get catalogStatusRetired => 'متوقفة';
+
+  @override
+  String get catalogStatusLegacy => 'قديمة غير مصنفة';
+
+  @override
+  String get catalogLookupHint => 'اكتب للبحث';
+
+  @override
+  String get catalogLookupEmpty => 'لا توجد خيارات مطابقة.';
+
+  @override
+  String get catalogLookupError => 'تعذر تحميل الخيارات.';
+
+  @override
+  String get catalogConfirmDelete =>
+      'هل تريد حذف هذا العنصر؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get catalogUnsavedProductPackages =>
+      'احفظ المنتج أولًا قبل إضافة مواصفات العبوات.';
+
+  @override
+  String get catalogFormInvalid => 'أكمل جميع الحقول المطلوبة بقيم صحيحة.';
+
+  @override
+  String get catalogLoadMore => 'تحميل المزيد';
+
+  @override
+  String get productionWorkflowTitle => 'مساحة عمل الإنتاج';
+
+  @override
+  String get productionWorkflowSubtitle =>
+      'متطلبات التركيبة وتحميل الصوامع والاستهلاك الفعلي والتشغيل والاستلام';
+
+  @override
+  String get productionPlannedQuantity => 'الكمية المخططة';
+
+  @override
+  String get productionUnit => 'الوحدة';
+
+  @override
+  String get productionLine => 'خط الإنتاج';
+
+  @override
+  String get productionSourceSalesOrder => 'أمر البيع المصدر';
+
+  @override
+  String get productionNotes => 'ملاحظات';
+
+  @override
+  String get productionOrderCreated => 'تم إنشاء أمر الإنتاج.';
+
+  @override
+  String get productionRequirements => 'متطلبات خامات التركيبة';
+
+  @override
+  String productionRequirementQuantity(String quantity) {
+    return 'المطلوب: $quantity كجم';
+  }
+
+  @override
+  String get productionSiloBalances => 'أرصدة صوامع الإنتاج';
+
+  @override
+  String productionSiloBalance(String quantity) {
+    return 'المتاح: $quantity كجم';
+  }
+
+  @override
+  String productionDeliveredTotal(String quantity) {
+    return 'المحمّل: $quantity كجم';
+  }
+
+  @override
+  String productionConsumedTotal(String quantity) {
+    return 'المستهلك: $quantity كجم';
+  }
+
+  @override
+  String productionRuntimeStatus(String status) {
+    return 'التشغيل: $status';
+  }
+
+  @override
+  String get productionEligibleSources => 'مصادر الخامة المؤهلة';
+
+  @override
+  String productionSourceAvailable(String quantity) {
+    return 'المتاح: $quantity كجم';
+  }
+
+  @override
+  String get productionSourcePackaged => 'دفعة خام معبأة';
+
+  @override
+  String get productionSourceBulk => 'مخزن صب (FIFO)';
+
+  @override
+  String get productionSourceRework => 'دفعة مرتجع';
+
+  @override
+  String get productionQuantity => 'الكمية المقاسة';
+
+  @override
+  String get productionActualQuantity => 'الوزن الفعلي المقاس';
+
+  @override
+  String get productionBagCount => 'عدد الأكياس';
+
+  @override
+  String get productionScaleImage => 'صورة الميزان';
+
+  @override
+  String get productionSelectScaleImage => 'اختيار صورة الميزان';
+
+  @override
+  String get productionDestinationSilo => 'الصومعة المستقبلة';
+
+  @override
+  String get productionDeliveryAction => 'تحميل إلى الصومعة';
+
+  @override
+  String get productionConsumptionAction => 'تسجيل الاستهلاك الفعلي';
+
+  @override
+  String get productionReverseAction => 'عكس الاستهلاك';
+
+  @override
+  String get productionReason => 'السبب';
+
+  @override
+  String get productionStopCategory => 'تصنيف التوقف';
+
+  @override
+  String get productionActionSuccess => 'تم تنفيذ إجراء الإنتاج بنجاح.';
+
+  @override
+  String get productionNoEligibleSources =>
+      'لا توجد مصادر مؤهلة متاحة لهذا المتطلب.';
+
+  @override
+  String get productionDeliveries => 'تحميلات الخامات';
+
+  @override
+  String get productionConsumptions => 'الاستهلاكات الفعلية للخامات';
+
+  @override
+  String get productionNoDeliveries => 'لم يتم تحميل خامات إلى الصوامع بعد.';
+
+  @override
+  String get productionNoConsumptions => 'لم يتم تسجيل استهلاك فعلي بعد.';
+
+  @override
+  String get productionWorkflowBlocked => 'هذا الإجراء متوقف حاليًا.';
+
+  @override
+  String get productionReceiveBatch => 'استلام دفعة منتج نهائي';
+
+  @override
+  String get productionPackageSpec => 'مواصفة العبوة';
+
+  @override
+  String get productionChangeFormula => 'تغيير التركيبة';
+
+  @override
+  String get productionStart => 'بدء الإنتاج';
+
+  @override
+  String get productionStop => 'إيقاف الإنتاج';
+
+  @override
+  String get productionResume => 'استئناف الإنتاج';
+
+  @override
+  String get productionComplete => 'إكمال الأمر';
+
+  @override
+  String get productionCancel => 'إلغاء الأمر';
+
+  @override
+  String get productionAbort => 'إجهاض الأمر';
+
+  @override
+  String get productionStopBreakdown => 'عطل';
+
+  @override
+  String get productionStopMaterialShortage => 'نقص خامات';
+
+  @override
+  String get productionStopMaintenance => 'صيانة';
+
+  @override
+  String get productionStopOperational => 'تشغيلي';
+
+  @override
+  String get productionStopQualityWait => 'انتظار الجودة';
+
+  @override
+  String get productionStopOther => 'أخرى';
+
+  @override
+  String get qualityWorkspaceTitle => 'مساحة قرار جودة المنتج';
+
+  @override
+  String get qualityOpenWorkspace => 'فتح مساحة القرار';
+
+  @override
+  String get qualityWorkspaceBatches => 'دفعات المنتج تحت حجز الجودة';
+
+  @override
+  String get qualityWorkspaceSamples => 'أدلة الاختبارات المعملية';
+
+  @override
+  String get qualityWorkspaceHistory => 'مراجعات قرار الجودة';
+
+  @override
+  String get qualityDecisionLocked =>
+      'تعديل القرار مقفول بسبب تخصيص مبيعات قائم.';
+
+  @override
+  String get qualityNoWorkspaceBatches =>
+      'لا توجد دفعة منتج تحت حجز الجودة حاليًا.';
+
+  @override
+  String get qualityNoWorkspaceSamples => 'لا توجد عينة إنتاج لهذا الأمر.';
+
+  @override
+  String get qualityBlockers => 'موانع إصدار القرار';
+
+  @override
+  String qualityBatchBagsSummary(
+    int total,
+    int hold,
+    int undecided,
+    int available,
+  ) {
+    return 'الإجمالي $total • الحجز $hold • غير المقرر $undecided • المتاح $available';
+  }
+
+  @override
+  String get qualityCreateDecision => 'إصدار قرار الجودة';
+
+  @override
+  String get qualityReviseDecision => 'إنشاء مراجعة للقرار';
+
+  @override
+  String get qualityOverallDecision => 'القرار العام';
+
+  @override
+  String get qualityDecisionAccepted => 'مقبول';
+
+  @override
+  String get qualityDecisionPartial => 'مرفوض جزئيًا';
+
+  @override
+  String get qualityDecisionRejected => 'مرفوض';
+
+  @override
+  String get qualityAffectedBags => 'الأكياس المتأثرة';
+
+  @override
+  String get qualityAcceptedBags => 'الأكياس المقبولة';
+
+  @override
+  String get qualityRejectedBags => 'الأكياس المرفوضة';
+
+  @override
+  String get qualityRejectionReason => 'سبب الرفض';
+
+  @override
+  String get qualityDisposition => 'مصير الأكياس المرفوضة';
+
+  @override
+  String get qualityDispositionHold => 'إبقاء تحت الحجز';
+
+  @override
+  String get qualityDispositionRework => 'إعادة تشغيل';
+
+  @override
+  String get qualityDispositionRepack => 'إعادة تعبئة';
+
+  @override
+  String get qualityDispositionWaste => 'هالك / بيع';
+
+  @override
+  String get qualityDispositionRelease => 'قبول وإتاحة';
+
+  @override
+  String get qualityOverrideReason => 'مبرر تجاوز نتيجة خارج المواصفة';
+
+  @override
+  String get qualityComments => 'ملاحظات القرار';
+
+  @override
+  String get qualityDecisionSaved => 'تم حفظ قرار الجودة ذريًا.';
+
+  @override
+  String get qualityResolveHold => 'حل الحجز';
+
+  @override
+  String get qualityQuarantine => 'نقل الدفعة للحجر';
+
+  @override
+  String get qualityQuarantineConfirm =>
+      'هل تريد نقل الأكياس المتاحة من الدفعة إلى الحجر؟';
+
+  @override
+  String get qualityTrace => 'تتبّع الدفعة';
+
+  @override
+  String get qualityTraceSources => 'مصادر الخامات';
+
+  @override
+  String get qualityTraceDecisions => 'قرارات الجودة';
+
+  @override
+  String get qualityTraceAllocations => 'تخصيصات العملاء';
+
+  @override
+  String qualityRevisionLabel(int revision) {
+    return 'المراجعة $revision';
+  }
+
+  @override
+  String get qualityOutOfSpec => 'خارج المواصفة';
+
+  @override
+  String get qualityWithinSpec => 'داخل المواصفة';
+
+  @override
+  String get qualityDecisionValidation =>
+      'أكمل قرار كل دفعة وتأكد من تطابق أعداد الأكياس قبل الحفظ.';
+
+  @override
+  String get qualityBlockerNoBatch => 'لا توجد دفعة بها أكياس تحت حجز الجودة.';
+
+  @override
+  String get qualityBlockerSampleRequired =>
+      'يلزم وجود عينة معملية مكتملة واحدة على الأقل.';
+
+  @override
+  String get qualityBlockerSalesLock => 'يوجد تخصيص مبيعات يمنع مراجعة القرار.';
+
+  @override
+  String get prodQualityCompleteSample => 'إكمال العينة';
+
+  @override
+  String get prodQualityCompleteSampleSuccess =>
+      'اكتملت العينة وأصبحت جاهزة لقرار الجودة.';
+
+  @override
+  String get qualityChemicalResult => 'كيميائي';
+
+  @override
+  String get qualityPhysicalResult => 'فيزيائي';
 }

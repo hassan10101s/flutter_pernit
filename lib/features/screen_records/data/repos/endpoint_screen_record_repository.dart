@@ -29,6 +29,14 @@ class EndpointScreenRecordRepository implements ScreenRecordRepository {
 
   @override
   Future<ApiResult<List<PernitScreenRecord>>> fetchRecords() async {
+    if (_isMissingConfiguration) {
+      return const ApiFailure(
+        Failure(
+          code: FailureCode.unknown,
+          messageKey: 'failureConfigurationMissing',
+        ),
+      );
+    }
     if (!_canUseRemote) {
       return ApiSuccess([..._records]);
     }
@@ -48,6 +56,14 @@ class EndpointScreenRecordRepository implements ScreenRecordRepository {
   Future<ApiResult<List<PernitScreenRecord>>> addRecord(
     PernitScreenRecord record,
   ) async {
+    if (_isMissingConfiguration) {
+      return const ApiFailure(
+        Failure(
+          code: FailureCode.unknown,
+          messageKey: 'failureConfigurationMissing',
+        ),
+      );
+    }
     if (!_canUseRemote) {
       _records.add(record);
       return ApiSuccess([..._records]);
@@ -71,6 +87,9 @@ class EndpointScreenRecordRepository implements ScreenRecordRepository {
     int index,
     PernitScreenRecord record,
   ) async {
+    if (_isMissingConfiguration) {
+      return _configurationFailure();
+    }
     if (index < 0 || index >= _records.length) {
       return ApiSuccess([..._records]);
     }
@@ -102,6 +121,9 @@ class EndpointScreenRecordRepository implements ScreenRecordRepository {
 
   @override
   Future<ApiResult<List<PernitScreenRecord>>> deleteRecord(int index) async {
+    if (_isMissingConfiguration) {
+      return _configurationFailure();
+    }
     if (index < 0 || index >= _records.length) {
       return ApiSuccess([..._records]);
     }
@@ -132,6 +154,20 @@ class EndpointScreenRecordRepository implements ScreenRecordRepository {
         _apiErrorHandler != null &&
         (_envConfig?.hasApiBaseUrl ?? false);
   }
+
+  bool get _isMissingConfiguration =>
+      _remoteDataSource != null &&
+      _apiErrorHandler != null &&
+      _envConfig != null &&
+      !_envConfig.hasApiBaseUrl;
+
+  ApiFailure<List<PernitScreenRecord>> _configurationFailure() =>
+      const ApiFailure(
+        Failure(
+          code: FailureCode.unknown,
+          messageKey: 'failureConfigurationMissing',
+        ),
+      );
 
   PernitScreenRecord _recordFromJson(Map<String, dynamic> json) {
     final fields = {

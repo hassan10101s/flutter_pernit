@@ -8,6 +8,7 @@ import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_icon_button.dart';
+import '../../domain/entities/raw_material_entry.dart';
 import '../../domain/entities/raw_material_entry_lookup.dart';
 
 class RawMaterialEntryForm extends StatefulWidget {
@@ -33,21 +34,16 @@ class RawMaterialEntryForm extends StatefulWidget {
 class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
   final _quantityController = TextEditingController();
   final _vehicleController = TextEditingController();
-  final _lotController = TextEditingController();
-  final _expiryController = TextEditingController();
 
-  LookupOption? _rawMaterial;
   LookupOption? _purchaseOrderDetail;
-  LookupOption? _warehouse;
   String? _driverName;
+  RawMaterialHandlingMode? _handlingMode;
   String? _errorMessage;
 
   @override
   void dispose() {
     _quantityController.dispose();
     _vehicleController.dispose();
-    _lotController.dispose();
-    _expiryController.dispose();
     super.dispose();
   }
 
@@ -116,18 +112,26 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                 children: [
                   _fieldBox(
                     width,
-                    _LookupAutocompleteField(
-                      label: l10n.entryRawMaterial,
-                      hint: l10n.rawMaterialHint,
-                      icon: Icons.category_outlined,
-                      options: widget.lookups.rawMaterials,
-                      selectedOption: _rawMaterial,
-                      onSelected: (option) {
-                        setState(() {
-                          _rawMaterial = option;
-                          _errorMessage = null;
-                        });
-                      },
+                    DropdownButtonFormField<RawMaterialHandlingMode>(
+                      initialValue: _handlingMode,
+                      decoration: InputDecoration(
+                        labelText: l10n.entryHandlingMode,
+                        prefixIcon: const Icon(Icons.inventory_2_outlined),
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: RawMaterialHandlingMode.packaged,
+                          child: Text(l10n.entryHandlingPackaged),
+                        ),
+                        DropdownMenuItem(
+                          value: RawMaterialHandlingMode.bulk,
+                          child: Text(l10n.entryHandlingBulk),
+                        ),
+                      ],
+                      onChanged: (value) => setState(() {
+                        _handlingMode = value;
+                        _errorMessage = null;
+                      }),
                     ),
                   ),
                   _fieldBox(
@@ -139,21 +143,6 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       options: widget.lookups.purchaseOrderDetails,
                       selectedOption: _purchaseOrderDetail,
                       onSelected: _selectPurchaseOrderDetail,
-                    ),
-                  ),
-                  _fieldBox(
-                    width,
-                    _LookupAutocompleteField(
-                      label: l10n.entryWarehouse,
-                      hint: l10n.entryWarehouseHint,
-                      icon: Icons.warehouse_outlined,
-                      options: widget.lookups.warehouses,
-                      selectedOption: _warehouse,
-                      onSelected: (option) {
-                        setState(() {
-                          _warehouse = option;
-                        });
-                      },
                     ),
                   ),
                   _fieldBox(
@@ -201,29 +190,6 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       ),
                     ),
                   ),
-                  _fieldBox(
-                    width,
-                    TextFormField(
-                      controller: _lotController,
-                      decoration: InputDecoration(
-                        labelText: l10n.entryLotNo,
-                        hintText: l10n.entryLotNoHint,
-                        prefixIcon: const Icon(Icons.numbers_outlined),
-                      ),
-                    ),
-                  ),
-                  _fieldBox(
-                    width,
-                    TextFormField(
-                      controller: _expiryController,
-                      keyboardType: TextInputType.datetime,
-                      decoration: InputDecoration(
-                        labelText: l10n.entryExpiryDate,
-                        hintText: l10n.entryExpiryDateHint,
-                        prefixIcon: const Icon(Icons.event_outlined),
-                      ),
-                    ),
-                  ),
                 ],
               );
             },
@@ -263,53 +229,30 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
     setState(() {
       _purchaseOrderDetail = option;
       _errorMessage = null;
-
-      final rawMaterialId = option.rawMaterialId;
-      if (rawMaterialId == null) {
-        return;
-      }
-
-      final matchingRawMaterial = widget.lookups.rawMaterials
-          .where((candidate) => candidate.id == rawMaterialId)
-          .firstOrNull;
-      if (matchingRawMaterial != null) {
-        _rawMaterial = matchingRawMaterial;
-      }
     });
   }
 
   void _submit() {
     final l10n = AppLocalizations.of(context)!;
     final quantity = double.tryParse(_quantityController.text.trim());
-    if (_rawMaterial == null ||
-        _purchaseOrderDetail == null ||
-        _warehouse == null ||
+    if (_purchaseOrderDetail == null ||
+        _handlingMode == null ||
+        _vehicleController.text.trim().isEmpty ||
+        _driverName?.trim().isEmpty != false ||
         quantity == null ||
         quantity <= 0) {
       setState(() => _errorMessage = l10n.entryRequiredFields);
       return;
     }
 
-    final expiryText = _expiryController.text.trim();
-    final expiryDate = expiryText.isEmpty
-        ? null
-        : DateTime.tryParse(expiryText);
-    if (expiryText.isNotEmpty && expiryDate == null) {
-      setState(() => _errorMessage = l10n.entryInvalidDate);
-      return;
-    }
-
     setState(() => _errorMessage = null);
     widget.onSubmit(
       RawMaterialEntryDraft(
-        rawMaterialId: _rawMaterial!.id,
-        purchaseOrderDetailId: _purchaseOrderDetail?.id,
-        warehouseId: _warehouse?.id,
+        purchaseOrderDetailId: _purchaseOrderDetail!.id,
         quantityFromSupplier: quantity,
         vehicleNo: _blankAsNull(_vehicleController.text),
         driverName: _blankAsNull(_driverName),
-        lotNo: _blankAsNull(_lotController.text),
-        expiryDate: expiryDate,
+        handlingMode: _handlingMode!,
       ),
     );
   }

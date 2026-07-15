@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'raw_material_entry.dart';
+
 class LookupOption extends Equatable {
   final int id;
   final String label;
@@ -56,42 +58,55 @@ class RawMaterialEntryLookups extends Equatable {
 }
 
 class RawMaterialEntryDraft extends Equatable {
-  final int rawMaterialId;
-  final int? purchaseOrderDetailId;
-  final int? warehouseId;
+  final int purchaseOrderDetailId;
   final double quantityFromSupplier;
   final String? vehicleNo;
   final String? driverName;
-  final String? lotNo;
-  final DateTime? expiryDate;
+  final RawMaterialHandlingMode handlingMode;
 
   const RawMaterialEntryDraft({
-    required this.rawMaterialId,
     required this.purchaseOrderDetailId,
-    required this.warehouseId,
     required this.quantityFromSupplier,
     required this.vehicleNo,
     required this.driverName,
-    required this.lotNo,
-    required this.expiryDate,
+    this.handlingMode = RawMaterialHandlingMode.packaged,
   });
 
   bool get isValid {
-    return rawMaterialId > 0 &&
-        purchaseOrderDetailId != null &&
-        warehouseId != null &&
-        quantityFromSupplier > 0;
+    return purchaseOrderDetailId > 0 &&
+        quantityFromSupplier > 0 &&
+        vehicleNo?.trim().isNotEmpty == true &&
+        driverName?.trim().isNotEmpty == true &&
+        handlingMode != RawMaterialHandlingMode.unspecified;
   }
 
   @override
   List<Object?> get props => [
-    rawMaterialId,
     purchaseOrderDetailId,
-    warehouseId,
     quantityFromSupplier,
     vehicleNo,
     driverName,
-    lotNo,
-    expiryDate,
+    handlingMode,
   ];
+}
+
+class RawMaterialStorageDraft extends Equatable {
+  final int batchId;
+  final int warehouseId;
+  final String supplierLotNo;
+  final DateTime? expiryDate;
+
+  const RawMaterialStorageDraft({
+    required this.batchId,
+    required this.warehouseId,
+    required this.supplierLotNo,
+    this.expiryDate,
+  });
+
+  bool get isValid {
+    return batchId > 0 && warehouseId > 0 && supplierLotNo.trim().isNotEmpty;
+  }
+
+  @override
+  List<Object?> get props => [batchId, warehouseId, supplierLotNo, expiryDate];
 }

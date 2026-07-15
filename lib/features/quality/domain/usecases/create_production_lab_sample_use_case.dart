@@ -7,13 +7,6 @@ class CreateProductionLabSampleUseCase {
 
   CreateProductionLabSampleUseCase(this._repository);
 
-  Future<ApiResult<ProductionLabSample>> call(
-    int productionOrderId, {
-    String? quantityTaken,
-  }) {
-    return _repository.createSample(
-      productionOrderId,
-      quantityTaken: quantityTaken,
-    );
-  }
+  Future<ApiResult<ProductionLabSample>> call(int productionOrderId) =>
+      _repository.createSample(productionOrderId);
 }

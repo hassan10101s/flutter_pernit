@@ -299,62 +299,107 @@ class _ProgressStepper extends StatelessWidget {
             : '',
       ),
       _StepInfo(
-        label: l10n.cardStepperQc,
-        icon: Icons.verified_user_outlined,
+        label: l10n.cardStepperDecision,
+        icon: Icons.gavel_outlined,
         detail: lastQc != null
-            ? l10n.cardStepperBy(lastQc.checkedByName)
+            ? isRejected
+                  ? l10n.cardStepperRejected
+                  : l10n.cardStepperApproved
             : l10n.cardStepperPending,
         time: lastQc != null ? _figmaTime(lastQc.timestamp) : '',
       ),
       _StepInfo(
-        label: l10n.cardStepperDecision,
-        icon: Icons.gavel_outlined,
+        label: l10n.rawReceivingRecordStorage,
+        icon: Icons.warehouse_outlined,
         detail: isRejected
-            ? l10n.cardStepperRejected
+            ? l10n.rawWorkflowNotApplicable
+            : entry.warehouseEnteredAt != null
+            ? entry.lotNo ?? l10n.rawReceivingStorageSuccess
             : entry.status == RawMaterialEntryStatus.approved
-            ? l10n.cardStepperApproved
+            ? l10n.rawReceivingAwaitingStorage
             : l10n.cardStepperPending,
-        time: entry.status.isClosed && entry.updatedAt != null
-            ? _figmaTime(entry.updatedAt!)
-            : '',
+        time: _figmaTime(entry.warehouseEnteredAt),
+      ),
+      _StepInfo(
+        label: l10n.rawWorkflowInventoryReceipt,
+        icon: Icons.scale_outlined,
+        detail: entry.isInStock
+            ? l10n.rawWorkflowInventoryReceived
+            : isRejected
+            ? l10n.rawWorkflowNotApplicable
+            : entry.warehouseEnteredAt != null
+            ? l10n.rawWorkflowAwaitingWeight
+            : l10n.cardStepperPending,
+        time: _figmaTime(entry.measuredAt),
+      ),
+      _StepInfo(
+        label: l10n.rawReceivingReleaseVehicle,
+        icon: Icons.exit_to_app_rounded,
+        detail: entry.vehicleExitedAt != null
+            ? l10n.rawReceivingComplete
+            : isRejected
+            ? l10n.rawWorkflowNotApplicable
+            : entry.measuredAt != null
+            ? l10n.rawReceivingAwaitingRelease
+            : l10n.cardStepperPending,
+        time: _figmaTime(entry.vehicleExitedAt),
       ),
     ];
 
-    return SizedBox(
-      height: 104,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(
-            left: 32,
-            right: 32,
-            top: 44,
-            child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth = constraints.maxWidth < 620
+            ? 620.0
+            : constraints.maxWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: contentWidth,
+            height: 104,
+            child: Stack(
+              alignment: Alignment.topCenter,
               children: [
-                Expanded(
-                  flex: activeIndex.clamp(0, 4),
-                  child: Container(height: 2, color: PernitColors.success),
+                Positioned(
+                  left: 40,
+                  right: 40,
+                  top: 44,
+                  child: Row(
+                    children: [
+                      if (activeIndex > 0)
+                        Expanded(
+                          flex: activeIndex.clamp(1, 6),
+                          child: Container(
+                            height: 2,
+                            color: PernitColors.success,
+                          ),
+                        ),
+                      if (activeIndex < 6)
+                        Expanded(
+                          flex: 6 - activeIndex.clamp(0, 5),
+                          child: Container(
+                            height: 2,
+                            color: PernitColors.borderMuted,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                Expanded(
-                  flex: 4 - activeIndex.clamp(0, 4),
-                  child: Container(height: 2, color: PernitColors.borderMuted),
+                Row(
+                  children: [
+                    for (var index = 0; index < steps.length; index += 1)
+                      Expanded(
+                        child: _StepperStep(
+                          info: steps[index],
+                          state: _stepVisualState(index, activeIndex, entry),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-          Row(
-            children: [
-              for (var index = 0; index < steps.length; index += 1)
-                Expanded(
-                  child: _StepperStep(
-                    info: steps[index],
-                    state: _stepVisualState(index, activeIndex, entry.status),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -490,12 +535,15 @@ PernitStatusBadgeTone _statusBadgeTone(RawMaterialEntryStatus status) {
 _StepVisualState _stepVisualState(
   int index,
   int activeIndex,
-  RawMaterialEntryStatus status,
+  RawMaterialEntry entry,
 ) {
-  if (status == RawMaterialEntryStatus.rejected && index == 4) {
+  if (entry.status == RawMaterialEntryStatus.rejected && index == 3) {
     return _StepVisualState.rejected;
   }
-  if (status == RawMaterialEntryStatus.approved && index == 4) {
+  if (entry.status == RawMaterialEntryStatus.approved && index == 3) {
+    return _StepVisualState.completed;
+  }
+  if (entry.vehicleExitedAt != null && index == 6) {
     return _StepVisualState.completed;
   }
   if (index < activeIndex) {
@@ -508,12 +556,18 @@ _StepVisualState _stepVisualState(
 }
 
 int _activeStepIndex(RawMaterialEntry entry) {
+  if (entry.status == RawMaterialEntryStatus.approved) {
+    if (entry.warehouseEnteredAt == null) return 4;
+    if (entry.measuredAt == null) return 5;
+    return 6;
+  }
   return switch (entry.status) {
-    RawMaterialEntryStatus.arrived => 1,
+    RawMaterialEntryStatus.arrived => 0,
     RawMaterialEntryStatus.sampleTaken => 1,
     RawMaterialEntryStatus.labPending => 2,
     RawMaterialEntryStatus.qcPending => 3,
-    RawMaterialEntryStatus.approved || RawMaterialEntryStatus.rejected => 4,
+    RawMaterialEntryStatus.approved => 4,
+    RawMaterialEntryStatus.rejected => 3,
   };
 }
 

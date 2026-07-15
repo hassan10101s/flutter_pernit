@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../core/analytics/analytics_service.dart';
 import '../core/di/dependency_injection.dart';
 import '../core/localization/generated/app_localizations.dart';
 import '../core/routing/app_router.dart';
@@ -25,6 +26,7 @@ class PernitApp extends StatelessWidget {
         return MaterialApp(
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
+          navigatorObservers: [sl<AnalyticsService>().getObserver()],
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
           theme: ThemeData(
             useMaterial3: true,

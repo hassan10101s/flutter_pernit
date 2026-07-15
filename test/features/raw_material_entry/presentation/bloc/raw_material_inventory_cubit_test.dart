@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pernit/core/errors/api_result.dart';
+import 'package:flutter_pernit/core/domain/entities/workflow_info.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/inventory_workflow.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry_lookup.dart';
@@ -68,6 +69,10 @@ RawMaterialInventoryCubit _cubit(_MockRawRepository repository) {
   return RawMaterialInventoryCubit(
     LoadRawMaterialWorkflowUseCase(repository),
     RecordRawMaterialActualWeightUseCase(repository),
+    LoadRawMaterialReceivingWorkflowUseCase(repository),
+    ReleaseRawMaterialVehicleUseCase(repository),
+    RecordRawMaterialStorageUseCase(repository),
+    LoadRawMaterialStorageWarehousesUseCase(repository),
     LoadRawMaterialStockUseCase(repository),
     LoadRawMaterialStockMovementsUseCase(repository),
     CreateRawMaterialStockMovementUseCase(repository),
@@ -83,7 +88,8 @@ RawMaterialEntryPage _emptyPage() {
   );
 }
 
-class _MockRawRepository implements RawMaterialEntryRepository {
+class _MockRawRepository
+    implements RawMaterialEntryRepository, RawMaterialReceivingRepository {
   final ApiResult<RawMaterialEntryPage> queueResult;
   final bool infinitePages;
   final bool manyItemsPerPage;
@@ -207,6 +213,23 @@ class _MockRawRepository implements RawMaterialEntryRepository {
     required double measuredQuantity,
     required String measuredImagePath,
   }) => Future.value(const ApiSuccess(true));
+
+  @override
+  Future<ApiResult<WorkflowInfo>> fetchReceivingWorkflow(int batchId) async {
+    return const ApiSuccess(
+      WorkflowInfo(progressPercent: '0', availableActions: [], blockers: []),
+    );
+  }
+
+  @override
+  Future<ApiResult<bool>> releaseVehicle(int batchId) async {
+    return const ApiSuccess(true);
+  }
+
+  @override
+  Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft) async {
+    return const ApiSuccess(true);
+  }
 
   @override
   Future<ApiResult<List<LookupOption>>> fetchProducts({String? search}) =>

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/errors/api_result.dart';
+import '../../../core/pagination/paginated_page.dart';
 
 class ProductionLookup extends Equatable {
   final int id;
@@ -19,22 +20,7 @@ class ProductionLookup extends Equatable {
   List<Object?> get props => [id, label, subtitle, metadata];
 }
 
-class ProductionPage<T> extends Equatable {
-  final List<T> items;
-  final int page;
-  final int totalCount;
-  final bool hasMore;
-
-  const ProductionPage({
-    required this.items,
-    required this.page,
-    required this.totalCount,
-    required this.hasMore,
-  });
-
-  @override
-  List<Object?> get props => [items, page, totalCount, hasMore];
-}
+typedef ProductionPage<T> = PaginatedPage<T>;
 
 class ProductionOrder extends Equatable {
   final int id;

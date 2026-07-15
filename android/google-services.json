@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "308137341906",
+    "project_id": "pernit-9ae12-hassan",
+    "storage_bucket": "pernit-9ae12-hassan.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:308137341906:android:da470fb6d97a32bfaa4e0b",
+        "android_client_info": {
+          "package_name": "com.example.flutter_pernit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBor1tWTLDbkM-WU1RyD52HML8NLvUQjHY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

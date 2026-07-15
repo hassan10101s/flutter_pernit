@@ -311,4 +311,16 @@ class _FakeNotificationDeviceStore implements NotificationDeviceStore {
   Future<void> clearDeviceId() async {
     deviceId = null;
   }
+
+  final displayedNotificationIds = <int>{};
+
+  @override
+  Future<bool> hasDisplayedNotification(int notificationId) async {
+    return displayedNotificationIds.contains(notificationId);
+  }
+
+  @override
+  Future<void> rememberDisplayedNotification(int notificationId) async {
+    displayedNotificationIds.add(notificationId);
+  }
 }

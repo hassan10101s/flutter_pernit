@@ -1,0 +1,1549 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../core/bloc/safe_cubit.dart';
+import '../../../core/di/dependency_injection.dart';
+import '../../../core/domain/entities/workflow_info.dart';
+import '../../../core/errors/api_result.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/localization/failure_message_localizer.dart';
+import '../../../core/localization/generated/app_localizations.dart';
+import '../../../design_system/feedback/pernit_feedback.dart';
+import '../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
+import '../../../design_system/status_indicators/pernit_status_badge.dart';
+import '../../../design_system/tokens/pernit_colors.dart';
+import '../../../design_system/widgets/pernit_button.dart';
+import '../domain/production_domain.dart';
+import '../domain/production_workflow_domain.dart';
+
+sealed class ProductionWorkflowState extends Equatable {
+  final ProductionWorkflowOrder? order;
+  final WorkflowInfo? workflow;
+  final List<EligibleMaterialSource> sources;
+  final int? sourceRequirementId;
+  final bool loading;
+  final bool submitting;
+  final Failure? failure;
+
+  const ProductionWorkflowState({
+    this.order,
+    this.workflow,
+    this.sources = const [],
+    this.sourceRequirementId,
+    this.loading = false,
+    this.submitting = false,
+    this.failure,
+  });
+
+  @override
+  List<Object?> get props => [
+    order,
+    workflow,
+    sources,
+    sourceRequirementId,
+    loading,
+    submitting,
+    failure,
+  ];
+}
+
+final class ProductionWorkflowReady extends ProductionWorkflowState {
+  const ProductionWorkflowReady({
+    super.order,
+    super.workflow,
+    super.sources,
+    super.sourceRequirementId,
+  });
+}
+
+final class ProductionWorkflowLoading extends ProductionWorkflowState {
+  const ProductionWorkflowLoading({super.order, super.workflow})
+    : super(loading: true);
+}
+
+final class ProductionWorkflowSubmitting extends ProductionWorkflowState {
+  const ProductionWorkflowSubmitting({required super.order, super.workflow})
+    : super(submitting: true);
+}
+
+final class ProductionWorkflowFailure extends ProductionWorkflowState {
+  const ProductionWorkflowFailure(
+    Failure failure, {
+    super.order,
+    super.workflow,
+  }) : super(failure: failure);
+}
+
+class ProductionWorkflowCubit extends SafeCubit<ProductionWorkflowState> {
+  final ProductionWorkflowRepository _repository;
+  final LoadProductionWorkflowUseCase _load;
+
+  ProductionWorkflowCubit(this._repository, this._load)
+    : super(const ProductionWorkflowReady());
+
+  Future<void> load(int id) async {
+    safeEmit(
+      ProductionWorkflowLoading(order: state.order, workflow: state.workflow),
+    );
+    final result = await _load(id);
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(ProductionWorkflowReady(order: data.$1, workflow: data.$2));
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductionWorkflowFailure(
+            failure,
+            order: state.order,
+            workflow: state.workflow,
+          ),
+        );
+    }
+  }
+
+  Future<List<EligibleMaterialSource>> loadSources(
+    int orderId,
+    int requirementId,
+  ) async {
+    final result = await _repository.loadEligibleSources(
+      orderId,
+      requirementId,
+    );
+    return switch (result) {
+      ApiSuccess(:final data) => data.items,
+      ApiFailure(:final failure) => _sourceFailure(failure),
+    };
+  }
+
+  List<EligibleMaterialSource> _sourceFailure(Failure failure) {
+    safeEmit(
+      ProductionWorkflowFailure(
+        failure,
+        order: state.order,
+        workflow: state.workflow,
+      ),
+    );
+    return const [];
+  }
+
+  Future<List<ProductionLookup>> search(
+    ProductionWorkflowLookupType type,
+    String query, {
+    int? productId,
+  }) async {
+    final result = await _repository.searchLookups(
+      type,
+      search: query,
+      productId: productId,
+    );
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure() => const [],
+    };
+  }
+
+  Future<bool> reserve(List<MaterialReservationDraft> items) =>
+      _write((id) => _repository.reserve(id, items));
+
+  Future<bool> deliver(MaterialDeliveryDraft draft) =>
+      _write((id) => _repository.deliver(id, draft));
+
+  Future<bool> consume(MaterialConsumptionDraft draft) =>
+      _write((id) => _repository.consume(id, draft));
+
+  Future<bool> reverse(
+    int consumptionId, {
+    required String quantity,
+    required String unit,
+    required String reason,
+  }) => _write(
+    (id) => _repository.reverseConsumption(
+      id,
+      consumptionId,
+      quantity: quantity,
+      unit: unit,
+      reason: reason,
+    ),
+  );
+
+  Future<bool> action(String endpointAction, {Map<String, dynamic>? data}) =>
+      _write((id) => _repository.executeAction(id, endpointAction, data: data));
+
+  Future<bool> _write(
+    Future<ApiResult<bool>> Function(int orderId) request,
+  ) async {
+    final order = state.order;
+    if (order == null) return false;
+    safeEmit(
+      ProductionWorkflowSubmitting(order: order, workflow: state.workflow),
+    );
+    final result = await request(order.id);
+    switch (result) {
+      case ApiSuccess():
+        await load(order.id);
+        return true;
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductionWorkflowFailure(
+            failure,
+            order: order,
+            workflow: state.workflow,
+          ),
+        );
+        return false;
+    }
+  }
+}
+
+sealed class ProductionCreateState extends Equatable {
+  final bool submitting;
+  final Failure? failure;
+  final ProductionWorkflowOrder? created;
+  const ProductionCreateState({
+    this.submitting = false,
+    this.failure,
+    this.created,
+  });
+  @override
+  List<Object?> get props => [submitting, failure, created];
+}
+
+final class ProductionCreateReady extends ProductionCreateState {
+  const ProductionCreateReady();
+}
+
+final class ProductionCreateSubmitting extends ProductionCreateState {
+  const ProductionCreateSubmitting() : super(submitting: true);
+}
+
+final class ProductionCreateFailure extends ProductionCreateState {
+  const ProductionCreateFailure(Failure failure) : super(failure: failure);
+}
+
+final class ProductionCreateSuccess extends ProductionCreateState {
+  const ProductionCreateSuccess(ProductionWorkflowOrder order)
+    : super(created: order);
+}
+
+class ProductionCreateCubit extends SafeCubit<ProductionCreateState> {
+  final ProductionWorkflowRepository _repository;
+  ProductionCreateCubit(this._repository)
+    : super(const ProductionCreateReady());
+
+  Future<List<ProductionLookup>> search(
+    ProductionWorkflowLookupType type,
+    String query, {
+    int? productId,
+  }) async {
+    final result = await _repository.searchLookups(
+      type,
+      search: query,
+      productId: productId,
+    );
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure() => const [],
+    };
+  }
+
+  Future<void> create(ProductionCreateDraft draft) async {
+    safeEmit(const ProductionCreateSubmitting());
+    final result = await _repository.createOrder(draft);
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(ProductionCreateSuccess(data));
+      case ApiFailure(:final failure):
+        safeEmit(ProductionCreateFailure(failure));
+    }
+  }
+}
+
+class ProductionCreateWorkflowScreen extends StatelessWidget {
+  const ProductionCreateWorkflowScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => sl<ProductionCreateCubit>(),
+    child: const _ProductionCreateView(),
+  );
+}
+
+class _ProductionCreateView extends StatefulWidget {
+  const _ProductionCreateView();
+  @override
+  State<_ProductionCreateView> createState() => _ProductionCreateViewState();
+}
+
+class _ProductionCreateViewState extends State<_ProductionCreateView> {
+  final _quantity = TextEditingController();
+  final _scheduled = TextEditingController();
+  final _notes = TextEditingController();
+  ProductionLookup? _product;
+  ProductionLookup? _formula;
+  ProductionLookup? _line;
+  ProductionLookup? _warehouse;
+  ProductionLookup? _salesOrder;
+  String _unit = 'ton';
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _scheduled.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return BlocConsumer<ProductionCreateCubit, ProductionCreateState>(
+      listener: (context, state) {
+        if (state.failure != null) _failure(context, state.failure!);
+        if (state.created != null) {
+          PernitFeedback.success(context, l10n.productionOrderCreated);
+          Navigator.of(context).pop(state.created!.id);
+        }
+      },
+      builder: (context, state) => Scaffold(
+        appBar: AppBar(title: Text(l10n.productionCreateOrder)),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+          children: [
+            _CreateLookup(
+              type: ProductionWorkflowLookupType.products,
+              label: l10n.productionProductName,
+              selected: _product,
+              onSelected: (value) => setState(() {
+                _product = value;
+                _formula = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+            _CreateLookup(
+              type: ProductionWorkflowLookupType.formulas,
+              label: l10n.productionFormula,
+              selected: _formula,
+              productId: _product?.id,
+              enabled: _product != null,
+              onSelected: (value) => setState(() => _formula = value),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _quantity,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                      labelText: l10n.productionPlannedQuantity,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                DropdownButton<String>(
+                  value: _unit,
+                  items: const [
+                    DropdownMenuItem(value: 'kg', child: Text('kg')),
+                    DropdownMenuItem(value: 'ton', child: Text('ton')),
+                  ],
+                  onChanged: (value) => setState(() => _unit = value ?? 'kg'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _CreateLookup(
+              type: ProductionWorkflowLookupType.productionLines,
+              label: l10n.productionLine,
+              selected: _line,
+              onSelected: (value) => setState(() => _line = value),
+            ),
+            const SizedBox(height: 12),
+            _CreateLookup(
+              type: ProductionWorkflowLookupType.warehouses,
+              label: l10n.productionWarehouse,
+              selected: _warehouse,
+              onSelected: (value) => setState(() => _warehouse = value),
+            ),
+            const SizedBox(height: 12),
+            _CreateLookup(
+              type: ProductionWorkflowLookupType.salesOrders,
+              label:
+                  '${l10n.productionSourceSalesOrder} (${l10n.catalogOptionalField})',
+              selected: _salesOrder,
+              optional: true,
+              onSelected: (value) => setState(() => _salesOrder = value),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _scheduled,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: l10n.productionScheduledStart,
+                hintText: l10n.productionScheduledStartHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: l10n.productionNotes),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.all(16),
+          child: PernitButton(
+            label: l10n.commonCreate,
+            isLoading: state.submitting,
+            onPressed: _submit,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    final draft = ProductionCreateDraft(
+      productId: _product?.id ?? 0,
+      formulaId: _formula?.id ?? 0,
+      plannedQuantity: _quantity.text,
+      plannedUnit: _unit,
+      productionLineId: _line?.id ?? 0,
+      warehouseId: _warehouse?.id ?? 0,
+      scheduledStart: DateTime.tryParse(_scheduled.text.trim()),
+      sourceSalesOrderId: _salesOrder?.id,
+      notes: _notes.text,
+    );
+    if (!draft.isValid) {
+      PernitFeedback.warning(
+        context,
+        AppLocalizations.of(context)!.catalogFormInvalid,
+      );
+      return;
+    }
+    context.read<ProductionCreateCubit>().create(draft);
+  }
+}
+
+class ProductionWorkflowScreen extends StatelessWidget {
+  final int orderId;
+  const ProductionWorkflowScreen({super.key, required this.orderId});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => sl<ProductionWorkflowCubit>()..load(orderId),
+    child: _ProductionWorkflowView(orderId: orderId),
+  );
+}
+
+class _ProductionWorkflowView extends StatelessWidget {
+  final int orderId;
+  const _ProductionWorkflowView({required this.orderId});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return BlocConsumer<ProductionWorkflowCubit, ProductionWorkflowState>(
+      listener: (context, state) {
+        if (state.failure != null) _failure(context, state.failure!);
+      },
+      builder: (context, state) {
+        final order = state.order;
+        if (state.loading && order == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (order == null) {
+          return Scaffold(
+            appBar: AppBar(title: Text(l10n.productionWorkflowTitle)),
+            body: Center(
+              child: PernitButton(
+                label: l10n.commonRetry,
+                fullWidth: false,
+                onPressed: () =>
+                    context.read<ProductionWorkflowCubit>().load(orderId),
+              ),
+            ),
+          );
+        }
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(order.orderNo),
+            actions: [
+              IconButton(
+                tooltip: l10n.commonRetry,
+                onPressed: state.submitting
+                    ? null
+                    : () => context.read<ProductionWorkflowCubit>().load(
+                        order.id,
+                      ),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+          body: RefreshIndicator(
+            onRefresh: () =>
+                context.read<ProductionWorkflowCubit>().load(order.id),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 90),
+              children: [
+                _OrderSummary(order: order),
+                const SizedBox(height: 12),
+                _WorkflowActions(order: order, workflow: state.workflow),
+                const SizedBox(height: 18),
+                _title(context, l10n.productionRequirements),
+                ...order.currentRequirements.map(
+                  (requirement) => _RequirementCard(
+                    order: order,
+                    requirement: requirement,
+                    workflow: state.workflow,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _title(context, l10n.productionSiloBalances),
+                ...order.silos.map(
+                  (silo) => ListTile(
+                    leading: const Icon(Icons.storage_rounded),
+                    title: Text('${silo.code} — ${silo.name}'),
+                    subtitle: Text(
+                      l10n.productionSiloBalance(silo.availableQuantityKg),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _HistorySection(order: order),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OrderSummary extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  const _OrderSummary({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    order.productName,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                PernitStatusBadge(
+                  label: order.status,
+                  tone: _tone(order.status),
+                  minWidth: 0,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('${order.formulaName} • ${order.productionLineName}'),
+            Text(
+              '${l10n.productionPlannedQuantity}: ${order.plannedQuantityKg} kg',
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                Text(l10n.productionDeliveredTotal(order.totalDeliveredKg)),
+                Text(l10n.productionConsumedTotal(order.totalConsumedKg)),
+                Text(l10n.productionRuntimeStatus(order.runtimeStatus)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequirementCard extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  final ProductionRequirement requirement;
+  final WorkflowInfo? workflow;
+
+  const _RequirementCard({
+    required this.order,
+    required this.requirement,
+    required this.workflow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final reserve = _action(workflow, 'reserve_materials');
+    final deliver = _action(workflow, 'record_material_delivery');
+    final consume = _action(workflow, 'record_material_consumption');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(requirement.rawMaterialName),
+            Text(
+              l10n.productionRequirementQuantity(
+                requirement.requiredQuantityKg,
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _smallAction(
+                  context,
+                  l10n.productionReserveMaterials,
+                  Icons.lock_outline_rounded,
+                  reserve?.allowed == true
+                      ? () => _reserveDialog(context, order, requirement)
+                      : null,
+                ),
+                _smallAction(
+                  context,
+                  l10n.productionDeliveryAction,
+                  Icons.move_to_inbox_outlined,
+                  deliver?.allowed == true
+                      ? () => _deliveryDialog(context, order, requirement)
+                      : null,
+                ),
+                _smallAction(
+                  context,
+                  l10n.productionConsumptionAction,
+                  Icons.playlist_add_check_rounded,
+                  consume?.allowed == true
+                      ? () => _consumptionDialog(context, order, requirement)
+                      : null,
+                ),
+              ],
+            ),
+            ...[reserve, deliver, consume]
+                .whereType<WorkflowAction>()
+                .where((item) => !item.allowed && item.blockers.isNotEmpty)
+                .map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      item.blockers.first.message,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: PernitColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkflowActions extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  final WorkflowInfo? workflow;
+  const _WorkflowActions({required this.order, required this.workflow});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final definitions = <(String, String, IconData, String)>[
+      (
+        'start_production',
+        l10n.productionStart,
+        Icons.play_arrow_rounded,
+        'start-production',
+      ),
+      (
+        'stop_production',
+        l10n.productionStop,
+        Icons.stop_rounded,
+        'stop-production',
+      ),
+      (
+        'resume_production',
+        l10n.productionResume,
+        Icons.restart_alt_rounded,
+        'resume-production',
+      ),
+      (
+        'change_formula',
+        l10n.productionChangeFormula,
+        Icons.functions_rounded,
+        'change-formula',
+      ),
+      (
+        'receive_finished_batch',
+        l10n.productionReceiveBatch,
+        Icons.inventory_rounded,
+        'receive-finished-batch',
+      ),
+      ('complete', l10n.productionComplete, Icons.task_alt_rounded, 'complete'),
+      ('cancel', l10n.productionCancel, Icons.cancel_outlined, 'cancel'),
+      ('abort', l10n.productionAbort, Icons.warning_amber_rounded, 'abort'),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: definitions
+          .map((definition) {
+            final action = _action(workflow, definition.$1);
+            return ActionChip(
+              avatar: Icon(definition.$3, size: 18),
+              label: Text(definition.$2),
+              onPressed: action?.allowed == true
+                  ? () => _runWorkflowAction(
+                      context,
+                      order,
+                      definition.$1,
+                      definition.$4,
+                    )
+                  : null,
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+}
+
+class _HistorySection extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  const _HistorySection({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title(context, l10n.productionDeliveries),
+        if (order.deliveries.isEmpty)
+          Text(l10n.productionNoDeliveries)
+        else
+          ...order.deliveries.map(
+            (item) => ListTile(
+              leading: Icon(
+                item.varianceWarning
+                    ? Icons.warning_amber_rounded
+                    : Icons.move_to_inbox_outlined,
+              ),
+              title: Text(item.sourceLabel),
+              subtitle: Text('${item.deliveredQuantityKg} kg'),
+            ),
+          ),
+        const SizedBox(height: 16),
+        _title(context, l10n.productionConsumptions),
+        if (order.consumptions.isEmpty)
+          Text(l10n.productionNoConsumptions)
+        else
+          ...order.consumptions.map(
+            (item) => ListTile(
+              leading: Icon(
+                item.isReversal
+                    ? Icons.undo_rounded
+                    : Icons.remove_circle_outline,
+              ),
+              title: Text(item.rawMaterialName),
+              subtitle: Text('${item.consumedQuantityKg} kg'),
+              trailing: item.isReversal
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.productionReverseAction,
+                      onPressed: () => _reverseDialog(context, item),
+                      icon: const Icon(Icons.undo_rounded),
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CreateLookup extends StatelessWidget {
+  final ProductionWorkflowLookupType type;
+  final String label;
+  final ProductionLookup? selected;
+  final ValueChanged<ProductionLookup?> onSelected;
+  final int? productId;
+  final bool enabled;
+  final bool optional;
+
+  const _CreateLookup({
+    required this.type,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.productId,
+    this.enabled = true,
+    this.optional = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (!enabled) {
+      return InputDecorator(
+        decoration: InputDecoration(labelText: label, enabled: false),
+        child: const Text('-'),
+      );
+    }
+    final cubit = context.read<ProductionCreateCubit>();
+    return PernitLookupAutocompleteField<int>(
+      key: ValueKey('$type-${selected?.id}'),
+      selectedItem: selected == null
+          ? null
+          : PernitLookupItem(value: selected!.id, label: selected!.label),
+      fetchItems: (query) async =>
+          (await cubit.search(type, query, productId: productId))
+              .map(
+                (item) => PernitLookupItem(
+                  value: item.id,
+                  label: item.label,
+                  subtitle: item.subtitle,
+                ),
+              )
+              .toList(growable: false),
+      onSelected: (item) => onSelected(
+        ProductionLookup(
+          id: item.value,
+          label: item.label,
+          subtitle: item.subtitle,
+        ),
+      ),
+      onCleared: optional ? () => onSelected(null) : null,
+      labelText: label,
+      hintText: l10n.catalogLookupHint,
+      emptyText: l10n.catalogLookupEmpty,
+      errorText: l10n.catalogLookupError,
+      loadingText: l10n.commonLoading,
+      retryText: l10n.commonRetry,
+    );
+  }
+}
+
+Future<void> _reserveDialog(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+  ProductionRequirement requirement,
+) async {
+  final cubit = context.read<ProductionWorkflowCubit>();
+  final sources = (await cubit.loadSources(
+    order.id,
+    requirement.id,
+  )).where((item) => item.canReserve).toList(growable: false);
+  if (!context.mounted) return;
+  if (sources.isEmpty) {
+    PernitFeedback.warning(
+      context,
+      AppLocalizations.of(context)!.productionNoEligibleSources,
+    );
+    return;
+  }
+  final selection = await _sourceQuantityDialog(
+    context,
+    sources: sources,
+    title: AppLocalizations.of(context)!.productionReserveMaterials,
+  );
+  if (selection == null || !context.mounted) return;
+  final ok = await cubit.reserve([
+    MaterialReservationDraft(
+      requirementId: requirement.id,
+      source: selection.$1,
+      quantity: selection.$2,
+      unit: selection.$3,
+    ),
+  ]);
+  if (ok && context.mounted) _success(context);
+}
+
+Future<void> _deliveryDialog(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+  ProductionRequirement requirement,
+) async {
+  final cubit = context.read<ProductionWorkflowCubit>();
+  final sources = await cubit.loadSources(order.id, requirement.id);
+  if (!context.mounted) return;
+  if (sources.isEmpty || order.silos.isEmpty) {
+    PernitFeedback.warning(
+      context,
+      AppLocalizations.of(context)!.productionNoEligibleSources,
+    );
+    return;
+  }
+  final result = await showDialog<MaterialDeliveryDraft>(
+    context: context,
+    builder: (_) => _DeliveryDialog(
+      requirement: requirement,
+      sources: sources,
+      silos: order.silos,
+    ),
+  );
+  if (result == null || !context.mounted) return;
+  final ok = await cubit.deliver(result);
+  if (ok && context.mounted) _success(context);
+}
+
+Future<void> _consumptionDialog(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+  ProductionRequirement requirement,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final quantity = TextEditingController();
+  ProductionSiloBalance? silo = order.silos.firstOrNull;
+  var unit = 'kg';
+  final result = await showDialog<MaterialConsumptionDraft>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(l10n.productionConsumptionAction),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<ProductionSiloBalance>(
+              initialValue: silo,
+              decoration: InputDecoration(
+                labelText: l10n.productionDestinationSilo,
+              ),
+              items: order.silos
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.name)),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) => setState(() => silo = value),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(labelText: l10n.productionQuantity),
+            ),
+            DropdownButton<String>(
+              value: unit,
+              items: const [
+                DropdownMenuItem(value: 'kg', child: Text('kg')),
+                DropdownMenuItem(value: 'ton', child: Text('ton')),
+              ],
+              onChanged: (value) => setState(() => unit = value ?? 'kg'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final draft = MaterialConsumptionDraft(
+                requirementId: requirement.id,
+                siloId: silo?.id ?? 0,
+                quantity: quantity.text,
+                unit: unit,
+              );
+              if (draft.isValid) Navigator.pop(dialogContext, draft);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  quantity.dispose();
+  if (result == null || !context.mounted) return;
+  final ok = await context.read<ProductionWorkflowCubit>().consume(result);
+  if (ok && context.mounted) _success(context);
+}
+
+Future<void> _reverseDialog(
+  BuildContext context,
+  ProductionConsumption consumption,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final quantity = TextEditingController();
+  final reason = TextEditingController();
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.productionReverseAction),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: quantity,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.productionQuantity),
+          ),
+          TextField(
+            controller: reason,
+            decoration: InputDecoration(labelText: l10n.productionReason),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(l10n.productionReverseAction),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true && context.mounted) {
+    final ok = await context.read<ProductionWorkflowCubit>().reverse(
+      consumption.id,
+      quantity: quantity.text,
+      unit: 'kg',
+      reason: reason.text,
+    );
+    if (ok && context.mounted) _success(context);
+  }
+  quantity.dispose();
+  reason.dispose();
+}
+
+Future<(EligibleMaterialSource, String, String)?> _sourceQuantityDialog(
+  BuildContext context, {
+  required List<EligibleMaterialSource> sources,
+  required String title,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  EligibleMaterialSource source = sources.first;
+  final quantity = TextEditingController();
+  var unit = 'kg';
+  final result = await showDialog<(EligibleMaterialSource, String, String)>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<EligibleMaterialSource>(
+              initialValue: source,
+              isExpanded: true,
+              items: sources
+                  .map(
+                    (item) => DropdownMenuItem(
+                      value: item,
+                      child: Text(
+                        '${item.label} — ${item.availableQuantityKg} kg',
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) => setState(() => source = value ?? source),
+            ),
+            TextField(
+              controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(labelText: l10n.productionQuantity),
+            ),
+            DropdownButton<String>(
+              value: unit,
+              items: const [
+                DropdownMenuItem(value: 'kg', child: Text('kg')),
+                DropdownMenuItem(value: 'ton', child: Text('ton')),
+              ],
+              onChanged: (value) => setState(() => unit = value ?? 'kg'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if ((double.tryParse(quantity.text) ?? 0) > 0) {
+                Navigator.pop(dialogContext, (source, quantity.text, unit));
+              }
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  quantity.dispose();
+  return result;
+}
+
+class _DeliveryDialog extends StatefulWidget {
+  final ProductionRequirement requirement;
+  final List<EligibleMaterialSource> sources;
+  final List<ProductionSiloBalance> silos;
+  const _DeliveryDialog({
+    required this.requirement,
+    required this.sources,
+    required this.silos,
+  });
+
+  @override
+  State<_DeliveryDialog> createState() => _DeliveryDialogState();
+}
+
+class _DeliveryDialogState extends State<_DeliveryDialog> {
+  late EligibleMaterialSource _source;
+  late ProductionSiloBalance _silo;
+  final _quantity = TextEditingController();
+  final _actual = TextEditingController();
+  final _bags = TextEditingController();
+  String _unit = 'kg';
+  XFile? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    _source = widget.sources.first;
+    _silo = widget.silos.first;
+  }
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _actual.dispose();
+    _bags.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.productionDeliveryAction),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<EligibleMaterialSource>(
+              initialValue: _source,
+              isExpanded: true,
+              items: widget.sources
+                  .map(
+                    (item) => DropdownMenuItem(
+                      value: item,
+                      child: Text(
+                        '${item.label} — ${item.availableQuantityKg} kg',
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) => setState(() {
+                _source = value ?? _source;
+                _image = null;
+              }),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<ProductionSiloBalance>(
+              initialValue: _silo,
+              decoration: InputDecoration(
+                labelText: l10n.productionDestinationSilo,
+              ),
+              items: widget.silos
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.name)),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) => setState(() => _silo = value ?? _silo),
+            ),
+            if (_source.sourceType == 'rework_lot') ...[
+              TextField(
+                controller: _bags,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.productionBagCount),
+              ),
+              TextField(
+                controller: _actual,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: l10n.productionActualQuantity,
+                ),
+              ),
+            ] else
+              TextField(
+                controller: _quantity,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(labelText: l10n.productionQuantity),
+              ),
+            DropdownButton<String>(
+              value: _unit,
+              items: const [
+                DropdownMenuItem(value: 'kg', child: Text('kg')),
+                DropdownMenuItem(value: 'ton', child: Text('ton')),
+              ],
+              onChanged: (value) => setState(() => _unit = value ?? 'kg'),
+            ),
+            if (_source.sourceType != 'bulk_warehouse')
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.productionScaleImage),
+                subtitle: Text(_image?.name ?? l10n.productionSelectScaleImage),
+                trailing: const Icon(Icons.camera_alt_outlined),
+                onTap: () async {
+                  final file = await ImagePicker().pickImage(
+                    source: ImageSource.camera,
+                    imageQuality: 85,
+                  );
+                  if (file != null && mounted) setState(() => _image = file);
+                },
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(l10n.productionDeliveryAction),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    final draft = MaterialDeliveryDraft(
+      requirementId: widget.requirement.id,
+      siloId: _silo.id,
+      source: _source,
+      quantity: _quantity.text,
+      unit: _unit,
+      bagCount: int.tryParse(_bags.text),
+      actualQuantity: _actual.text,
+      weightImagePath: _image?.path,
+    );
+    if (draft.isValid) Navigator.pop(context, draft);
+  }
+}
+
+Future<void> _runWorkflowAction(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+  String code,
+  String endpointAction,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  Map<String, dynamic> data = const {};
+  if (code == 'stop_production') {
+    final values = await _stopDialog(context);
+    if (values == null) return;
+    data = {'category': values.$1, 'reason': values.$2};
+  } else if (code == 'abort') {
+    final reason = await _singleTextDialog(
+      context,
+      title: l10n.productionAbort,
+      label: l10n.productionReason,
+    );
+    if (reason == null) return;
+    data = {'reason': reason};
+  } else if (code == 'change_formula') {
+    final values = await _formulaActionDialog(context, order.productId);
+    if (values == null) return;
+    data = {'formula': values.$1, 'reason': values.$2};
+  } else if (code == 'receive_finished_batch') {
+    final values = await _receiveBatchDialog(context, order.productId);
+    if (values == null) return;
+    data = {'package_spec': values.$1, 'bag_count': values.$2};
+  }
+  if (!context.mounted) return;
+  final ok = await context.read<ProductionWorkflowCubit>().action(
+    endpointAction,
+    data: data,
+  );
+  if (ok && context.mounted) _success(context);
+}
+
+Future<(String, String)?> _stopDialog(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  var category = 'breakdown';
+  final reason = TextEditingController();
+  final result = await showDialog<(String, String)>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(l10n.productionStop),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              decoration: InputDecoration(
+                labelText: l10n.productionStopCategory,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'breakdown',
+                  child: Text(l10n.productionStopBreakdown),
+                ),
+                DropdownMenuItem(
+                  value: 'material_shortage',
+                  child: Text(l10n.productionStopMaterialShortage),
+                ),
+                DropdownMenuItem(
+                  value: 'maintenance',
+                  child: Text(l10n.productionStopMaintenance),
+                ),
+                DropdownMenuItem(
+                  value: 'operational',
+                  child: Text(l10n.productionStopOperational),
+                ),
+                DropdownMenuItem(
+                  value: 'quality_wait',
+                  child: Text(l10n.productionStopQualityWait),
+                ),
+                DropdownMenuItem(
+                  value: 'other',
+                  child: Text(l10n.productionStopOther),
+                ),
+              ],
+              onChanged: (value) =>
+                  setState(() => category = value ?? category),
+            ),
+            TextField(
+              controller: reason,
+              decoration: InputDecoration(labelText: l10n.productionReason),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () {
+              if (reason.text.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, (category, reason.text.trim()));
+              }
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  reason.dispose();
+  return result;
+}
+
+Future<String?> _singleTextDialog(
+  BuildContext context, {
+  required String title,
+  required String label,
+}) async {
+  final controller = TextEditingController();
+  final result = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: controller,
+        decoration: InputDecoration(labelText: label),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () {
+            if (controller.text.trim().isNotEmpty) {
+              Navigator.pop(dialogContext, controller.text.trim());
+            }
+          },
+          child: Text(AppLocalizations.of(context)!.commonSave),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  return result;
+}
+
+Future<(int, String)?> _formulaActionDialog(
+  BuildContext context,
+  int productId,
+) async {
+  final cubit = context.read<ProductionWorkflowCubit>();
+  final formulas = await cubit.search(
+    ProductionWorkflowLookupType.formulas,
+    '',
+    productId: productId,
+  );
+  if (!context.mounted || formulas.isEmpty) return null;
+  ProductionLookup selected = formulas.first;
+  final reason = TextEditingController();
+  final result = await showDialog<(int, String)>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(AppLocalizations.of(context)!.productionChangeFormula),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<ProductionLookup>(
+              initialValue: selected,
+              items: formulas
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) =>
+                  setState(() => selected = value ?? selected),
+            ),
+            TextField(
+              controller: reason,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.productionReason,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () {
+              if (reason.text.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, (selected.id, reason.text.trim()));
+              }
+            },
+            child: Text(AppLocalizations.of(context)!.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  reason.dispose();
+  return result;
+}
+
+Future<(int, int)?> _receiveBatchDialog(
+  BuildContext context,
+  int productId,
+) async {
+  final cubit = context.read<ProductionWorkflowCubit>();
+  final packages = await cubit.search(
+    ProductionWorkflowLookupType.packageSpecs,
+    '',
+    productId: productId,
+  );
+  if (!context.mounted || packages.isEmpty) return null;
+  ProductionLookup selected = packages.first;
+  final bags = TextEditingController();
+  final result = await showDialog<(int, int)>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(AppLocalizations.of(context)!.productionReceiveBatch),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<ProductionLookup>(
+              initialValue: selected,
+              items: packages
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) =>
+                  setState(() => selected = value ?? selected),
+            ),
+            TextField(
+              controller: bags,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.productionBagCount,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () {
+              final count = int.tryParse(bags.text) ?? 0;
+              if (count > 0) Navigator.pop(dialogContext, (selected.id, count));
+            },
+            child: Text(AppLocalizations.of(context)!.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
+  bags.dispose();
+  return result;
+}
+
+WorkflowAction? _action(WorkflowInfo? workflow, String code) {
+  for (final action in workflow?.availableActions ?? const <WorkflowAction>[]) {
+    if (action.code == code) return action;
+  }
+  return null;
+}
+
+Widget _smallAction(
+  BuildContext context,
+  String label,
+  IconData icon,
+  VoidCallback? onPressed,
+) => OutlinedButton.icon(
+  onPressed: onPressed,
+  icon: Icon(icon, size: 18),
+  label: Text(label),
+);
+
+Widget _title(BuildContext context, String value) =>
+    Text(value, style: Theme.of(context).textTheme.titleMedium);
+
+PernitStatusBadgeTone _tone(String status) => switch (status) {
+  'completed' => PernitStatusBadgeTone.success,
+  'cancelled' || 'aborted' => PernitStatusBadgeTone.danger,
+  'planned' => PernitStatusBadgeTone.pending,
+  _ => PernitStatusBadgeTone.neutral,
+};
+
+void _failure(BuildContext context, Failure failure) {
+  PernitFeedback.error(
+    context,
+    FailureMessageLocalizer.messageForFailure(
+      AppLocalizations.of(context)!,
+      failure,
+    ),
+  );
+}
+
+void _success(BuildContext context) {
+  PernitFeedback.success(
+    context,
+    AppLocalizations.of(context)!.productionActionSuccess,
+  );
+}

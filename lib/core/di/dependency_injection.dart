@@ -1,6 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+
+import '../analytics/analytics_service.dart';
+import '../data/repos/draft_repository_impl.dart';
+import '../database/app_database.dart';
+import '../domain/repos/draft_repository.dart';
 
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repos/auth_repository_impl.dart';
@@ -30,12 +36,15 @@ import '../../features/raw_material_entry/domain/usecases/raw_material_workflow_
 import '../../features/raw_material_entry/presentation/bloc/raw_material_entry_cubit.dart';
 import '../../features/raw_material_entry/presentation/bloc/raw_material_inventory_cubit.dart';
 import '../../features/quality/data/datasources/production_quality_remote_data_source.dart';
+import '../../features/quality/data/product_quality_workflow_data.dart';
 import '../../features/quality/data/repos/production_quality_repository_impl.dart';
 import '../../features/quality/data/repos/quality_record_repositories.dart';
 import '../../features/quality/domain/repos/production_quality_repository.dart';
+import '../../features/quality/domain/product_quality_workflow_domain.dart';
 import '../../features/quality/domain/repos/quality_record_repository_factory.dart';
 import '../../features/quality/domain/usecases/create_production_lab_result_use_case.dart';
 import '../../features/quality/domain/usecases/create_production_lab_sample_use_case.dart';
+import '../../features/quality/domain/usecases/complete_production_lab_sample_use_case.dart';
 import '../../features/quality/domain/usecases/load_analysis_parameters_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_results_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_samples_use_case.dart';
@@ -45,9 +54,11 @@ import '../../features/quality/domain/usecases/load_production_orders_use_case.d
     as qlty_ords;
 import '../../features/quality/domain/usecases/load_production_quality_checks_use_case.dart';
 import '../../features/quality/presentation/bloc/production_quality_cubit.dart';
+import '../../features/quality/presentation/product_quality_workflow_presentation.dart';
 import '../../features/raw_material_entry/presentation/bloc/raw_material_quality_cubit.dart';
 import '../../features/raw_material_entry/presentation/bloc/product_inventory_cubit.dart';
 import '../../features/orders/orders_feature.dart';
+import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
 import '../../features/screen_records/data/datasources/screen_record_remote_data_source.dart';
 import '../../features/screen_records/data/repos/screen_record_repository_dependencies.dart';
@@ -58,6 +69,7 @@ import '../auth/token_refresh_gateway.dart';
 import '../config/env_config.dart';
 import '../errors/api_error_handler.dart';
 import '../network/connection_checker.dart';
+import '../network/idempotency_interceptor.dart';
 import '../network/public_dio_factory.dart';
 import '../network/secure_dio_factory.dart';
 import '../network/websocket/notification_web_socket_service.dart';
@@ -67,12 +79,18 @@ import '../notifications/notification_lifecycle_coordinator.dart';
 import '../notifications/notification_router.dart';
 import '../notifications/push_notification_service.dart';
 import '../routing/app_router.dart';
+import '../routing/auth_guard.dart';
+import '../routing/permission_guard.dart';
 
 final sl = GetIt.instance;
 
 void configureDependencies() {
   sl
     ..registerLazySingleton<EnvConfig>(() => EnvConfig.instance)
+    ..registerLazySingleton<FirebaseAnalytics>(() => FirebaseAnalytics.instance)
+    ..registerLazySingleton<AnalyticsService>(
+      () => AnalyticsService(sl<FirebaseAnalytics>()),
+    )
     ..registerLazySingleton<FlutterSecureStorage>(
       () => const FlutterSecureStorage(),
     )
@@ -92,8 +110,18 @@ void configureDependencies() {
     ..registerLazySingleton<AuthInterceptor>(
       () => AuthInterceptor(sl(), sl(), sl()),
     )
+    ..registerLazySingleton<IdempotencyKeyFactory>(
+      () => IdempotencyKeyFactory(),
+    )
+    ..registerLazySingleton<AppDatabase>(() => AppDatabase.defaults(sl()))
+    ..registerLazySingleton<DraftRepository>(
+      () => DraftRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<IdempotencyInterceptor>(
+      () => IdempotencyInterceptor(sl()),
+    )
     ..registerLazySingleton<SecureDioFactory>(
-      () => SecureDioFactory(sl(), sl()),
+      () => SecureDioFactory(sl(), sl(), sl()),
     )
     ..registerLazySingleton<Dio>(() => sl<SecureDioFactory>().create())
     ..registerLazySingleton<ConnectionChecker>(
@@ -118,6 +146,9 @@ void configureDependencies() {
     )
     ..registerLazySingleton<RawMaterialEntryRepository>(
       () => RawMaterialEntryRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<RawMaterialReceivingRepository>(
+      () => sl<RawMaterialEntryRepository>() as RawMaterialReceivingRepository,
     )
     ..registerLazySingleton<LoadRawMaterialEntriesUseCase>(
       () => LoadRawMaterialEntriesUseCase(sl()),
@@ -148,6 +179,18 @@ void configureDependencies() {
     )
     ..registerLazySingleton<RecordRawMaterialActualWeightUseCase>(
       () => RecordRawMaterialActualWeightUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadRawMaterialReceivingWorkflowUseCase>(
+      () => LoadRawMaterialReceivingWorkflowUseCase(sl()),
+    )
+    ..registerLazySingleton<ReleaseRawMaterialVehicleUseCase>(
+      () => ReleaseRawMaterialVehicleUseCase(sl()),
+    )
+    ..registerLazySingleton<RecordRawMaterialStorageUseCase>(
+      () => RecordRawMaterialStorageUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadRawMaterialStorageWarehousesUseCase>(
+      () => LoadRawMaterialStorageWarehousesUseCase(sl()),
     )
     ..registerLazySingleton<LoadRawMaterialStockUseCase>(
       () => LoadRawMaterialStockUseCase(sl()),
@@ -201,10 +244,20 @@ void configureDependencies() {
       () => RawMaterialEntryCubit(sl(), sl(), sl()),
     )
     ..registerFactory<RawMaterialQualityCubit>(
-      () => RawMaterialQualityCubit(sl(), sl(), sl(), sl(), sl(), sl()),
+      () => RawMaterialQualityCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl()),
     )
     ..registerFactory<RawMaterialInventoryCubit>(
-      () => RawMaterialInventoryCubit(sl(), sl(), sl(), sl(), sl()),
+      () => RawMaterialInventoryCubit(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+      ),
     )
     ..registerFactory<ProductInventoryCubit>(
       () =>
@@ -221,6 +274,9 @@ void configureDependencies() {
     )
     ..registerLazySingleton<CreateProductionLabSampleUseCase>(
       () => CreateProductionLabSampleUseCase(sl()),
+    )
+    ..registerLazySingleton<CompleteProductionLabSampleUseCase>(
+      () => CompleteProductionLabSampleUseCase(sl()),
     )
     ..registerLazySingleton<LoadProductionLabResultsUseCase>(
       () => LoadProductionLabResultsUseCase(sl()),
@@ -256,7 +312,20 @@ void configureDependencies() {
         sl(),
         sl(),
         sl(),
+        sl(),
       ),
+    )
+    ..registerLazySingleton<ProductQualityWorkflowRemoteDataSource>(
+      () => DioProductQualityWorkflowRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductQualityWorkflowRepository>(
+      () => ProductQualityWorkflowRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<LoadProductQualityWorkspaceUseCase>(
+      () => LoadProductQualityWorkspaceUseCase(sl()),
+    )
+    ..registerFactory<ProductQualityWorkflowCubit>(
+      () => ProductQualityWorkflowCubit(sl(), sl()),
     )
     ..registerLazySingleton<NotificationDeviceStore>(
       () => SecureNotificationDeviceStore(sl()),
@@ -265,7 +334,7 @@ void configureDependencies() {
       () => NotificationWebSocketService(sl(), sl(), sl()),
     )
     ..registerLazySingleton<LocalNotificationService>(
-      () => LocalNotificationService(),
+      () => LocalNotificationService(sl()),
     )
     ..registerLazySingleton<PushNotificationService>(
       () => PushNotificationService(),
@@ -281,7 +350,9 @@ void configureDependencies() {
         sl(),
       ),
     )
-    ..registerLazySingleton<AppRouter>(() => AppRouter())
+    ..registerLazySingleton<AuthGuard>(() => AuthGuard(sl()))
+    ..registerLazySingleton<PermissionGuard>(() => PermissionGuard(sl()))
+    ..registerLazySingleton<AppRouter>(() => AppRouter(sl(), sl()))
     ..registerLazySingleton<NotificationRouter>(() => NotificationRouter())
     ..registerLazySingleton<DioNotificationRemoteDataSource>(
       () => DioNotificationRemoteDataSource(sl()),
@@ -339,6 +410,49 @@ void configureDependencies() {
       () => SearchReceivedRawMaterialsUseCase(sl()),
     )
     ..registerLazySingleton<SearchUnitsUseCase>(() => SearchUnitsUseCase(sl()))
+    // Catalog - Products and atomic formula versions
+    ..registerLazySingleton<CatalogRemoteDataSource>(
+      () => DioCatalogRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<CatalogRepository>(
+      () => CatalogRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<LoadProductsUseCase>(
+      () => LoadProductsUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadProductUseCase>(() => LoadProductUseCase(sl()))
+    ..registerLazySingleton<SaveProductUseCase>(() => SaveProductUseCase(sl()))
+    ..registerLazySingleton<DeleteProductUseCase>(
+      () => DeleteProductUseCase(sl()),
+    )
+    ..registerLazySingleton<SaveProductPackageUseCase>(
+      () => SaveProductPackageUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteProductPackageUseCase>(
+      () => DeleteProductPackageUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadFormulasUseCase>(
+      () => LoadFormulasUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadFormulaUseCase>(() => LoadFormulaUseCase(sl()))
+    ..registerLazySingleton<SaveFormulaUseCase>(() => SaveFormulaUseCase(sl()))
+    ..registerLazySingleton<DeleteFormulaUseCase>(
+      () => DeleteFormulaUseCase(sl()),
+    )
+    ..registerLazySingleton<FormulaActionUseCase>(
+      () => FormulaActionUseCase(sl()),
+    )
+    ..registerLazySingleton<SearchCatalogLookupsUseCase>(
+      () => SearchCatalogLookupsUseCase(sl()),
+    )
+    ..registerFactory<ProductListCubit>(() => ProductListCubit(sl(), sl()))
+    ..registerFactory<ProductFormCubit>(
+      () => ProductFormCubit(sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerFactory<FormulaListCubit>(() => FormulaListCubit(sl()))
+    ..registerFactory<FormulaFormCubit>(
+      () => FormulaFormCubit(sl(), sl(), sl(), sl(), sl()),
+    )
     // Orders - Purchases
     ..registerLazySingleton<PurchaseRemoteDataSource>(
       () => DioPurchaseRemoteDataSource(sl()),
@@ -373,7 +487,18 @@ void configureDependencies() {
     ..registerLazySingleton<DeletePurchaseOrderDetailUseCase>(
       () => DeletePurchaseOrderDetailUseCase(sl()),
     )
-    ..registerFactory<PurchaseListCubit>(() => PurchaseListCubit(sl(), sl()))
+    ..registerLazySingleton<ClosePurchaseOrderUseCase>(
+      () => ClosePurchaseOrderUseCase(sl()),
+    )
+    ..registerLazySingleton<ReopenPurchaseOrderUseCase>(
+      () => ReopenPurchaseOrderUseCase(sl()),
+    )
+    ..registerFactory<PurchaseListCubit>(
+      () => PurchaseListCubit(sl(), sl(), sl()),
+    )
+    ..registerFactory<PurchaseLifecycleCubit>(
+      () => PurchaseLifecycleCubit(sl(), sl(), sl()),
+    )
     ..registerFactory<PurchaseDetailCubit>(
       () => PurchaseDetailCubit(sl(), sl(), sl(), sl(), sl(), sl()),
     )
@@ -485,5 +610,18 @@ void configureDependencies() {
     )
     ..registerFactory<ProductionActionsCubit>(
       () => ProductionActionsCubit(sl(), sl(), sl()),
-    );
+    )
+    ..registerLazySingleton<ProductionWorkflowRemoteDataSource>(
+      () => DioProductionWorkflowRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductionWorkflowRepository>(
+      () => ProductionWorkflowRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<LoadProductionWorkflowUseCase>(
+      () => LoadProductionWorkflowUseCase(sl()),
+    )
+    ..registerFactory<ProductionWorkflowCubit>(
+      () => ProductionWorkflowCubit(sl(), sl()),
+    )
+    ..registerFactory<ProductionCreateCubit>(() => ProductionCreateCubit(sl()));
 }

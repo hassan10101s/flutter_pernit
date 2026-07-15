@@ -392,12 +392,8 @@ const _lookups = RawMaterialEntryLookups(
 );
 
 const _draft = RawMaterialEntryDraft(
-  rawMaterialId: 3,
   purchaseOrderDetailId: 22,
-  warehouseId: 4,
   quantityFromSupplier: 20,
   vehicleNo: null,
   driverName: null,
-  lotNo: null,
-  expiryDate: null,
 );

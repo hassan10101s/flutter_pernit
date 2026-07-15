@@ -41,14 +41,22 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
 
   @override
   Future<ApiResult<ProductionLabSample>> createSample(
-    int productionOrderId, {
-    String? quantityTaken,
-  }) async {
+    int productionOrderId,
+  ) async {
     try {
       final model = await _dataSource.createSample(
         productionOrderId: productionOrderId,
-        quantityTaken: quantityTaken,
       );
+      return ApiSuccess(model.toEntity());
+    } catch (e) {
+      return ApiFailure(_errorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<ProductionLabSample>> completeSample(int sampleId) async {
+    try {
+      final model = await _dataSource.completeSample(sampleId);
       return ApiSuccess(model.toEntity());
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
@@ -80,12 +88,14 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) async {
     try {
       final model = await _dataSource.createResult(
         sampleId: sampleId,
         parameterId: parameterId,
         value: value,
+        isPhysical: isPhysical,
       );
       return ApiSuccess(model.toEntity());
     } catch (e) {

@@ -1,4 +1,5 @@
 import '../../../../core/config/env_config.dart';
+import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_error_handler.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
@@ -11,7 +12,11 @@ import '../../domain/entities/raw_material_workflow.dart';
 import '../../domain/repos/raw_material_entry_repository.dart';
 import '../datasources/raw_material_entry_remote_data_source.dart';
 
-class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
+class RawMaterialEntryRepositoryImpl
+    implements
+        RawMaterialEntryRepository,
+        FilteredRawMaterialEntryRepository,
+        RawMaterialReceivingRepository {
   final RawMaterialEntryRemoteDataSource _remoteDataSource;
   final ConnectionChecker _connectionChecker;
   final ApiErrorHandler _apiErrorHandler;
@@ -27,6 +32,16 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
   @override
   Future<ApiResult<List<RawMaterialEntry>>> fetchEntries({
     RawMaterialEntryStatus? status,
+  }) {
+    return fetchFilteredEntries(status: status);
+  }
+
+  @override
+  Future<ApiResult<List<RawMaterialEntry>>> fetchFilteredEntries({
+    RawMaterialEntryStatus? status,
+    bool pending = false,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
   }) async {
     final guard = await _ensureReady<List<RawMaterialEntry>>();
     if (guard != null) {
@@ -34,7 +49,12 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
     }
 
     try {
-      final models = await _remoteDataSource.fetchEntries(status: status);
+      final models = await _remoteDataSource.fetchFilteredEntries(
+        status: status,
+        pending: pending,
+        createdAfter: createdAfter,
+        createdBefore: createdBefore,
+      );
       return ApiSuccess([for (final model in models) model.toEntity()]);
     } on Object catch (error) {
       return ApiFailure(_apiErrorHandler.handle(error));
@@ -135,15 +155,32 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
     bool? isInStock,
     required int page,
   }) async {
+    return fetchFilteredWorkflowEntries(
+      status: status,
+      isInStock: isInStock,
+      page: page,
+    );
+  }
+
+  @override
+  Future<ApiResult<RawMaterialEntryPage>> fetchFilteredWorkflowEntries({
+    RawMaterialEntryStatus? status,
+    bool? isInStock,
+    DateTime? createdAfter,
+    DateTime? createdBefore,
+    required int page,
+  }) async {
     final guard = await _ensureReady<RawMaterialEntryPage>();
     if (guard != null) {
       return guard;
     }
 
     try {
-      final model = await _remoteDataSource.fetchWorkflowEntries(
+      final model = await _remoteDataSource.fetchFilteredWorkflowEntries(
         status: status,
         isInStock: isInStock,
+        createdAfter: createdAfter,
+        createdBefore: createdBefore,
         page: page,
       );
       return ApiSuccess(model.toEntity());
@@ -279,6 +316,63 @@ class RawMaterialEntryRepositoryImpl implements RawMaterialEntryRepository {
         measuredQuantity: measuredQuantity,
         measuredImagePath: measuredImagePath,
       );
+      return const ApiSuccess(true);
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<WorkflowInfo>> fetchReceivingWorkflow(int batchId) async {
+    final guard = await _ensureReady<WorkflowInfo>();
+    if (guard != null) {
+      return guard;
+    }
+    if (batchId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    try {
+      final workflow = await _remoteDataSource.fetchReceivingWorkflow(batchId);
+      return ApiSuccess(workflow.toEntity());
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<bool>> releaseVehicle(int batchId) async {
+    final guard = await _ensureReady<bool>();
+    if (guard != null) {
+      return guard;
+    }
+    if (batchId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    try {
+      await _remoteDataSource.releaseVehicle(batchId: batchId);
+      return const ApiSuccess(true);
+    } on Object catch (error) {
+      return ApiFailure(_apiErrorHandler.handle(error));
+    }
+  }
+
+  @override
+  Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft) async {
+    final guard = await _ensureReady<bool>();
+    if (guard != null) {
+      return guard;
+    }
+    if (!draft.isValid) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    try {
+      await _remoteDataSource.recordStorage(draft);
       return const ApiSuccess(true);
     } on Object catch (error) {
       return ApiFailure(_apiErrorHandler.handle(error));

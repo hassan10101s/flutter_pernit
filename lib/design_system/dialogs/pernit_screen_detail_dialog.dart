@@ -29,6 +29,9 @@ class PernitScreenDetailDialog extends StatefulWidget {
   final ValueChanged<PernitScreenRecord> onAdd;
   final void Function(int index, PernitScreenRecord record) onEdit;
   final ValueChanged<int> onDelete;
+  final bool isLoading;
+  final String? failureMessage;
+  final VoidCallback? onRetry;
 
   const PernitScreenDetailDialog({
     super.key,
@@ -37,6 +40,9 @@ class PernitScreenDetailDialog extends StatefulWidget {
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
+    this.isLoading = false,
+    this.failureMessage,
+    this.onRetry,
   });
 
   @override
@@ -94,21 +100,44 @@ class _PernitScreenDetailDialogState extends State<PernitScreenDetailDialog> {
                     ),
                   ),
                 ),
-                FilledButton.icon(
-                  onPressed: () => _openRecordForm(context),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.screenAddAction),
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.r),
+                if (!widget.isLoading && widget.failureMessage == null)
+                  FilledButton.icon(
+                    onPressed: () => _openRecordForm(context),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.screenAddAction),
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             verticalSpace(8),
             Flexible(
-              child: widget.records.isEmpty
+              child: widget.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : widget.failureMessage != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            widget.failureMessage!,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: PernitColors.danger),
+                          ),
+                          verticalSpace(12),
+                          OutlinedButton.icon(
+                            onPressed: widget.onRetry,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(l10n.commonRetry),
+                          ),
+                        ],
+                      ),
+                    )
+                  : widget.records.isEmpty
                   ? Center(
                       child: Text(
                         l10n.screenNoRecords,

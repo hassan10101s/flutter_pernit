@@ -14,9 +14,24 @@ class NotificationEventListener {
   }
 
   void _onEvent(WsNotificationEvent event) {
-    if (event is NewNotificationEvent) {
-      _localNotificationService.showNotification(event.notification);
+    if (event is InitialNotifications) {
+      _showLatestUnreadFromInitial(event);
+    } else if (event is NewNotificationEvent) {
+      unawaited(_localNotificationService.showNotification(event.notification));
     }
+  }
+
+  void _showLatestUnreadFromInitial(InitialNotifications event) {
+    final unread = event.notifications.where(
+      (notification) => !notification.isRead,
+    );
+    if (unread.isEmpty) return;
+
+    final latest = unread.reduce(
+      (current, candidate) =>
+          candidate.createdAt.isAfter(current.createdAt) ? candidate : current,
+    );
+    unawaited(_localNotificationService.showNotification(latest));
   }
 
   void dispose() {

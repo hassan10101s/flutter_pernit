@@ -42,10 +42,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, 'corn');
+    await tester.enterText(find.byType(TextFormField).first, 'PO-22');
     await tester.pump();
 
-    expect(find.text('RM-3 - Yellow Corn'), findsOneWidget);
+    expect(find.text('PO-22 - Yellow Corn'), findsOneWidget);
   });
 
   testWidgets('screen submits selected raw material and quantity', (
@@ -64,32 +64,34 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, 'corn');
-    await tester.pump();
-    await tester.tap(find.text('RM-3 - Yellow Corn').last);
-    await tester.pump();
-
-    await tester.enterText(find.byType(TextFormField).at(1), 'PO-22');
+    await tester.enterText(find.byType(TextFormField).at(0), 'PO-22');
     await tester.pump();
     await tester.tap(find.text('PO-22 - Yellow Corn').last);
     await tester.pump();
 
-    await tester.enterText(find.byType(TextFormField).at(2), 'Main');
-    await tester.pump();
-    await tester.tap(find.text('Main Warehouse').last);
-    await tester.pump();
+    await tester.tap(
+      find.byType(DropdownButtonFormField<RawMaterialHandlingMode>),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Packaged').last);
+    await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).at(4), '20');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Hassan');
+    await tester.pump();
+    await tester.tap(find.text('Hassan').last);
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField).at(2), '20');
+    await tester.enterText(find.byType(TextFormField).at(3), 'TRK-8');
     await tester.ensureVisible(find.text('Create entry').last);
     await tester.tap(find.text('Create entry').last);
     await tester.pumpAndSettle();
 
-    expect(repository.createdDraft?.rawMaterialId, 3);
+    expect(repository.createdDraft?.purchaseOrderDetailId, 22);
     expect(repository.createdDraft?.quantityFromSupplier, 20);
     expect(find.text('Raw material entry created.'), findsOneWidget);
   });
 
-  testWidgets('purchase order detail backfills raw material field and draft', (
+  testWidgets('purchase order line is the only material source in draft', (
     tester,
   ) async {
     final repository = _FakeRawMaterialEntryRepository(
@@ -105,24 +107,30 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).at(1), 'PO-22');
+    await tester.enterText(find.byType(TextFormField).at(0), 'PO-22');
     await tester.pump();
     await tester.tap(find.text('PO-22 - Yellow Corn').last);
     await tester.pump();
 
-    expect(find.text('RM-3 - Yellow Corn'), findsOneWidget);
+    expect(find.text('RM-3 - Yellow Corn'), findsNothing);
 
-    await tester.enterText(find.byType(TextFormField).at(2), 'Main');
-    await tester.pump();
-    await tester.tap(find.text('Main Warehouse').last);
-    await tester.pump();
+    await tester.tap(
+      find.byType(DropdownButtonFormField<RawMaterialHandlingMode>),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Packaged').last);
+    await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).at(4), '20');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Hassan');
+    await tester.pump();
+    await tester.tap(find.text('Hassan').last);
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField).at(2), '20');
+    await tester.enterText(find.byType(TextFormField).at(3), 'TRK-8');
     await tester.ensureVisible(find.text('Create entry').last);
     await tester.tap(find.text('Create entry').last);
     await tester.pumpAndSettle();
 
-    expect(repository.createdDraft?.rawMaterialId, 3);
     expect(repository.createdDraft?.purchaseOrderDetailId, 22);
     expect(repository.createdDraft?.quantityFromSupplier, 20);
   });

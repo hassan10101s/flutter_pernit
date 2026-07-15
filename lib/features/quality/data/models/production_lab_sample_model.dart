@@ -32,14 +32,17 @@ class ProductionLabSampleModel {
     } else {
       orderId = (order as num?)?.toInt() ?? 0;
     }
-    orderCode = json['production_order_code'] as String?;
+    orderCode =
+        json['production_order_no'] as String? ??
+        json['production_order_code'] as String?;
 
-    final takenBy = json['taken_by'];
+    final takenBy = json['sampled_by'] ?? json['taken_by'];
     final int? takenById;
     String? takenByName;
     if (takenBy is Map<String, dynamic>) {
       takenById = takenBy['id'] as int?;
-      takenByName = takenBy['name'] as String?;
+      takenByName =
+          takenBy['display_name'] as String? ?? takenBy['name'] as String?;
     } else if (takenBy is num) {
       takenById = takenBy.toInt();
     } else {
@@ -53,8 +56,8 @@ class ProductionLabSampleModel {
       quantityTaken: json['quantity_taken'] as String?,
       status: json['status'] as String? ?? 'pending',
       takenById: takenById,
-      takenByName: takenByName,
-      takenAtRaw: json['taken_at'] as String?,
+      takenByName: json['sampled_by_name'] as String? ?? takenByName,
+      takenAtRaw: json['sampled_at'] as String? ?? json['taken_at'] as String?,
       createdAtRaw: json['created_at'] as String? ?? '',
     );
   }

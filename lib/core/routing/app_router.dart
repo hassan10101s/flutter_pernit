@@ -15,9 +15,11 @@ import '../../features/home/presentation/widgets/home_mobile_menu.dart';
 import '../../features/notifications/presentation/bloc/notification_cubit.dart';
 import '../../features/notifications/presentation/screens/notification_screen.dart';
 import '../../features/orders/orders_feature.dart';
+import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
 import '../../features/production/presentation/screens/production_screen.dart';
 import '../../features/quality/presentation/screens/production_quality_screen.dart';
+import '../../features/quality/presentation/product_quality_workflow_presentation.dart';
 import '../../features/quality/presentation/screens/quality_screen.dart';
 import '../../features/quality/presentation/screens/raw_material_quality_screen.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
@@ -27,17 +29,22 @@ import '../../design_system/tokens/pernit_colors.dart';
 import '../localization/generated/app_localizations.dart';
 import '../di/dependency_injection.dart';
 import 'auth_guard.dart';
+import 'access_denied_screen.dart';
+import 'permission_guard.dart';
 import 'route_requirements.dart';
 import 'routes.dart';
 
 class AppRouter {
-  final _guard = AuthGuard();
+  final AuthGuard _authGuard;
+  final PermissionGuard _permissionGuard;
+
+  const AppRouter(this._authGuard, this._permissionGuard);
 
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final arguments = settings.arguments;
-    final requirement = routeRequirements[settings.name];
+    final requirement = resolveRouteRequirement(settings.name, arguments);
     if (requirement != null) {
-      final redirect = _guard.guard(requirement);
+      final redirect = _authGuard.guard(requirement);
       if (redirect != null) {
         return MaterialPageRoute<void>(
           settings: const RouteSettings(name: Routes.login),
@@ -45,6 +52,12 @@ class AppRouter {
             create: (_) => sl<LoginCubit>(),
             child: const LoginScreen(),
           ),
+        );
+      }
+      if (!_permissionGuard.allows(requirement)) {
+        return MaterialPageRoute<void>(
+          settings: const RouteSettings(name: Routes.accessDenied),
+          builder: (_) => const AccessDeniedScreen(),
         );
       }
     }
@@ -85,6 +98,10 @@ class AppRouter {
           child: const LoginScreen(),
         ),
       ),
+      Routes.accessDenied => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const AccessDeniedScreen(),
+      ),
       Routes.rawMaterialEntry => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _withBottomMenu(
@@ -120,6 +137,18 @@ class AppRouter {
           _standalonePage(const ProductionQualityScreen()),
         ),
       ),
+      Routes.productQualityWorkspace => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          if (arguments is! int) {
+            return _withBottomMenu(
+              Routes.productionQuality,
+              _standalonePage(const ProductionQualityScreen()),
+            );
+          }
+          return ProductQualityWorkspaceScreen(productionOrderId: arguments);
+        },
+      ),
       Routes.production => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _withBottomMenu(
@@ -149,7 +178,7 @@ class AppRouter {
       Routes.purchaseOrderForm => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          final orderId = arguments as int?;
+          final orderId = arguments is int ? arguments : null;
           return _withBottomMenu(
             settings.name,
             PurchaseFormScreen(orderId: orderId),
@@ -175,7 +204,7 @@ class AppRouter {
       Routes.salesOrderForm => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          final orderId = arguments as int?;
+          final orderId = arguments is int ? arguments : null;
           return _withBottomMenu(
             settings.name,
             SalesFormScreen(orderId: orderId),
@@ -206,6 +235,30 @@ class AppRouter {
           );
         },
       ),
+      Routes.products => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            _withBottomMenu(settings.name, const ProductListScreen()),
+      ),
+      Routes.productForm => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          ProductFormScreen(productId: arguments is int ? arguments : null),
+        ),
+      ),
+      Routes.formulas => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) =>
+            _withBottomMenu(settings.name, const FormulaListScreen()),
+      ),
+      Routes.formulaForm => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          FormulaFormScreen(formulaId: arguments is int ? arguments : null),
+        ),
+      ),
       Routes.productionOrders => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) =>
@@ -214,20 +267,24 @@ class AppRouter {
       Routes.productionOrderDetail => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          final editId = arguments as int?;
+          final orderId = arguments is int ? arguments : null;
           return _withBottomMenu(
             settings.name,
-            ProductionFormScreen(editId: editId),
+            orderId == null
+                ? const ProductionCreateWorkflowScreen()
+                : ProductionWorkflowScreen(orderId: orderId),
           );
         },
       ),
       Routes.productionMaterials => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          final orderId = arguments as int?;
+          final orderId = arguments is int ? arguments : null;
           return _withBottomMenu(
             settings.name,
-            ProductionMaterialsScreen(orderId: orderId),
+            orderId == null
+                ? const ProductionListScreen()
+                : ProductionWorkflowScreen(orderId: orderId),
           );
         },
       ),
@@ -242,7 +299,9 @@ class AppRouter {
           final orderId = arguments is int ? arguments : null;
           return _withBottomMenu(
             settings.name,
-            ProductionStatusScreen(orderId: orderId),
+            orderId == null
+                ? const ProductionListScreen()
+                : ProductionWorkflowScreen(orderId: orderId),
           );
         },
       ),
@@ -346,6 +405,7 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.quality => HomeMenuSection.rawQuality,
       Routes.rawMaterialQuality => HomeMenuSection.rawQuality,
       Routes.productionQuality => HomeMenuSection.productQuality,
+      Routes.productQualityWorkspace => HomeMenuSection.productQuality,
       Routes.production ||
       Routes.productionOrders ||
       Routes.productionOrderDetail ||
@@ -360,7 +420,11 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.salesOrderForm ||
       Routes.salesOrderDetail ||
       Routes.salesOrderStatus => HomeMenuSection.commercial,
-      Routes.settings => HomeMenuSection.settings,
+      Routes.settings ||
+      Routes.products ||
+      Routes.productForm ||
+      Routes.formulas ||
+      Routes.formulaForm => HomeMenuSection.settings,
       _ => HomeMenuSection.overview,
     };
   }

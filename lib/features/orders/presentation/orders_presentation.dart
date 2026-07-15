@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/bloc/safe_cubit.dart';
 import '../../../core/di/dependency_injection.dart';
+import '../../auth/presentation/bloc/auth_session_cubit.dart';
+import '../../auth/presentation/bloc/auth_session_state.dart';
 import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/failure_message_localizer.dart';
@@ -145,11 +149,12 @@ final class OrderDetailsFailure<T> extends OrderDetailsState<T> {
 sealed class OrderFormState<T> extends Equatable {
   final T? item;
   final Failure? failure;
+  final Map<String, Object?>? draftPayload;
 
-  const OrderFormState({this.item, this.failure});
+  const OrderFormState({this.item, this.failure, this.draftPayload});
 
   @override
-  List<Object?> get props => [item, failure];
+  List<Object?> get props => [item, failure, draftPayload];
 }
 
 final class OrderFormInitial<T> extends OrderFormState<T> {
@@ -161,11 +166,11 @@ final class OrderFormLoading<T> extends OrderFormState<T> {
 }
 
 final class OrderFormReady<T> extends OrderFormState<T> {
-  const OrderFormReady({super.item});
+  const OrderFormReady({super.item, super.draftPayload});
 }
 
 final class OrderFormSubmitting<T> extends OrderFormState<T> {
-  const OrderFormSubmitting({super.item});
+  const OrderFormSubmitting({super.item, super.draftPayload});
 }
 
 final class OrderFormSuccess<T> extends OrderFormState<T> {
@@ -173,7 +178,7 @@ final class OrderFormSuccess<T> extends OrderFormState<T> {
 }
 
 final class OrderFormFailure<T> extends OrderFormState<T> {
-  const OrderFormFailure(Failure failure, {super.item})
+  const OrderFormFailure(Failure failure, {super.item, super.draftPayload})
     : super(failure: failure);
 }
 
@@ -215,14 +220,19 @@ final class OrderActionFailure<T> extends OrderActionState<T> {
 class PurchaseListCubit extends SafeCubit<OrdersListState<PurchaseOrder>> {
   final LoadPurchaseOrdersUseCase _loadOrders;
   final DeletePurchaseOrderUseCase _deleteOrder;
+  final SearchSuppliersUseCase _searchSuppliers;
   int _requestId = 0;
-  String? _search;
+  PurchaseOrderQuery _query = const PurchaseOrderQuery();
 
-  PurchaseListCubit(this._loadOrders, this._deleteOrder)
+  PurchaseOrderQuery get query => _query;
+
+  PurchaseListCubit(this._loadOrders, this._deleteOrder, this._searchSuppliers)
     : super(const OrdersListInitial());
 
   Future<void> load({String? search}) async {
-    _search = search;
+    if (search != null) {
+      _query = _copyPurchaseQuery(search: search, page: 1);
+    }
     final requestId = ++_requestId;
     safeEmit(
       OrdersListLoading(
@@ -231,7 +241,7 @@ class PurchaseListCubit extends SafeCubit<OrdersListState<PurchaseOrder>> {
         hasMore: state.hasMore,
       ),
     );
-    final result = await _loadOrders(PurchaseOrderQuery(search: _search));
+    final result = await _loadOrders(_copyPurchaseQuery(page: 1));
     if (requestId != _requestId || isClosed) {
       return;
     }
@@ -256,6 +266,71 @@ class PurchaseListCubit extends SafeCubit<OrdersListState<PurchaseOrder>> {
     }
   }
 
+  Future<void> applyFilters(PurchaseOrderQuery query) {
+    _query = query;
+    return load();
+  }
+
+  Future<void> setSearch(String value) {
+    final normalized = value.trim();
+    _query = PurchaseOrderQuery(
+      search: normalized.isEmpty ? null : normalized,
+      status: _query.status,
+      isClosed: _query.isClosed,
+      includeClosed: _query.includeClosed,
+      supplierId: _query.supplierId,
+      createdById: _query.createdById,
+      createdAfter: _query.createdAfter,
+      createdBefore: _query.createdBefore,
+      expectedAfter: _query.expectedAfter,
+      expectedBefore: _query.expectedBefore,
+      ordering: _query.ordering,
+    );
+    return load();
+  }
+
+  Future<void> setStatus(String? status) {
+    _query = PurchaseOrderQuery(
+      search: _query.search,
+      status: status,
+      isClosed: _query.isClosed,
+      includeClosed: _query.includeClosed,
+      supplierId: _query.supplierId,
+      createdById: _query.createdById,
+      createdAfter: _query.createdAfter,
+      createdBefore: _query.createdBefore,
+      expectedAfter: _query.expectedAfter,
+      expectedBefore: _query.expectedBefore,
+      ordering: _query.ordering,
+    );
+    return load();
+  }
+
+  Future<void> setClosed(bool? isClosed) {
+    _query = PurchaseOrderQuery(
+      search: _query.search,
+      status: _query.status,
+      isClosed: isClosed,
+      includeClosed: isClosed == null ? true : null,
+      supplierId: _query.supplierId,
+      createdById: _query.createdById,
+      createdAfter: _query.createdAfter,
+      createdBefore: _query.createdBefore,
+      expectedAfter: _query.expectedAfter,
+      expectedBefore: _query.expectedBefore,
+      ordering: _query.ordering,
+    );
+    return load();
+  }
+
+  Future<List<OrderLookup>> searchSuppliers(String query) async {
+    final result = await _searchSuppliers(search: query);
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure() => const [],
+    };
+  }
+
   Future<void> loadMore() async {
     if (!state.hasMore || state is OrdersListLoadingMore<PurchaseOrder>) {
       return;
@@ -268,9 +343,7 @@ class PurchaseListCubit extends SafeCubit<OrdersListState<PurchaseOrder>> {
         hasMore: state.hasMore,
       ),
     );
-    final result = await _loadOrders(
-      PurchaseOrderQuery(page: nextPage, search: _search),
-    );
+    final result = await _loadOrders(_copyPurchaseQuery(page: nextPage));
     if (isClosed) {
       return;
     }
@@ -293,6 +366,23 @@ class PurchaseListCubit extends SafeCubit<OrdersListState<PurchaseOrder>> {
           ),
         );
     }
+  }
+
+  PurchaseOrderQuery _copyPurchaseQuery({int? page, String? search}) {
+    return PurchaseOrderQuery(
+      page: page ?? _query.page,
+      search: search ?? _query.search,
+      status: _query.status,
+      isClosed: _query.isClosed,
+      includeClosed: _query.includeClosed,
+      supplierId: _query.supplierId,
+      createdById: _query.createdById,
+      createdAfter: _query.createdAfter,
+      createdBefore: _query.createdBefore,
+      expectedAfter: _query.expectedAfter,
+      expectedBefore: _query.expectedBefore,
+      ordering: _query.ordering,
+    );
   }
 
   Future<bool> delete(int id) async {
@@ -384,6 +474,54 @@ class PurchaseFormCubit extends SafeCubit<OrderFormState<PurchaseOrder>> {
       ApiSuccess(:final data) => data,
       ApiFailure() => const [],
     };
+  }
+}
+
+class PurchaseLifecycleCubit
+    extends SafeCubit<OrderActionState<PurchaseOrder>> {
+  final LoadPurchaseOrderByIdUseCase _loadOrder;
+  final ClosePurchaseOrderUseCase _closeOrder;
+  final ReopenPurchaseOrderUseCase _reopenOrder;
+
+  PurchaseLifecycleCubit(this._loadOrder, this._closeOrder, this._reopenOrder)
+    : super(const OrderActionInitial());
+
+  Future<void> load(int id) async {
+    safeEmit(const OrderActionLoading());
+    final result = await _loadOrder(id);
+    if (isClosed) return;
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(OrderActionReady(data));
+      case ApiFailure(:final failure):
+        safeEmit(OrderActionFailure(failure));
+    }
+  }
+
+  Future<bool> closeOrder(int id, {String? reason}) {
+    return _submit(id, close: true, reason: reason);
+  }
+
+  Future<bool> reopenOrder(int id, {String? reason}) {
+    return _submit(id, close: false, reason: reason);
+  }
+
+  Future<bool> _submit(int id, {required bool close, String? reason}) async {
+    final current = state.item;
+    if (current == null) return false;
+    safeEmit(OrderActionSubmitting(current));
+    final result = close
+        ? await _closeOrder(id, reason: reason)
+        : await _reopenOrder(id, reason: reason);
+    if (isClosed) return false;
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(OrderActionSuccess(data));
+        return true;
+      case ApiFailure(:final failure):
+        safeEmit(OrderActionFailure(failure, item: current));
+        return false;
+    }
   }
 }
 
@@ -943,41 +1081,393 @@ class PurchaseListScreen extends StatelessWidget {
   }
 }
 
-class _PurchaseListView extends StatelessWidget {
+class _PurchaseListView extends StatefulWidget {
   const _PurchaseListView();
+
+  @override
+  State<_PurchaseListView> createState() => _PurchaseListViewState();
+}
+
+class _PurchaseListViewState extends State<_PurchaseListView> {
+  final _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.purchaseOrdersTitle)),
-      floatingActionButton: PernitFloatingActionButton(
-        heroTag: 'purchase-list-create',
-        tooltip: l10n.purchaseOrderCreate,
-        onPressed: () async {
-          final changed = await Navigator.pushNamed(
-            context,
-            Routes.purchaseOrderForm,
-          );
-          if (changed == true && context.mounted) {
-            context.read<PurchaseListCubit>().load();
-          }
-        },
-        icon: Icons.add_rounded,
+      floatingActionButton: _hasPermission('erpsystem.add_purchaseorder')
+          ? PernitFloatingActionButton(
+              heroTag: 'purchase-list-create',
+              tooltip: l10n.purchaseOrderCreate,
+              onPressed: () async {
+                final changed = await Navigator.pushNamed(
+                  context,
+                  Routes.purchaseOrderForm,
+                );
+                if (changed == true && context.mounted) {
+                  context.read<PurchaseListCubit>().load();
+                }
+              },
+              icon: Icons.add_rounded,
+            )
+          : null,
+      body: Column(
+        children: [
+          _PurchaseFilterBar(
+            searchController: _searchController,
+            onSearchChanged: _onSearchChanged,
+          ),
+          Expanded(
+            child:
+                BlocConsumer<PurchaseListCubit, OrdersListState<PurchaseOrder>>(
+                  listener: (context, state) {
+                    if (state.failure != null) {
+                      _showFailure(context, state.failure!);
+                    }
+                  },
+                  builder: (context, state) => _OrdersListBody<PurchaseOrder>(
+                    state: state,
+                    emptyText: l10n.purchaseOrderNoOrders,
+                    onRefresh: () => context.read<PurchaseListCubit>().load(),
+                    onLoadMore: () =>
+                        context.read<PurchaseListCubit>().loadMore(),
+                    itemBuilder: (order) => _PurchaseOrderTile(order: order),
+                  ),
+                ),
+          ),
+        ],
       ),
-      body: BlocConsumer<PurchaseListCubit, OrdersListState<PurchaseOrder>>(
-        listener: (context, state) {
-          if (state.failure != null) {
-            _showFailure(context, state.failure!);
-          }
-        },
-        builder: (context, state) => _OrdersListBody<PurchaseOrder>(
-          state: state,
-          emptyText: l10n.purchaseOrderNoOrders,
-          onRefresh: () => context.read<PurchaseListCubit>().load(),
-          onLoadMore: () => context.read<PurchaseListCubit>().loadMore(),
-          itemBuilder: (order) => _PurchaseOrderTile(order: order),
+    );
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) context.read<PurchaseListCubit>().setSearch(value);
+    });
+  }
+}
+
+class _PurchaseFilterBar extends StatelessWidget {
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  const _PurchaseFilterBar({
+    required this.searchController,
+    required this.onSearchChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<PurchaseListCubit>();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 4.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: searchController,
+            onChanged: onSearchChanged,
+            decoration: InputDecoration(
+              labelText: l10n.commonSearch,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        searchController.clear();
+                        onSearchChanged('');
+                      },
+                      icon: const Icon(Icons.clear_rounded),
+                    ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          BlocBuilder<PurchaseListCubit, OrdersListState<PurchaseOrder>>(
+            builder: (context, _) {
+              final query = cubit.query;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text(l10n.purchaseOrderAll),
+                      selected: query.isClosed == null,
+                      onSelected: (_) => cubit.setClosed(null),
+                    ),
+                    SizedBox(width: 6.w),
+                    ChoiceChip(
+                      label: Text(l10n.purchaseOrderOpen),
+                      selected: query.isClosed == false,
+                      onSelected: (_) => cubit.setClosed(false),
+                    ),
+                    SizedBox(width: 6.w),
+                    ChoiceChip(
+                      label: Text(l10n.purchaseOrderClosed),
+                      selected: query.isClosed == true,
+                      onSelected: (_) => cubit.setClosed(true),
+                    ),
+                    for (final status in const [
+                      'draft',
+                      'ordered',
+                      'received',
+                      'cancelled',
+                    ]) ...[
+                      SizedBox(width: 6.w),
+                      FilterChip(
+                        label: Text(_purchaseStatusLabel(l10n, status)),
+                        selected: query.status == status,
+                        onSelected: (selected) =>
+                            cubit.setStatus(selected ? status : null),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+          SizedBox(height: 6.h),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () => _showPurchaseAdvancedFilters(context),
+              icon: const Icon(Icons.tune_rounded),
+              label: Text(l10n.purchaseOrderAdvancedFilters),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _showPurchaseAdvancedFilters(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: PernitColors.surface,
+    builder: (_) => BlocProvider.value(
+      value: context.read<PurchaseListCubit>(),
+      child: const _PurchaseAdvancedFiltersSheet(),
+    ),
+  );
+}
+
+class _PurchaseAdvancedFiltersSheet extends StatefulWidget {
+  const _PurchaseAdvancedFiltersSheet();
+
+  @override
+  State<_PurchaseAdvancedFiltersSheet> createState() =>
+      _PurchaseAdvancedFiltersSheetState();
+}
+
+class _PurchaseAdvancedFiltersSheetState
+    extends State<_PurchaseAdvancedFiltersSheet> {
+  final _createdAfter = TextEditingController();
+  final _createdBefore = TextEditingController();
+  final _expectedAfter = TextEditingController();
+  final _expectedBefore = TextEditingController();
+  OrderLookup? _supplier;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final query = context.read<PurchaseListCubit>().query;
+    if (query.supplierId != null) {
+      _supplier = OrderLookup(
+        id: query.supplierId!,
+        label: query.supplierId.toString(),
+      );
+    }
+    _createdAfter.text = _dateText(query.createdAfter) ?? '';
+    _createdBefore.text = _dateText(query.createdBefore) ?? '';
+    _expectedAfter.text = _dateText(query.expectedAfter) ?? '';
+    _expectedBefore.text = _dateText(query.expectedBefore) ?? '';
+  }
+
+  @override
+  void dispose() {
+    _createdAfter.dispose();
+    _createdBefore.dispose();
+    _expectedAfter.dispose();
+    _expectedBefore.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<PurchaseListCubit>();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        14.h,
+        16.w,
+        16.h + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PernitSheetHeader(title: l10n.purchaseOrderAdvancedFilters),
+            SizedBox(height: 12.h),
+            PernitLookupAutocompleteField<int>(
+              key: ValueKey(_supplier?.id),
+              fetchItems: (query) async => (await cubit.searchSuppliers(
+                query,
+              )).map(_lookupItem).toList(growable: false),
+              selectedItem: _supplier == null ? null : _lookupItem(_supplier!),
+              onSelected: (item) => setState(() {
+                _supplier = OrderLookup(id: item.value, label: item.label);
+              }),
+              onCleared: () => setState(() => _supplier = null),
+              labelText: l10n.purchaseOrderSupplier,
+              hintText: l10n.purchaseOrderSupplierHint,
+              emptyText: l10n.commonNoResults,
+              errorText: l10n.failureUnknown,
+              loadingText: l10n.commonLoading,
+              retryText: l10n.commonRetry,
+            ),
+            SizedBox(height: 10.h),
+            _PurchaseDateFilterField(
+              controller: _createdAfter,
+              label: l10n.purchaseOrderCreatedAfter,
+            ),
+            SizedBox(height: 10.h),
+            _PurchaseDateFilterField(
+              controller: _createdBefore,
+              label: l10n.purchaseOrderCreatedBefore,
+            ),
+            SizedBox(height: 10.h),
+            _PurchaseDateFilterField(
+              controller: _expectedAfter,
+              label: l10n.purchaseOrderExpectedAfter,
+            ),
+            SizedBox(height: 10.h),
+            _PurchaseDateFilterField(
+              controller: _expectedBefore,
+              label: l10n.purchaseOrderExpectedBefore,
+            ),
+            if (_error != null) ...[
+              SizedBox(height: 8.h),
+              Text(
+                _error!,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+              ),
+            ],
+            SizedBox(height: 14.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _clear,
+                    child: Text(l10n.purchaseOrderClearFilters),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: PernitButton(
+                    label: l10n.commonFilter,
+                    icon: Icons.filter_alt_outlined,
+                    onPressed: _apply,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _apply() async {
+    final dates = [
+      _parseDate(_createdAfter.text),
+      _parseDate(_createdBefore.text),
+      _parseDate(_expectedAfter.text),
+      _parseDate(_expectedBefore.text),
+    ];
+    final texts = [
+      _createdAfter.text,
+      _createdBefore.text,
+      _expectedAfter.text,
+      _expectedBefore.text,
+    ];
+    if ([
+      for (var i = 0; i < texts.length; i++)
+        if (texts[i].trim().isNotEmpty && dates[i] == null) i,
+    ].isNotEmpty) {
+      setState(() => _error = AppLocalizations.of(context)!.entryInvalidDate);
+      return;
+    }
+    final cubit = context.read<PurchaseListCubit>();
+    final current = cubit.query;
+    await cubit.applyFilters(
+      PurchaseOrderQuery(
+        search: current.search,
+        status: current.status,
+        isClosed: current.isClosed,
+        includeClosed: current.includeClosed,
+        supplierId: _supplier?.id,
+        createdAfter: dates[0],
+        createdBefore: dates[1],
+        expectedAfter: dates[2],
+        expectedBefore: dates[3],
+        ordering: current.ordering,
+      ),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _clear() async {
+    final cubit = context.read<PurchaseListCubit>();
+    final current = cubit.query;
+    await cubit.applyFilters(
+      PurchaseOrderQuery(
+        search: current.search,
+        status: current.status,
+        isClosed: current.isClosed,
+        includeClosed: current.includeClosed,
+        ordering: current.ordering,
+      ),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+}
+
+class _PurchaseDateFilterField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+
+  const _PurchaseDateFilterField({
+    required this.controller,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.datetime,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: AppLocalizations.of(context)!.purchaseOrderExpectedDateHint,
+        prefixIcon: const Icon(Icons.event_outlined),
       ),
     );
   }
@@ -999,29 +1489,57 @@ class _PurchaseOrderTile extends StatelessWidget {
           l10n.entryIdPrefix(order.id.toString()),
       leading: Icons.shopping_cart_outlined,
       trailing: [
-        PernitActionIconButton(
-          tooltip: l10n.screenEditAction,
-          onPressed: () async {
-            final changed = await Navigator.pushNamed(
-              context,
-              Routes.purchaseOrderForm,
-              arguments: order.id,
-            );
-            if (changed == true && context.mounted) {
-              cubit.load();
-            }
-          },
-          icon: Icons.edit_outlined,
+        if (!order.isClosed && _hasPermission('erpsystem.change_purchaseorder'))
+          PernitActionIconButton(
+            tooltip: l10n.screenEditAction,
+            onPressed: () async {
+              final changed = await Navigator.pushNamed(
+                context,
+                Routes.purchaseOrderForm,
+                arguments: order.id,
+              );
+              if (changed == true && context.mounted) {
+                cubit.load();
+              }
+            },
+            icon: Icons.edit_outlined,
+          ),
+        if (_hasPermission('erpsystem.delete_purchaseorder'))
+          PernitActionIconButton(
+            tooltip: l10n.screenDeleteAction,
+            onPressed: () async {
+              if (await _confirm(context, l10n.purchaseOrderDeleteConfirm)) {
+                await cubit.delete(order.id);
+              }
+            },
+            icon: Icons.delete_outline,
+          ),
+      ],
+      footer: [
+        PernitStatusBadge(
+          label: _purchaseStatusLabel(l10n, order.status),
+          tone: order.status == 'cancelled'
+              ? PernitStatusBadgeTone.danger
+              : order.status == 'received'
+              ? PernitStatusBadgeTone.success
+              : PernitStatusBadgeTone.pending,
         ),
-        PernitActionIconButton(
-          tooltip: l10n.screenDeleteAction,
-          onPressed: () async {
-            if (await _confirm(context, l10n.purchaseOrderDeleteConfirm)) {
-              await cubit.delete(order.id);
-            }
-          },
-          icon: Icons.delete_outline,
+        PernitStatusBadge(
+          label: order.isClosed
+              ? l10n.purchaseOrderClosed
+              : l10n.purchaseOrderOpen,
+          tone: order.isClosed
+              ? PernitStatusBadgeTone.neutral
+              : PernitStatusBadgeTone.success,
         ),
+        _SmallInfo(
+          '${l10n.purchaseOrderTotalQuantity}: ${order.totalQuantity}',
+        ),
+        _SmallInfo('${l10n.purchaseOrderTotalAmount}: ${order.totalAmount}'),
+        if (order.createdByUsername != null)
+          _SmallInfo(
+            '${l10n.purchaseOrderCreatedBy}: ${order.createdByUsername}',
+          ),
       ],
       onTap: () => Navigator.pushNamed(
         context,
@@ -1066,6 +1584,7 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
   final _expectedDateController = TextEditingController();
   final _notesController = TextEditingController();
   OrderLookup? _supplier;
+  String _status = 'draft';
   bool _initialized = false;
 
   @override
@@ -1081,6 +1600,7 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
     }
     _initialized = true;
     _supplier = OrderLookup(id: order.supplierId, label: order.supplierName);
+    _status = order.status;
     _expectedDateController.text = _dateText(order.expectedDate) ?? '';
     _notesController.text = order.notes ?? '';
   }
@@ -1151,6 +1671,30 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
                   retryText: l10n.commonRetry,
                 ),
                 SizedBox(height: 12.h),
+                DropdownButtonFormField<String>(
+                  initialValue: _status,
+                  decoration: InputDecoration(
+                    labelText: l10n.purchaseOrderStatus,
+                  ),
+                  items: [
+                    for (final status in const [
+                      'draft',
+                      'ordered',
+                      'received',
+                      'cancelled',
+                    ])
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(_purchaseStatusLabel(l10n, status)),
+                      ),
+                  ],
+                  onChanged: current?.isClosed == true || isSubmitting
+                      ? null
+                      : (value) {
+                          if (value != null) setState(() => _status = value);
+                        },
+                ),
+                SizedBox(height: 12.h),
                 TextField(
                   controller: _expectedDateController,
                   decoration: InputDecoration(
@@ -1174,7 +1718,9 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
                   label: l10n.purchaseOrderSave,
                   icon: Icons.save_outlined,
                   isLoading: isSubmitting,
-                  onPressed: isSubmitting ? null : _submit,
+                  onPressed: isSubmitting || current?.isClosed == true
+                      ? null
+                      : _submit,
                 ),
               ],
             ),
@@ -1198,6 +1744,7 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
       id: widget.orderId,
       draft: PurchaseOrderDraft(
         supplierId: supplier.id,
+        status: _status,
         expectedDate: _parseDate(_expectedDateController.text),
         notes: _notesController.text,
       ),
@@ -1212,8 +1759,13 @@ class PurchaseDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<PurchaseDetailCubit>()..load(orderId),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => sl<PurchaseDetailCubit>()..load(orderId)),
+        BlocProvider(
+          create: (_) => sl<PurchaseLifecycleCubit>()..load(orderId),
+        ),
+      ],
       child: _PurchaseDetailView(orderId: orderId),
     );
   }
@@ -1228,33 +1780,190 @@ class _PurchaseDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<PurchaseDetailCubit>();
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.purchaseOrdersTitle)),
-      floatingActionButton: PernitFloatingActionButton(
-        heroTag: 'purchase-detail-create',
-        tooltip: l10n.purchaseOrderDetailCreate,
-        onPressed: () => _showPurchaseDetailSheet(context, orderId: orderId),
-        icon: Icons.add_rounded,
-      ),
-      body:
-          BlocConsumer<
-            PurchaseDetailCubit,
-            OrderDetailsState<PurchaseOrderDetail>
-          >(
-            listener: (context, state) {
-              if (state.failure != null) {
-                _showFailure(context, state.failure!);
-              }
-            },
-            builder: (context, state) => _DetailsBody<PurchaseOrderDetail>(
-              state: state,
-              emptyText: l10n.purchaseOrderDetailNoItems,
-              onRefresh: () => cubit.load(orderId),
-              onLoadMore: cubit.loadMore,
-              itemBuilder: (detail) =>
-                  _PurchaseDetailTile(detail: detail, orderId: orderId),
-            ),
+    return BlocConsumer<
+      PurchaseLifecycleCubit,
+      OrderActionState<PurchaseOrder>
+    >(
+      listener: (context, state) {
+        if (state.failure != null) _showFailure(context, state.failure!);
+      },
+      builder: (context, lifecycleState) {
+        final order = lifecycleState.item;
+        final isWorking =
+            lifecycleState is OrderActionSubmitting<PurchaseOrder>;
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.purchaseOrdersTitle),
+            actions: [
+              if (order != null &&
+                  _hasPermission(
+                    order.isClosed
+                        ? 'erpsystem.reopen_purchaseorder'
+                        : 'erpsystem.close_purchaseorder',
+                  ))
+                IconButton(
+                  tooltip: order.isClosed
+                      ? l10n.purchaseOrderReopen
+                      : l10n.purchaseOrderClose,
+                  onPressed: isWorking
+                      ? null
+                      : () => _changeLifecycle(context, order),
+                  icon: Icon(
+                    order.isClosed
+                        ? Icons.lock_open_outlined
+                        : Icons.lock_outline_rounded,
+                  ),
+                ),
+            ],
           ),
+          floatingActionButton:
+              order != null &&
+                  !order.isClosed &&
+                  _hasPermission('erpsystem.add_purchaseorderdetail')
+              ? PernitFloatingActionButton(
+                  heroTag: 'purchase-detail-create',
+                  tooltip: l10n.purchaseOrderDetailCreate,
+                  onPressed: () =>
+                      _showPurchaseDetailSheet(context, orderId: orderId),
+                  icon: Icons.add_rounded,
+                )
+              : null,
+          body: Column(
+            children: [
+              if (order != null) _PurchaseOrderHeader(order: order),
+              Expanded(
+                child:
+                    BlocConsumer<
+                      PurchaseDetailCubit,
+                      OrderDetailsState<PurchaseOrderDetail>
+                    >(
+                      listener: (context, state) {
+                        if (state.failure != null) {
+                          _showFailure(context, state.failure!);
+                        }
+                      },
+                      builder: (context, state) =>
+                          _DetailsBody<PurchaseOrderDetail>(
+                            state: state,
+                            emptyText: l10n.purchaseOrderDetailNoItems,
+                            onRefresh: () async {
+                              await Future.wait([
+                                cubit.load(orderId),
+                                context.read<PurchaseLifecycleCubit>().load(
+                                  orderId,
+                                ),
+                              ]);
+                            },
+                            onLoadMore: cubit.loadMore,
+                            itemBuilder: (detail) => _PurchaseDetailTile(
+                              detail: detail,
+                              orderId: orderId,
+                            ),
+                          ),
+                    ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _changeLifecycle(
+    BuildContext context,
+    PurchaseOrder order,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final prompt = await _promptPurchaseLifecycleReason(
+      context,
+      closing: !order.isClosed,
+    );
+    if (prompt == null || !context.mounted) return;
+    final lifecycle = context.read<PurchaseLifecycleCubit>();
+    final succeeded = order.isClosed
+        ? await lifecycle.reopenOrder(order.id, reason: prompt)
+        : await lifecycle.closeOrder(order.id, reason: prompt);
+    if (succeeded && context.mounted) {
+      await context.read<PurchaseDetailCubit>().load(order.id);
+      if (context.mounted) {
+        PernitFeedback.success(
+          context,
+          order.isClosed
+              ? l10n.purchaseOrderReopenSuccess
+              : l10n.purchaseOrderCloseSuccess,
+        );
+      }
+    }
+  }
+}
+
+class _PurchaseOrderHeader extends StatelessWidget {
+  final PurchaseOrder order;
+
+  const _PurchaseOrderHeader({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 0),
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: PernitColors.borderMuted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  order.supplierName,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              PernitStatusBadge(
+                label: order.isClosed
+                    ? l10n.purchaseOrderClosed
+                    : l10n.purchaseOrderOpen,
+                tone: order.isClosed
+                    ? PernitStatusBadgeTone.neutral
+                    : PernitStatusBadgeTone.success,
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 6.h,
+            children: [
+              _SmallInfo(_purchaseStatusLabel(l10n, order.status)),
+              _SmallInfo(
+                '${l10n.purchaseOrderTotalQuantity}: ${order.totalQuantity}',
+              ),
+              _SmallInfo(
+                '${l10n.purchaseOrderTotalAmount}: ${order.totalAmount}',
+              ),
+              if (order.createdByUsername != null)
+                _SmallInfo(
+                  '${l10n.purchaseOrderCreatedBy}: ${order.createdByUsername}',
+                ),
+            ],
+          ),
+          if (order.isClosed) ...[
+            SizedBox(height: 8.h),
+            Text(
+              l10n.purchaseOrderClosedReadOnly,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1286,27 +1995,31 @@ class _PurchaseDetailTile extends StatelessWidget {
           ),
       ],
       trailing: [
-        PernitActionIconButton(
-          tooltip: l10n.screenEditAction,
-          onPressed: () => _showPurchaseDetailSheet(
-            context,
-            orderId: orderId,
-            detail: detail,
-          ),
-          icon: Icons.edit_outlined,
-        ),
-        PernitActionIconButton(
-          tooltip: l10n.screenDeleteAction,
-          onPressed: () async {
-            if (await _confirm(
-              context,
-              l10n.purchaseOrderDetailDeleteConfirm,
-            )) {
-              await cubit.delete(detail.id);
-            }
-          },
-          icon: Icons.delete_outline,
-        ),
+        if (!detail.purchaseOrderIsClosed) ...[
+          if (_hasPermission('erpsystem.change_purchaseorderdetail'))
+            PernitActionIconButton(
+              tooltip: l10n.screenEditAction,
+              onPressed: () => _showPurchaseDetailSheet(
+                context,
+                orderId: orderId,
+                detail: detail,
+              ),
+              icon: Icons.edit_outlined,
+            ),
+          if (_hasPermission('erpsystem.delete_purchaseorderdetail'))
+            PernitActionIconButton(
+              tooltip: l10n.screenDeleteAction,
+              onPressed: () async {
+                if (await _confirm(
+                  context,
+                  l10n.purchaseOrderDetailDeleteConfirm,
+                )) {
+                  await cubit.delete(detail.id);
+                }
+              },
+              icon: Icons.delete_outline,
+            ),
+        ],
       ],
     );
   }
@@ -1332,20 +2045,22 @@ class _SalesListView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.salesOrdersTitle)),
-      floatingActionButton: PernitFloatingActionButton(
-        heroTag: 'sales-list-create',
-        tooltip: l10n.salesOrderCreate,
-        onPressed: () async {
-          final changed = await Navigator.pushNamed(
-            context,
-            Routes.salesOrderForm,
-          );
-          if (changed == true && context.mounted) {
-            context.read<SalesListCubit>().load();
-          }
-        },
-        icon: Icons.add_rounded,
-      ),
+      floatingActionButton: _hasPermission('erpsystem.add_salesorder')
+          ? PernitFloatingActionButton(
+              heroTag: 'sales-list-create',
+              tooltip: l10n.salesOrderCreate,
+              onPressed: () async {
+                final changed = await Navigator.pushNamed(
+                  context,
+                  Routes.salesOrderForm,
+                );
+                if (changed == true && context.mounted) {
+                  context.read<SalesListCubit>().load();
+                }
+              },
+              icon: Icons.add_rounded,
+            )
+          : null,
       body: BlocConsumer<SalesListCubit, OrdersListState<SalesOrder>>(
         listener: (context, state) {
           if (state.failure != null) {
@@ -1396,29 +2111,31 @@ class _SalesOrderTile extends StatelessWidget {
           ),
           icon: Icons.tune_outlined,
         ),
-        PernitActionIconButton(
-          tooltip: l10n.screenEditAction,
-          onPressed: () async {
-            final changed = await Navigator.pushNamed(
-              context,
-              Routes.salesOrderForm,
-              arguments: order.id,
-            );
-            if (changed == true && context.mounted) {
-              cubit.load();
-            }
-          },
-          icon: Icons.edit_outlined,
-        ),
-        PernitActionIconButton(
-          tooltip: l10n.screenDeleteAction,
-          onPressed: () async {
-            if (await _confirm(context, l10n.salesOrderDeleteConfirm)) {
-              await cubit.delete(order.id);
-            }
-          },
-          icon: Icons.delete_outline,
-        ),
+        if (_hasPermission('erpsystem.change_salesorder'))
+          PernitActionIconButton(
+            tooltip: l10n.screenEditAction,
+            onPressed: () async {
+              final changed = await Navigator.pushNamed(
+                context,
+                Routes.salesOrderForm,
+                arguments: order.id,
+              );
+              if (changed == true && context.mounted) {
+                cubit.load();
+              }
+            },
+            icon: Icons.edit_outlined,
+          ),
+        if (_hasPermission('erpsystem.delete_salesorder'))
+          PernitActionIconButton(
+            tooltip: l10n.screenDeleteAction,
+            onPressed: () async {
+              if (await _confirm(context, l10n.salesOrderDeleteConfirm)) {
+                await cubit.delete(order.id);
+              }
+            },
+            icon: Icons.delete_outline,
+          ),
       ],
       onTap: () => Navigator.pushNamed(
         context,
@@ -1739,12 +2456,14 @@ class _SalesDetailView extends StatelessWidget {
     final cubit = context.read<SalesDetailCubit>();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.salesOrdersTitle)),
-      floatingActionButton: PernitFloatingActionButton(
-        heroTag: 'sales-detail-create',
-        tooltip: l10n.salesOrderDetailCreate,
-        onPressed: () => _showSalesDetailSheet(context, orderId: orderId),
-        icon: Icons.add_rounded,
-      ),
+      floatingActionButton: _hasPermission('erpsystem.add_salesorderdetail')
+          ? PernitFloatingActionButton(
+              heroTag: 'sales-detail-create',
+              tooltip: l10n.salesOrderDetailCreate,
+              onPressed: () => _showSalesDetailSheet(context, orderId: orderId),
+              icon: Icons.add_rounded,
+            )
+          : null,
       body: BlocConsumer<SalesDetailCubit, OrderDetailsState<SalesOrderDetail>>(
         listener: (context, state) {
           if (state.failure != null) {
@@ -1789,21 +2508,26 @@ class _SalesDetailTile extends StatelessWidget {
           ),
       ],
       trailing: [
-        PernitActionIconButton(
-          tooltip: l10n.screenEditAction,
-          onPressed: () =>
-              _showSalesDetailSheet(context, orderId: orderId, detail: detail),
-          icon: Icons.edit_outlined,
-        ),
-        PernitActionIconButton(
-          tooltip: l10n.screenDeleteAction,
-          onPressed: () async {
-            if (await _confirm(context, l10n.salesOrderDetailDeleteConfirm)) {
-              await cubit.delete(detail.id);
-            }
-          },
-          icon: Icons.delete_outline,
-        ),
+        if (_hasPermission('erpsystem.change_salesorderdetail'))
+          PernitActionIconButton(
+            tooltip: l10n.screenEditAction,
+            onPressed: () => _showSalesDetailSheet(
+              context,
+              orderId: orderId,
+              detail: detail,
+            ),
+            icon: Icons.edit_outlined,
+          ),
+        if (_hasPermission('erpsystem.delete_salesorderdetail'))
+          PernitActionIconButton(
+            tooltip: l10n.screenDeleteAction,
+            onPressed: () async {
+              if (await _confirm(context, l10n.salesOrderDetailDeleteConfirm)) {
+                await cubit.delete(detail.id);
+              }
+            },
+            icon: Icons.delete_outline,
+          ),
       ],
     );
   }
@@ -2652,6 +3376,15 @@ String? _dateText(DateTime? date) {
   return '${date.year}-$month-$day';
 }
 
+String _purchaseStatusLabel(AppLocalizations l10n, String status) {
+  return switch (status) {
+    'ordered' => l10n.purchaseOrderStatusOrdered,
+    'received' => l10n.purchaseOrderStatusReceived,
+    'cancelled' => l10n.purchaseOrderStatusCancelled,
+    _ => l10n.purchaseOrderStatusDraft,
+  };
+}
+
 String? _validDropdownValue(String? value, List<String> allowedValues) {
   if (value == null) {
     return null;
@@ -2677,6 +3410,59 @@ Future<bool> _confirm(BuildContext context, String message) async {
   );
 }
 
+Future<String?> _promptPurchaseLifecycleReason(
+  BuildContext context, {
+  required bool closing,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final controller = TextEditingController();
+  try {
+    return await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          closing ? l10n.purchaseOrderClose : l10n.purchaseOrderReopen,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              closing
+                  ? l10n.purchaseOrderCloseConfirm
+                  : l10n.purchaseOrderReopenConfirm,
+            ),
+            SizedBox(height: 12.h),
+            TextField(
+              controller: controller,
+              maxLength: 1000,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: closing
+                    ? l10n.purchaseOrderCloseReason
+                    : l10n.purchaseOrderReopenReason,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(l10n.commonConfirm),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    controller.dispose();
+  }
+}
+
 void _showFailure(BuildContext context, Failure failure) {
   final l10n = AppLocalizations.of(context)!;
   _showText(
@@ -2684,6 +3470,13 @@ void _showFailure(BuildContext context, Failure failure) {
     FailureMessageLocalizer.messageForFailure(l10n, failure),
     tone: PernitFeedbackTone.error,
   );
+}
+
+bool _hasPermission(String permission) {
+  if (!sl.isRegistered<AuthSessionCubit>()) return true;
+  final state = sl<AuthSessionCubit>().state;
+  return state is AuthSessionAuthenticated &&
+      state.session.user.hasPermission(permission);
 }
 
 void _showText(

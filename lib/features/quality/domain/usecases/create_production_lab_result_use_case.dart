@@ -11,11 +11,13 @@ class CreateProductionLabResultUseCase {
     required int sampleId,
     required int parameterId,
     required String value,
+    bool isPhysical = false,
   }) {
     return _repository.createResult(
       sampleId: sampleId,
       parameterId: parameterId,
       value: value,
+      isPhysical: isPhysical,
     );
   }
 }

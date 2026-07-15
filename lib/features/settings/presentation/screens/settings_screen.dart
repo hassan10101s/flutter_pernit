@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../core/routing/routes.dart';
+import '../../../../design_system/cards/pernit_menu_card.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
 import '../widgets/settings_basics_section.dart';
@@ -30,6 +32,20 @@ class SettingsScreen extends StatelessWidget {
           ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
         ),
         verticalSpace(12),
+        PernitMenuCard(
+          icon: Icons.inventory_2_outlined,
+          title: l10n.catalogProductsTitle,
+          subtitle: l10n.catalogProductsSubtitle,
+          onTap: () => Navigator.pushNamed(context, Routes.products),
+        ),
+        verticalSpace(10),
+        PernitMenuCard(
+          icon: Icons.functions_rounded,
+          title: l10n.catalogFormulasTitle,
+          subtitle: l10n.catalogFormulasSubtitle,
+          onTap: () => Navigator.pushNamed(context, Routes.formulas),
+        ),
+        verticalSpace(16),
         const SettingsUnitsSection(),
         verticalSpace(16),
         const SettingsBasicsSection(),
