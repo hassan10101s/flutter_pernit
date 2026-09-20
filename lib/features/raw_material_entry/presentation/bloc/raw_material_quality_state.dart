@@ -67,7 +67,16 @@ final class RawMaterialQualityInitial extends RawMaterialQualityState {
 }
 
 final class RawMaterialQualityLoading extends RawMaterialQualityState {
-  const RawMaterialQualityLoading({super.entries, super.samples});
+  const RawMaterialQualityLoading({
+    super.entries,
+    super.samples,
+    super.totalCount,
+    super.page,
+    super.hasNextPage,
+    super.sampleTotalCount,
+    super.samplePage,
+    super.samplesHaveNextPage,
+  });
 }
 
 final class RawMaterialQualityLoaded extends RawMaterialQualityState {

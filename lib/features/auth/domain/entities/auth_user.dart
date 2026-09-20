@@ -27,6 +27,10 @@ class AuthUser extends Equatable {
     return requiredPermissions.every(hasPermission);
   }
 
+  bool hasGroup(String group) => groups.contains(group);
+
+  bool hasAnyGroup(Iterable<String> groups) => groups.any(hasGroup);
+
   String get displayName {
     final fullName = '$firstName $lastName'.trim();
     return fullName.isEmpty ? username : fullName;

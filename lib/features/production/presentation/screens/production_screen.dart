@@ -49,6 +49,20 @@ class ProductionScreen extends StatelessWidget {
           subtitle: l10n.productionReserveMaterials,
           onTap: () => Navigator.pushNamed(context, Routes.productionStatus),
         ),
+        verticalSpace(12),
+        PernitMenuCard(
+          icon: Icons.storage_rounded,
+          title: l10n.silosTitle,
+          subtitle: l10n.silosSubtitle,
+          onTap: () => Navigator.pushNamed(context, Routes.productionSilos),
+        ),
+        verticalSpace(12),
+        PernitMenuCard(
+          icon: Icons.precision_manufacturing_rounded,
+          title: l10n.prodLinesTitle,
+          subtitle: l10n.prodLinesSubtitle,
+          onTap: () => Navigator.pushNamed(context, Routes.productionLines),
+        ),
       ],
     );
   }

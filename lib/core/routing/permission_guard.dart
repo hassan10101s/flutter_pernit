@@ -1,24 +1,16 @@
-import '../../features/auth/presentation/bloc/auth_session_cubit.dart';
-import '../../features/auth/presentation/bloc/auth_session_state.dart';
 import 'route_requirements.dart';
 
 class PermissionGuard {
-  final AuthSessionCubit _authSessionCubit;
+  final bool Function(List<String>) hasAllPermissions;
+  final bool Function(List<String>) hasAnyGroup;
 
-  const PermissionGuard(this._authSessionCubit);
+  const PermissionGuard(this.hasAllPermissions, this.hasAnyGroup);
 
   bool allows(RouteRequirement requirement) {
-    if (requirement.requiredPermissions.isEmpty) {
-      return true;
-    }
-
-    final state = _authSessionCubit.state;
-    if (state is! AuthSessionAuthenticated) {
-      return false;
-    }
-
-    return state.session.user.hasAllPermissions(
-      requirement.requiredPermissions,
-    );
+    final permOk = requirement.requiredPermissions.isEmpty ||
+        hasAllPermissions(requirement.requiredPermissions);
+    final groupOk = requirement.requiredGroups.isEmpty ||
+        hasAnyGroup(requirement.requiredGroups);
+    return permOk && groupOk;
   }
 }

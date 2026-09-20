@@ -11,7 +11,9 @@ void main() {
     expect(sections, contains(HomeMenuSection.rawQuality));
     expect(sections, contains(HomeMenuSection.productQuality));
     expect(sections, contains(HomeMenuSection.production));
-    expect(sections, contains(HomeMenuSection.commercial));
+    expect(sections, contains(HomeMenuSection.rawMaterialEntry));
+    expect(sections, contains(HomeMenuSection.purchaseOrders));
+    expect(sections, contains(HomeMenuSection.salesOrders));
     expect(sections, contains(HomeMenuSection.settings));
   });
 
@@ -32,7 +34,7 @@ void main() {
   );
 
   test('specific business groups see only their matching menu', () {
-    final sections = HomeMenuPolicy(const ['Quality']).visibleSections();
+    final sections = HomeMenuPolicy(const ['Quality Manager']).visibleSections();
 
     expect(sections, contains(HomeMenuSection.overview));
     expect(sections, contains(HomeMenuSection.rawQuality));
@@ -43,17 +45,23 @@ void main() {
   });
 
   test('inventory group can access raw material entry and both warehouses', () {
-    final sections = HomeMenuPolicy(const ['Inventory']).visibleSections();
+    final sections = HomeMenuPolicy(const ['Inventory Manager']).visibleSections();
 
-    expect(sections, contains(HomeMenuSection.commercial));
+    expect(sections, contains(HomeMenuSection.rawMaterialEntry));
+    expect(sections, contains(HomeMenuSection.purchaseOrders));
+    expect(sections, contains(HomeMenuSection.salesOrders));
     expect(sections, contains(HomeMenuSection.rawInventory));
     expect(sections, contains(HomeMenuSection.productInventory));
   });
 
-  test('commercial group can access commercial section', () {
-    final sections = HomeMenuPolicy(const ['Commercial']).visibleSections();
+  test('commercial group can access commercial sections', () {
+    final sections = HomeMenuPolicy(
+      const ['Purchases Manager'],
+    ).visibleSections();
 
-    expect(sections, contains(HomeMenuSection.commercial));
+    expect(sections, contains(HomeMenuSection.rawMaterialEntry));
+    expect(sections, contains(HomeMenuSection.purchaseOrders));
+    expect(sections, contains(HomeMenuSection.salesOrders));
     expect(sections, isNot(contains(HomeMenuSection.rawInventory)));
     expect(sections, isNot(contains(HomeMenuSection.productInventory)));
   });

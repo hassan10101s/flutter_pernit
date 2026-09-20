@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:intl/intl.dart';
+
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
@@ -302,9 +304,7 @@ class _ProgressStepper extends StatelessWidget {
         label: l10n.cardStepperDecision,
         icon: Icons.gavel_outlined,
         detail: lastQc != null
-            ? isRejected
-                  ? l10n.cardStepperRejected
-                  : l10n.cardStepperApproved
+            ? _qcStatusLabel(l10n, lastQc.qcStatus)
             : l10n.cardStepperPending,
         time: lastQc != null ? _figmaTime(lastQc.timestamp) : '',
       ),
@@ -522,6 +522,16 @@ class _StepInfo {
   });
 }
 
+String _qcStatusLabel(AppLocalizations l10n, String status) {
+  return switch (status) {
+    'accepted' => l10n.cardStepperApproved,
+    'rejected' => l10n.cardStepperRejected,
+    'partial_rejected' => l10n.qualityDecisionPartial,
+    'accepted_with_follow_up' => l10n.qualityDecisionFollowUp,
+    _ => l10n.cardStepperApproved,
+  };
+}
+
 enum _StepVisualState { completed, activeGreen, future, rejected }
 
 PernitStatusBadgeTone _statusBadgeTone(RawMaterialEntryStatus status) {
@@ -593,14 +603,7 @@ String _figmaTime(DateTime? date) {
   if (date == null) {
     return '';
   }
-  final hour = date.hour == 0
-      ? 12
-      : date.hour > 12
-      ? date.hour - 12
-      : date.hour;
-  final minute = date.minute.toString().padLeft(2, '0');
-  final suffix = date.hour >= 12 ? 'pm' : 'am';
-  return '$hour:$minute $suffix';
+  return DateFormat.j().format(date);
 }
 
 String _quantityValue(AppLocalizations l10n, double? value, String? unitName) {

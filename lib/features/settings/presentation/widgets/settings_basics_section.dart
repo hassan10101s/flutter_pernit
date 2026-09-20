@@ -4,6 +4,7 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/dialogs/pernit_screen_detail_dialog.dart';
 import '../../../screen_records/data/repos/screen_record_repository_dependencies.dart';
+import '../../../screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 import '../../../screen_records/presentation/widgets/screen_record_feature_section.dart';
 import '../bloc/settings_record_cubits.dart';
@@ -240,51 +241,51 @@ class SettingsBasicsSection extends StatelessWidget {
   ) {
     final dependencies = sl<ScreenRecordRepositoryDependencies>();
 
-    return switch (item.endpoint) {
-      '/v1/erp/sops-lab/' => SopRecordsCubit(
-        SopRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/sop-details-lab/' => SopDetailsRecordsCubit(
-        SopDetailsRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/warehouses/' => WarehousesRecordsCubit(
-        WarehousesRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/raw-materials/' => RawMaterialsRecordsCubit(
-        RawMaterialsRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/category-products/' => ProductCategoriesRecordsCubit(
-        ProductCategoriesRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/category-raw-materials/' => RawMaterialCategoriesRecordsCubit(
-        RawMaterialCategoriesRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/production-rules/' => ProductionRulesRecordsCubit(
-        ProductionRulesRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/parameter-labs/' => LabParametersRecordsCubit(
-        LabParametersRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/physical-labs/' => PhysicalLabsRecordsCubit(
-        PhysicalLabsRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/analysis-parameters-raw-materials/' =>
-        AnalysisParametersRecordsCubit(
-          AnalysisParametersRecordsRepository(records, dependencies),
-        ),
-      '/v1/erp/reference-methods/' => ReferenceMethodsRecordsCubit(
-        ReferenceMethodsRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/predictive-results/' => PredictiveResultsRecordsCubit(
-        PredictiveResultsRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/suppliers/' => SuppliersRecordsCubit(
-        SuppliersRecordsRepository(records, dependencies),
-      ),
-      '/v1/erp/customers/' => CustomersRecordsCubit(
-        CustomersRecordsRepository(records, dependencies),
-      ),
-      _ => throw UnsupportedError('Unsupported settings screen endpoint'),
-    };
+    switch (item.endpoint) {
+      case '/v1/erp/sops-lab/':
+        final repo = SopRecordsRepository(records, dependencies);
+        return SopRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/sop-details-lab/':
+        final repo = SopDetailsRecordsRepository(records, dependencies);
+        return SopDetailsRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/warehouses/':
+        final repo = WarehousesRecordsRepository(records, dependencies);
+        return WarehousesRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/raw-materials/':
+        final repo = RawMaterialsRecordsRepository(records, dependencies);
+        return RawMaterialsRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/category-products/':
+        final repo = ProductCategoriesRecordsRepository(records, dependencies);
+        return ProductCategoriesRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/category-raw-materials/':
+        final repo = RawMaterialCategoriesRecordsRepository(records, dependencies);
+        return RawMaterialCategoriesRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/production-rules/':
+        final repo = ProductionRulesRecordsRepository(records, dependencies);
+        return ProductionRulesRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/parameter-labs/':
+        final repo = LabParametersRecordsRepository(records, dependencies);
+        return LabParametersRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/physical-labs/':
+        final repo = PhysicalLabsRecordsRepository(records, dependencies);
+        return PhysicalLabsRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/analysis-parameters-raw-materials/':
+        final repo = AnalysisParametersRecordsRepository(records, dependencies);
+        return AnalysisParametersRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/reference-methods/':
+        final repo = ReferenceMethodsRecordsRepository(records, dependencies);
+        return ReferenceMethodsRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/predictive-results/':
+        final repo = PredictiveResultsRecordsRepository(records, dependencies);
+        return PredictiveResultsRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/suppliers/':
+        final repo = SuppliersRecordsRepository(records, dependencies);
+        return SuppliersRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      case '/v1/erp/customers/':
+        final repo = CustomersRecordsRepository(records, dependencies);
+        return CustomersRecordsCubit(ScreenRecordUseCaseBundle(repo));
+      default:
+        throw UnsupportedError('Unsupported settings screen endpoint');
+    }
   }
 }

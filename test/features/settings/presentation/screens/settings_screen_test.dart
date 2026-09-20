@@ -38,7 +38,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Current records'), findsOneWidget);
-      expect(find.text('API configuration is missing.'), findsOneWidget);
+      expect(
+        find.text('The API URL is not configured for this build.'),
+        findsOneWidget,
+      );
       expect(find.text('Retry'), findsOneWidget);
       expect(find.text('KG'), findsNothing);
     },

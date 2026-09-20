@@ -18,10 +18,15 @@ import '../../features/orders/orders_feature.dart';
 import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
 import '../../features/production/presentation/screens/production_screen.dart';
+import '../../features/production/presentation/screens/production_silo_list_screen.dart';
+import '../../features/production_lines/presentation/screens/production_line_list_screen.dart';
 import '../../features/quality/presentation/screens/production_quality_screen.dart';
 import '../../features/quality/presentation/product_quality_workflow_presentation.dart';
 import '../../features/quality/presentation/screens/quality_screen.dart';
 import '../../features/quality/presentation/screens/raw_material_quality_screen.dart';
+import '../../features/payments/presentation/screens/payment_list_screen.dart';
+import '../../features/purchase_invoices/presentation/screens/purchase_invoice_list_screen.dart';
+import '../../features/sales_invoices/presentation/screens/sales_invoice_list_screen.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
@@ -154,6 +159,27 @@ class AppRouter {
         builder: (_) => _withBottomMenu(
           settings.name,
           _scrollablePage(const ProductionScreen()),
+        ),
+      ),
+      Routes.payments => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const PaymentListScreen()),
+        ),
+      ),
+      Routes.purchaseInvoices => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const PurchaseInvoiceListScreen()),
+        ),
+      ),
+      Routes.salesInvoices => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const SalesInvoiceListScreen()),
         ),
       ),
       Routes.settings => MaterialPageRoute<void>(
@@ -293,6 +319,20 @@ class AppRouter {
         builder: (_) =>
             _withBottomMenu(settings.name, const ProductionCurrentScreen()),
       ),
+      Routes.productionSilos => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const ProductionSiloListScreen()),
+        ),
+      ),
+      Routes.productionLines => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(const ProductionLineListScreen()),
+        ),
+      ),
       Routes.productionStatus => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
@@ -411,15 +451,20 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.productionOrderDetail ||
       Routes.productionMaterials ||
       Routes.productionCurrent ||
+      Routes.productionSilos ||
+      Routes.productionLines ||
       Routes.productionStatus => HomeMenuSection.production,
-      Routes.rawMaterialEntry ||
+      Routes.rawMaterialEntry => HomeMenuSection.rawMaterialEntry,
       Routes.purchaseOrders ||
       Routes.purchaseOrderForm ||
       Routes.purchaseOrderDetail ||
+      Routes.payments ||
+      Routes.purchaseInvoices => HomeMenuSection.purchaseOrders,
       Routes.salesOrders ||
       Routes.salesOrderForm ||
       Routes.salesOrderDetail ||
-      Routes.salesOrderStatus => HomeMenuSection.commercial,
+      Routes.salesOrderStatus ||
+      Routes.salesInvoices => HomeMenuSection.salesOrders,
       Routes.settings ||
       Routes.products ||
       Routes.productForm ||

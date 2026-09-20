@@ -2,10 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import '../../../features/notifications/data/models/notification_model.dart';
-import '../../../features/notifications/domain/entities/notification.dart';
 import '../../auth/token_manager.dart';
 import '../../config/env_config.dart';
 import '../../notifications/notification_device_store.dart';
@@ -26,6 +25,7 @@ class NotificationWebSocketService {
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _reconnectTimer;
+  Timer? _degradedRetryTimer;
   Timer? _healthCheckTimer;
   int _reconnectAttempt = 0;
   bool _disposed = false;
@@ -86,7 +86,8 @@ class NotificationWebSocketService {
       _setStatus(WsConnectionStatus.connected);
       _drainQueue();
       _startHealthCheck();
-    } catch (_) {
+    } catch (error) {
+      debugPrint('WS connect error: $error');
       _closeSocket();
       _scheduleReconnect();
     }
@@ -95,12 +96,14 @@ class NotificationWebSocketService {
   void disconnect() {
     _cancelTimers();
     _drainHealthCheck();
+    _drainDegradedRetry();
     _closeSocket();
     _pendingQueue.clear();
     _setStatus(WsConnectionStatus.disconnected);
   }
 
   void manualReconnect() {
+    _drainDegradedRetry();
     _reconnectAttempt = 0;
     disconnect();
     connect();
@@ -130,6 +133,7 @@ class NotificationWebSocketService {
     _disposed = true;
     _cancelTimers();
     _drainHealthCheck();
+    _drainDegradedRetry();
     _closeSocket();
     _pendingQueue.clear();
     _eventController.close();
@@ -140,7 +144,9 @@ class NotificationWebSocketService {
     try {
       final json = jsonDecode(raw as String) as Map<String, dynamic>;
       _parseMessage(json);
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('WS _onData parse error: $error raw=$raw');
+    }
   }
 
   void _parseMessage(Map<String, dynamic> json) {
@@ -149,7 +155,7 @@ class NotificationWebSocketService {
     switch (type) {
       case 'initial':
         final unreadCount = json['unread_count'] as int? ?? 0;
-        final notifications = _parseNotifications(json['notifications']);
+        final notifications = _parseRawNotifications(json['notifications']);
         _eventController.add(
           InitialNotifications(
             unreadCount: unreadCount,
@@ -161,11 +167,7 @@ class NotificationWebSocketService {
         final notificationData = json['notification'] as Map<String, dynamic>?;
         if (notificationData != null) {
           _eventController.add(
-            NewNotificationEvent(
-              notification: NotificationModel.fromJson(
-                notificationData,
-              ).toEntity(),
-            ),
+            NewNotificationEvent(notification: notificationData),
           );
         }
 
@@ -177,9 +179,7 @@ class NotificationWebSocketService {
           ReadConfirmed(
             notificationId: notificationId,
             success: success,
-            notification: notificationData != null
-                ? NotificationModel.fromJson(notificationData).toEntity()
-                : null,
+            notification: notificationData,
           ),
         );
 
@@ -195,7 +195,7 @@ class NotificationWebSocketService {
         _eventController.add(UnreadCountEvent(count: count));
 
       case 'notifications_list':
-        final notifications = _parseNotifications(json['notifications']);
+        final notifications = _parseRawNotifications(json['notifications']);
         final count = json['count'] as int? ?? 0;
         _eventController.add(
           NotificationsListEvent(notifications: notifications, count: count),
@@ -203,12 +203,9 @@ class NotificationWebSocketService {
     }
   }
 
-  List<Notification> _parseNotifications(dynamic data) {
+  List<Map<String, dynamic>> _parseRawNotifications(dynamic data) {
     if (data is! List) return [];
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map((json) => NotificationModel.fromJson(json).toEntity())
-        .toList();
+    return data.whereType<Map<String, dynamic>>().toList();
   }
 
   void _onError(Object error) {
@@ -232,6 +229,7 @@ class NotificationWebSocketService {
 
     if (_reconnectAttempt > 5) {
       _setStatus(WsConnectionStatus.degraded);
+      _startDegradedRetry();
       return;
     }
 
@@ -246,11 +244,26 @@ class NotificationWebSocketService {
     });
   }
 
+  void _startDegradedRetry() {
+    _drainDegradedRetry();
+    _degradedRetryTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (_disposed) return;
+      _reconnectAttempt = 0;
+      connect();
+    });
+  }
+
+  void _drainDegradedRetry() {
+    _degradedRetryTimer?.cancel();
+    _degradedRetryTimer = null;
+  }
+
   void _sendAction(Map<String, dynamic> action) {
     if (_channel != null && _connectionStatus == WsConnectionStatus.connected) {
       try {
         _channel!.sink.add(jsonEncode(action));
-      } catch (_) {
+      } catch (error) {
+        debugPrint('WS sendAction error: $error action=$action');
         _pendingQueue.add(action);
       }
     } else {
@@ -259,12 +272,21 @@ class NotificationWebSocketService {
   }
 
   void _drainQueue() {
-    for (final action in _pendingQueue) {
+    var failedCount = 0;
+    final toDrain = List<Map<String, dynamic>>.from(_pendingQueue);
+    _pendingQueue.clear();
+    for (final action in toDrain) {
       try {
         _channel!.sink.add(jsonEncode(action));
-      } catch (_) {}
+      } catch (error) {
+        failedCount++;
+        debugPrint('WS drainQueue error: $error action=$action');
+        _pendingQueue.add(action);
+      }
     }
-    _pendingQueue.clear();
+    if (failedCount > 0) {
+      debugPrint('WS drainQueue: $failedCount/${toDrain.length} actions re-queued');
+    }
   }
 
   void _startHealthCheck() {

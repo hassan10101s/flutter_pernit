@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/constants/user_groups.dart';
 
 enum HomeMenuSection {
   overview,
@@ -7,7 +8,9 @@ enum HomeMenuSection {
   rawQuality,
   productQuality,
   production,
-  commercial,
+  rawMaterialEntry,
+  purchaseOrders,
+  salesOrders,
   settings,
 }
 
@@ -17,11 +20,7 @@ class HomeMenuPolicy extends Equatable {
   HomeMenuPolicy(List<String> groups)
     : groups = groups.map((group) => group.trim().toLowerCase()).toSet();
 
-  bool get isAdmin {
-    return groups.contains('admin') ||
-        groups.contains('system admin') ||
-        groups.contains('superuser');
-  }
+  bool get isAdmin => groups.contains('system admin');
 
   List<HomeMenuSection> visibleSections() {
     final sections = <HomeMenuSection>{HomeMenuSection.overview};
@@ -33,36 +32,47 @@ class HomeMenuPolicy extends Equatable {
         HomeMenuSection.rawQuality,
         HomeMenuSection.productQuality,
         HomeMenuSection.production,
-        HomeMenuSection.commercial,
+        HomeMenuSection.rawMaterialEntry,
+        HomeMenuSection.purchaseOrders,
+        HomeMenuSection.salesOrders,
         HomeMenuSection.settings,
       ]);
       return sections.toList(growable: false);
     }
 
-    if (groups.contains('inventory')) {
+    final hasInventory = UserGroups.inventoryRoles
+        .any((r) => groups.contains(r.toLowerCase()));
+    final hasQuality = UserGroups.qualityRoles
+        .any((r) => groups.contains(r.toLowerCase()));
+    final hasProduction = UserGroups.productionRoles
+        .any((r) => groups.contains(r.toLowerCase()));
+    final hasCommercial = UserGroups.commercialRoles
+        .any((r) => groups.contains(r.toLowerCase()));
+
+    if (hasInventory) {
       sections.addAll(const [
         HomeMenuSection.rawInventory,
         HomeMenuSection.productInventory,
       ]);
     }
 
-    if (groups.contains('commercial') || groups.contains('inventory')) {
-      sections.add(HomeMenuSection.commercial);
+    if (hasCommercial || hasInventory) {
+      sections.addAll(const [
+        HomeMenuSection.rawMaterialEntry,
+        HomeMenuSection.purchaseOrders,
+        HomeMenuSection.salesOrders,
+      ]);
     }
 
-    if (groups.contains('quality')) {
+    if (hasQuality) {
       sections.addAll(const [
         HomeMenuSection.rawQuality,
         HomeMenuSection.productQuality,
       ]);
     }
 
-    if (groups.contains('production')) {
+    if (hasProduction) {
       sections.add(HomeMenuSection.production);
-    }
-
-    if (groups.contains('standard user')) {
-      return sections.toList(growable: false);
     }
 
     return sections.toList(growable: false);

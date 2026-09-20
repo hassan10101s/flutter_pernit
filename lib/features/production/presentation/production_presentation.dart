@@ -8,6 +8,7 @@ import '../../../core/bloc/safe_cubit.dart';
 import '../../../core/di/dependency_injection.dart';
 import '../../auth/presentation/bloc/auth_session_cubit.dart';
 import '../../auth/presentation/bloc/auth_session_state.dart';
+import '../../../core/constants/permissions.dart';
 import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/failure_message_localizer.dart';
@@ -650,7 +651,7 @@ class _ProductionListView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.productionOrdersTitle)),
-      floatingActionButton: _hasPermission('erpsystem.add_productionorder')
+      floatingActionButton: _hasPermission(Permissions.addProductionOrder)
           ? PernitFloatingActionButton(
               heroTag: 'production-list-create',
               tooltip: l10n.productionCreateOrder,

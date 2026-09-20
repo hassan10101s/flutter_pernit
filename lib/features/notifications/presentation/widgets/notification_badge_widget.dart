@@ -8,6 +8,7 @@ import '../../../../core/network/websocket/notification_web_socket_service.dart'
 import '../../../../core/network/websocket/ws_notification_event.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_action_icon_button.dart';
+import '../../../notifications/data/models/notification_model.dart';
 
 class NotificationBadgeWidget extends StatefulWidget {
   final VoidCallback? onTap;
@@ -45,12 +46,17 @@ class _NotificationBadgeWidgetState extends State<NotificationBadgeWidget> {
       switch (event) {
         case InitialNotifications e:
           _unreadCount = e.unreadCount;
-          _seenNotificationIds.addAll(e.notifications.map((n) => n.id));
+          _seenNotificationIds.addAll(
+            e.notifications.map(
+              (n) => NotificationModel.fromJson(n).id,
+            ),
+          );
         case UnreadCountEvent e:
           _unreadCount = e.count;
         case NewNotificationEvent e:
-          if (_seenNotificationIds.add(e.notification.id) &&
-              !e.notification.isRead) {
+          final notification = NotificationModel.fromJson(e.notification);
+          if (_seenNotificationIds.add(notification.id) &&
+              !notification.isRead) {
             _unreadCount++;
           }
         case AllReadConfirmed e:

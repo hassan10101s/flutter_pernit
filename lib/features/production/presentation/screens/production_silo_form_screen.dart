@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../core/errors/failure.dart';
+import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
+import '../../domain/entities/production_lookup.dart';
+import '../../domain/entities/production_silo.dart';
+import '../bloc/production_silo_cubit.dart';
+
+class ProductionSiloFormScreen extends StatefulWidget {
+  final ProductionSilo? silo;
+
+  const ProductionSiloFormScreen({super.key, this.silo});
+
+  @override
+  State<ProductionSiloFormScreen> createState() => _ProductionSiloFormScreenState();
+}
+
+class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _codeController = TextEditingController();
+  final _nameController = TextEditingController();
+  bool _isSubmitting = false;
+
+  PernitLookupItem<int>? _selectedLine;
+  PernitLookupItem<int>? _selectedWarehouse;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.silo != null) {
+      _codeController.text = widget.silo!.code;
+      _nameController.text = widget.silo!.name;
+      _selectedLine = PernitLookupItem(
+        value: widget.silo!.productionLine,
+        label: '#${widget.silo!.productionLine}',
+      );
+      _selectedWarehouse = PernitLookupItem(
+        value: widget.silo!.productionWipWarehouse,
+        label: '#${widget.silo!.productionWipWarehouse}',
+      );
+      _resolveInitialNames();
+    }
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resolveInitialNames() async {
+    final cubit = context.read<ProductionSiloCubit>();
+    final lines = await cubit.searchLines('');
+    if (!mounted) return;
+    final matchedLine = lines.cast<ProductionLookup?>().firstWhere(
+      (l) => l!.id == widget.silo!.productionLine,
+      orElse: () => null,
+    );
+    if (matchedLine != null) {
+      setState(() {
+        _selectedLine = PernitLookupItem(
+          value: matchedLine.id,
+          label: matchedLine.label,
+          subtitle: matchedLine.subtitle,
+        );
+      });
+    }
+    final warehouses = await cubit.searchWipWarehouses('');
+    if (!mounted) return;
+    final matchedWarehouse = warehouses.cast<ProductionLookup?>().firstWhere(
+      (w) => w!.id == widget.silo!.productionWipWarehouse,
+      orElse: () => null,
+    );
+    if (matchedWarehouse != null) {
+      setState(() {
+        _selectedWarehouse = PernitLookupItem(
+          value: matchedWarehouse.id,
+          label: matchedWarehouse.label,
+          subtitle: matchedWarehouse.subtitle,
+        );
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedLine == null || _selectedWarehouse == null) return;
+    setState(() => _isSubmitting = true);
+    final cubit = context.read<ProductionSiloCubit>();
+    final draft = ProductionSiloDraft(
+      code: _codeController.text.trim(),
+      name: _nameController.text.trim(),
+      productionLine: _selectedLine!.value,
+      productionWipWarehouse: _selectedWarehouse!.value,
+    );
+    Failure? failure;
+    if (widget.silo != null) {
+      failure = await cubit.update(widget.silo!.id, draft);
+    } else {
+      failure = await cubit.create(draft);
+    }
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (failure == null) {
+      Navigator.of(context).pop();
+    } else {
+      showFailure(context, failure);
+    }
+  }
+
+  PernitLookupItem<int> _lookupItem(ProductionLookup lookup) =>
+      PernitLookupItem(value: lookup.id, label: lookup.label, subtitle: lookup.subtitle);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isEditing = widget.silo != null;
+    return Scaffold(
+      appBar: AppBar(title: Text(isEditing ? l10n.siloEdit : l10n.siloCreate)),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(16.r),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _codeController,
+                decoration: InputDecoration(labelText: l10n.siloCode),
+                enabled: !_isSubmitting,
+                validator: (v) => (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
+              ),
+              SizedBox(height: 12.h),
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(labelText: l10n.siloName),
+                enabled: !_isSubmitting,
+                validator: (v) => (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
+              ),
+              SizedBox(height: 12.h),
+              PernitLookupAutocompleteField<int>(
+                fetchItems: (query) async {
+                  final items = await context.read<ProductionSiloCubit>().searchLines(query);
+                  return items.map(_lookupItem).toList(growable: false);
+                },
+                selectedItem: _selectedLine,
+                onSelected: (item) => setState(() => _selectedLine = item),
+                onCleared: () => setState(() => _selectedLine = null),
+                labelText: l10n.siloProductionLine,
+                hintText: l10n.siloProductionLine,
+                emptyText: l10n.commonNoResults,
+                errorText: '',
+                loadingText: l10n.commonLoading,
+                retryText: l10n.commonRetry,
+              ),
+              SizedBox(height: 12.h),
+              PernitLookupAutocompleteField<int>(
+                fetchItems: (query) async {
+                  final items = await context.read<ProductionSiloCubit>().searchWipWarehouses(query);
+                  return items.map(_lookupItem).toList(growable: false);
+                },
+                selectedItem: _selectedWarehouse,
+                onSelected: (item) => setState(() => _selectedWarehouse = item),
+                onCleared: () => setState(() => _selectedWarehouse = null),
+                labelText: l10n.siloWarehouse,
+                hintText: l10n.siloWarehouse,
+                emptyText: l10n.commonNoResults,
+                errorText: '',
+                loadingText: l10n.commonLoading,
+                retryText: l10n.commonRetry,
+              ),
+              SizedBox(height: 24.h),
+              PernitButton(
+                label: isEditing ? l10n.siloEdit : l10n.siloCreate,
+                icon: Icons.save_outlined,
+                isLoading: _isSubmitting,
+                onPressed: _isSubmitting ? null : _submit,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

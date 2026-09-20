@@ -3,7 +3,7 @@ info:
   title: PernitAPI
   version: 2.0.0
   description: ERP System API
-  x-generated-at: '2026-07-14T05:57:19.084081+00:00'
+  x-generated-at: '2026-07-20T07:57:03.774289+00:00'
 paths:
   /v1/auth/api/logout/:
     post:
@@ -57348,8 +57348,9 @@ components:
           x-description-origin: generated-fallback
         object_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Identifier of the related object record.
           x-description-origin: generated-fallback
         ext_extra:
@@ -57398,8 +57399,9 @@ components:
           x-description-origin: generated-fallback
         object_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Request field. Identifier of the related object record.
           x-description-origin: generated-fallback
         ext_extra:
@@ -59216,8 +59218,9 @@ components:
           x-description-origin: generated-fallback
         bag_count:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Numeric bag count recorded for this loading batch allocation;
             the field name and endpoint define its unit.
           x-description-origin: generated-fallback
@@ -59349,15 +59352,17 @@ components:
           x-description-origin: generated-fallback
         expected_bags:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Numeric expected bags recorded for this loading discrepancy
             case; the field name and endpoint define its unit.
           x-description-origin: generated-fallback
         actual_bags:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Numeric actual bags recorded for this loading discrepancy case;
             the field name and endpoint define its unit.
           x-description-origin: generated-fallback
@@ -59501,8 +59506,9 @@ components:
           x-description-origin: generated-fallback
         sample_bag_count:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Numeric sample bag count recorded for this loading discrepancy
             qcsample; the field name and endpoint define its unit.
           x-description-origin: generated-fallback
@@ -59607,8 +59613,9 @@ components:
           x-description-origin: generated-fallback
         sample_bag_count:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. Numeric sample bag count recorded for this loading
             discrepancy qcsample; the field name and endpoint define its unit.
           x-description-origin: generated-fallback
@@ -62860,8 +62867,9 @@ components:
           x-description-origin: generated-fallback
         object_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Request field. Identifier of the related object record.
           x-description-origin: generated-fallback
         ext_extra:
@@ -63107,8 +63115,9 @@ components:
           x-description-origin: generated-fallback
         sample_bag_count:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. Numeric sample bag count recorded for this loading
             discrepancy qcsample; the field name and endpoint define its unit.
           x-description-origin: generated-fallback
@@ -63277,8 +63286,9 @@ components:
           x-description-origin: generated-fallback
         invoice_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           nullable: true
           description: Request field. Identifier of the related invoice record.
           x-description-origin: generated-fallback
@@ -63573,8 +63583,9 @@ components:
           description: 'Example: parameter(''moisture'') > 14'
         priority:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. Priority value associated with this production
             rule.
           x-description-origin: generated-fallback
@@ -63618,8 +63629,9 @@ components:
           x-description-origin: generated-fallback
         first_contact:
           type: integer
-          maximum: 32767
-          minimum: -32768
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. First contact value associated with this profile.
           x-description-origin: generated-fallback
     PatchedPurchaseInvoiceRequest:
@@ -64122,8 +64134,9 @@ components:
           x-description-origin: generated-fallback
         invoice_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           nullable: true
           description: Identifier of the related invoice record.
           x-description-origin: generated-fallback
@@ -64229,8 +64242,9 @@ components:
           x-description-origin: generated-fallback
         invoice_id:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           nullable: true
           description: Request field. Identifier of the related invoice record.
           x-description-origin: generated-fallback
@@ -65808,8 +65822,9 @@ components:
           x-description-origin: generated-fallback
         sequence:
           type: integer
-          maximum: 2147483647
+          maximum: 9223372036854775807
           minimum: 0
+          format: int64
           description: Sequence value associated with this production order formula
             phase.
           x-description-origin: generated-fallback
@@ -65993,6 +66008,7 @@ components:
         warehouse_finished_goods_detail:
           allOf:
           - $ref: '#/components/schemas/RelationDisplay'
+          nullable: true
           readOnly: true
           description: Read-only field. Related warehouse finished goods detail data
             associated with this production order workflow detail.
@@ -66217,8 +66233,9 @@ components:
           description: 'Example: parameter(''moisture'') > 14'
         priority:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Priority value associated with this production rule.
           x-description-origin: generated-fallback
         active:
@@ -66266,8 +66283,9 @@ components:
           description: 'Example: parameter(''moisture'') > 14'
         priority:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. Priority value associated with this production
             rule.
           x-description-origin: generated-fallback
@@ -66711,8 +66729,9 @@ components:
           x-description-origin: generated-fallback
         first_contact:
           type: integer
-          maximum: 32767
-          minimum: -32768
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: First contact value associated with this profile.
           x-description-origin: generated-fallback
       required:
@@ -66753,8 +66772,9 @@ components:
           x-description-origin: generated-fallback
         first_contact:
           type: integer
-          maximum: 32767
-          minimum: -32768
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
           description: Request field. First contact value associated with this profile.
           x-description-origin: generated-fallback
     PurchaseInvoice:

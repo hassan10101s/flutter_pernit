@@ -1,15 +1,19 @@
+import '../constants/permissions.dart';
+import '../constants/user_groups.dart';
 import 'routes.dart';
 
 class RouteRequirement {
   final String routeName;
   final bool requiresLogin;
   final List<String> requiredPermissions;
+  final List<String> requiredGroups;
   final String? businessScope;
 
   const RouteRequirement({
     required this.routeName,
     required this.requiresLogin,
     this.requiredPermissions = const [],
+    this.requiredGroups = const [],
     this.businessScope,
   });
 }
@@ -28,12 +32,12 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.rawMaterialEntry: RouteRequirement(
     routeName: Routes.rawMaterialEntry,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_receivedrawmaterial'],
+    requiredPermissions: [Permissions.viewReceivedRawMaterial],
   ),
   Routes.inventory: RouteRequirement(
     routeName: Routes.inventory,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_inventoryrawmaterial'],
+    requiredPermissions: [Permissions.viewInventoryRawMaterial],
   ),
   Routes.quality: RouteRequirement(
     routeName: Routes.quality,
@@ -42,52 +46,52 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.rawMaterialQuality: RouteRequirement(
     routeName: Routes.rawMaterialQuality,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_receivedrawmaterial'],
+    requiredPermissions: [Permissions.viewReceivedRawMaterial],
   ),
   Routes.productionQuality: RouteRequirement(
     routeName: Routes.productionQuality,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productqualitydecision'],
+    requiredPermissions: [Permissions.viewProductQualityDecision],
   ),
   Routes.productQualityWorkspace: RouteRequirement(
     routeName: Routes.productQualityWorkspace,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productqualitydecision'],
+    requiredPermissions: [Permissions.viewProductQualityDecision],
   ),
   Routes.production: RouteRequirement(
     routeName: Routes.production,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.productionOrders: RouteRequirement(
     routeName: Routes.productionOrders,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.productionOrderDetail: RouteRequirement(
     routeName: Routes.productionOrderDetail,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.productionMaterials: RouteRequirement(
     routeName: Routes.productionMaterials,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.productionCurrent: RouteRequirement(
     routeName: Routes.productionCurrent,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.productionStatus: RouteRequirement(
     routeName: Routes.productionStatus,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_productionorder'],
+    requiredPermissions: [Permissions.viewProductionOrder],
   ),
   Routes.purchaseOrders: RouteRequirement(
     routeName: Routes.purchaseOrders,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_purchaseorder'],
+    requiredPermissions: [Permissions.viewPurchaseOrder],
   ),
   Routes.purchaseOrderForm: RouteRequirement(
     routeName: Routes.purchaseOrderForm,
@@ -96,12 +100,12 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.purchaseOrderDetail: RouteRequirement(
     routeName: Routes.purchaseOrderDetail,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_purchaseorder'],
+    requiredPermissions: [Permissions.viewPurchaseOrder],
   ),
   Routes.salesOrders: RouteRequirement(
     routeName: Routes.salesOrders,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_salesorder'],
+    requiredPermissions: [Permissions.viewSalesOrder],
   ),
   Routes.salesOrderForm: RouteRequirement(
     routeName: Routes.salesOrderForm,
@@ -110,12 +114,12 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.salesOrderDetail: RouteRequirement(
     routeName: Routes.salesOrderDetail,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_salesorder'],
+    requiredPermissions: [Permissions.viewSalesOrder],
   ),
   Routes.salesOrderStatus: RouteRequirement(
     routeName: Routes.salesOrderStatus,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_salesorder'],
+    requiredPermissions: [Permissions.viewSalesOrder],
   ),
   Routes.settings: RouteRequirement(
     routeName: Routes.settings,
@@ -128,22 +132,47 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.products: RouteRequirement(
     routeName: Routes.products,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_product'],
+    requiredPermissions: [Permissions.viewProduct],
   ),
   Routes.productForm: RouteRequirement(
     routeName: Routes.productForm,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_product'],
+    requiredPermissions: [Permissions.viewProduct],
   ),
   Routes.formulas: RouteRequirement(
     routeName: Routes.formulas,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_formula'],
+    requiredPermissions: [Permissions.viewFormula],
   ),
   Routes.formulaForm: RouteRequirement(
     routeName: Routes.formulaForm,
     requiresLogin: true,
-    requiredPermissions: ['erpsystem.view_formula'],
+    requiredPermissions: [Permissions.viewFormula],
+  ),
+  Routes.productionSilos: RouteRequirement(
+    routeName: Routes.productionSilos,
+    requiresLogin: true,
+    requiredGroups: UserGroups.productionRoles,
+  ),
+  Routes.productionLines: RouteRequirement(
+    routeName: Routes.productionLines,
+    requiresLogin: true,
+    requiredGroups: UserGroups.productionRoles,
+  ),
+  Routes.payments: RouteRequirement(
+    routeName: Routes.payments,
+    requiresLogin: true,
+    requiredGroups: UserGroups.accountingRoles,
+  ),
+  Routes.purchaseInvoices: RouteRequirement(
+    routeName: Routes.purchaseInvoices,
+    requiresLogin: true,
+    requiredGroups: UserGroups.accountingRoles,
+  ),
+  Routes.salesInvoices: RouteRequirement(
+    routeName: Routes.salesInvoices,
+    requiresLogin: true,
+    requiredGroups: UserGroups.accountingRoles,
   ),
 };
 
@@ -154,18 +183,18 @@ RouteRequirement? resolveRouteRequirement(
   final mutationPermission = switch (routeName) {
     Routes.purchaseOrderForm =>
       arguments is int
-          ? 'erpsystem.change_purchaseorder'
-          : 'erpsystem.add_purchaseorder',
+          ? Permissions.changePurchaseOrder
+          : Permissions.addPurchaseOrder,
     Routes.salesOrderForm =>
       arguments is int
-          ? 'erpsystem.change_salesorder'
-          : 'erpsystem.add_salesorder',
+          ? Permissions.changeSalesOrder
+          : Permissions.addSalesOrder,
     Routes.productForm =>
-      arguments is int ? 'erpsystem.change_product' : 'erpsystem.add_product',
+      arguments is int ? Permissions.changeProduct : Permissions.addProduct,
     Routes.formulaForm =>
-      arguments is int ? 'erpsystem.change_formula' : 'erpsystem.add_formula',
+      arguments is int ? Permissions.changeFormula : Permissions.addFormula,
     Routes.productionOrderDetail when arguments == null =>
-      'erpsystem.add_productionorder',
+      Permissions.addProductionOrder,
     _ => null,
   };
   if (mutationPermission != null) {

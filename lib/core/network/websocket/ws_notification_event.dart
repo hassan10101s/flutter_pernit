@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../features/notifications/domain/entities/notification.dart';
-
 sealed class WsNotificationEvent extends Equatable {
   const WsNotificationEvent();
 
@@ -11,7 +9,7 @@ sealed class WsNotificationEvent extends Equatable {
 
 class InitialNotifications extends WsNotificationEvent {
   final int unreadCount;
-  final List<Notification> notifications;
+  final List<Map<String, dynamic>> notifications;
 
   const InitialNotifications({
     required this.unreadCount,
@@ -23,7 +21,7 @@ class InitialNotifications extends WsNotificationEvent {
 }
 
 class NewNotificationEvent extends WsNotificationEvent {
-  final Notification notification;
+  final Map<String, dynamic> notification;
 
   const NewNotificationEvent({required this.notification});
 
@@ -34,7 +32,7 @@ class NewNotificationEvent extends WsNotificationEvent {
 class ReadConfirmed extends WsNotificationEvent {
   final int notificationId;
   final bool success;
-  final Notification? notification;
+  final Map<String, dynamic>? notification;
 
   const ReadConfirmed({
     required this.notificationId,
@@ -66,7 +64,7 @@ class UnreadCountEvent extends WsNotificationEvent {
 }
 
 class NotificationsListEvent extends WsNotificationEvent {
-  final List<Notification> notifications;
+  final List<Map<String, dynamic>> notifications;
   final int count;
 
   const NotificationsListEvent({

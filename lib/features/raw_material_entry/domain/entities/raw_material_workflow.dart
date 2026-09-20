@@ -88,6 +88,8 @@ class RawMaterialSample extends Equatable {
     required this.createdAt,
   });
 
+  bool get isCompleted => status == 'completed';
+
   @override
   List<Object?> get props => [
     id,
@@ -304,7 +306,9 @@ class RawMaterialAnalysisSubmission extends Equatable {
 
 enum RawMaterialQualityDecision {
   accepted('accepted'),
-  rejected('rejected');
+  rejected('rejected'),
+  partialRejected('partial_rejected'),
+  acceptedWithFollowUp('accepted_with_follow_up');
 
   final String apiValue;
 

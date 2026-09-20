@@ -199,7 +199,7 @@ class _AnalysisSampleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isComplete = sample.status == 'completed';
+    final isComplete = sample.isCompleted;
     final actionLabel = isComplete
         ? l10n.rawQualityEditAnalysis
         : l10n.rawQualityEnterAnalysis;

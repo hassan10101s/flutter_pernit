@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PernitTextField extends StatelessWidget {
@@ -7,9 +8,12 @@ class PernitTextField extends StatelessWidget {
   final String hint;
   final IconData prefixIcon;
   final bool obscureText;
+  final bool enabled;
   final TextInputAction textInputAction;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final String? errorText;
-  final String? Function(String?) validator;
+  final String? Function(String?)? validator;
   final ValueChanged<String>? onFieldSubmitted;
 
   const PernitTextField({
@@ -19,9 +23,12 @@ class PernitTextField extends StatelessWidget {
     required this.hint,
     required this.prefixIcon,
     this.obscureText = false,
+    this.enabled = true,
     this.textInputAction = TextInputAction.next,
+    this.keyboardType,
+    this.inputFormatters,
     this.errorText,
-    required this.validator,
+    this.validator,
     this.onFieldSubmitted,
   });
 
@@ -30,7 +37,10 @@ class PernitTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
+      enabled: enabled,
       textInputAction: textInputAction,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       validator: validator,
       onFieldSubmitted: onFieldSubmitted,
       decoration: InputDecoration(

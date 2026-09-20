@@ -1358,6 +1358,18 @@ abstract class AppLocalizations {
   /// **'Reject batch'**
   String get rawQualityReject;
 
+  /// No description provided for @rawQualityPartialReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial reject'**
+  String get rawQualityPartialReject;
+
+  /// No description provided for @rawQualityFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept with follow-up'**
+  String get rawQualityFollowUp;
+
   /// No description provided for @rawQualityAcceptConfirm.
   ///
   /// In en, this message translates to:
@@ -1369,6 +1381,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject this batch? It will not be available for inventory entry.'**
   String get rawQualityRejectConfirm;
+
+  /// No description provided for @rawQualityPartialRejectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially reject this batch? The rejected portion will not be available for inventory entry.'**
+  String get rawQualityPartialRejectConfirm;
+
+  /// No description provided for @rawQualityFollowUpConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept this batch with a follow-up action?'**
+  String get rawQualityFollowUpConfirm;
 
   /// No description provided for @rawQualityDecisionSuccess.
   ///
@@ -3974,6 +3998,18 @@ abstract class AppLocalizations {
   /// **'Abort order'**
   String get productionAbort;
 
+  /// No description provided for @productionCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this production order? This cannot be undone.'**
+  String get productionCancelConfirm;
+
+  /// No description provided for @productionCompleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this production order as completed?'**
+  String get productionCompleteConfirm;
+
   /// No description provided for @productionStopBreakdown.
   ///
   /// In en, this message translates to:
@@ -4039,6 +4075,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decision revisions'**
   String get qualityWorkspaceHistory;
+
+  /// No description provided for @qualitySamplesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Laboratory results used to evaluate this order'**
+  String get qualitySamplesSubtitle;
+
+  /// No description provided for @qualityBatchesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches currently waiting for a decision'**
+  String get qualityBatchesSubtitle;
+
+  /// No description provided for @qualityHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous decisions and their revisions'**
+  String get qualityHistorySubtitle;
+
+  /// No description provided for @qualityNoWorkspaceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No decision has been issued yet.'**
+  String get qualityNoWorkspaceHistory;
+
+  /// No description provided for @qualityNoDecisionBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Every batch has already been decided — nothing left to review.'**
+  String get qualityNoDecisionBatches;
+
+  /// No description provided for @qualityDecisionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A decision cannot be issued for this order right now.'**
+  String get qualityDecisionUnavailable;
 
   /// No description provided for @qualityDecisionLocked.
   ///
@@ -4110,6 +4182,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rejected'**
   String get qualityDecisionRejected;
+
+  /// No description provided for @qualityDecisionFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted with follow-up'**
+  String get qualityDecisionFollowUp;
 
   /// No description provided for @qualityAffectedBags.
   ///
@@ -4296,6 +4374,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Physical'**
   String get qualityPhysicalResult;
+
+  /// No description provided for @paymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get paymentsTitle;
+
+  /// No description provided for @paymentsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get paymentsList;
+
+  /// No description provided for @paymentNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment No'**
+  String get paymentNo;
+
+  /// No description provided for @paymentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get paymentType;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get paymentMethod;
+
+  /// No description provided for @paymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get paymentAmount;
+
+  /// No description provided for @paymentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get paymentDate;
+
+  /// No description provided for @paymentCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Payment'**
+  String get paymentCreate;
+
+  /// No description provided for @paymentDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this payment?'**
+  String get paymentDeleteConfirm;
+
+  /// No description provided for @purchaseInvoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Invoices'**
+  String get purchaseInvoicesTitle;
+
+  /// No description provided for @purchaseInvoicesList.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Invoices'**
+  String get purchaseInvoicesList;
+
+  /// No description provided for @purchaseInvoiceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice No'**
+  String get purchaseInvoiceNo;
+
+  /// No description provided for @purchaseInvoiceSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get purchaseInvoiceSupplier;
+
+  /// No description provided for @purchaseInvoiceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get purchaseInvoiceDate;
+
+  /// No description provided for @purchaseInvoiceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get purchaseInvoiceAmount;
+
+  /// No description provided for @purchaseInvoiceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Invoice'**
+  String get purchaseInvoiceCreate;
+
+  /// No description provided for @purchaseInvoiceDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this invoice?'**
+  String get purchaseInvoiceDeleteConfirm;
+
+  /// No description provided for @salesInvoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Invoices'**
+  String get salesInvoicesTitle;
+
+  /// No description provided for @salesInvoicesList.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Invoices'**
+  String get salesInvoicesList;
+
+  /// No description provided for @salesInvoiceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice No'**
+  String get salesInvoiceNo;
+
+  /// No description provided for @salesInvoiceCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get salesInvoiceCustomer;
+
+  /// No description provided for @salesInvoiceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get salesInvoiceDate;
+
+  /// No description provided for @salesInvoiceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get salesInvoiceAmount;
+
+  /// No description provided for @salesInvoiceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Invoice'**
+  String get salesInvoiceCreate;
+
+  /// No description provided for @salesInvoiceDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this invoice?'**
+  String get salesInvoiceDeleteConfirm;
+
+  /// No description provided for @invoiceStatusPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get invoiceStatusPosted;
+
+  /// No description provided for @invoiceStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get invoiceStatusDraft;
+
+  /// No description provided for @invoiceStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get invoiceStatusCancelled;
+
+  /// No description provided for @emptyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get emptyPayments;
+
+  /// No description provided for @emptyPurchaseInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase invoices yet'**
+  String get emptyPurchaseInvoices;
+
+  /// No description provided for @emptySalesInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales invoices yet'**
+  String get emptySalesInvoices;
+
+  /// No description provided for @silosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production Silos'**
+  String get silosTitle;
+
+  /// No description provided for @silosList.
+  ///
+  /// In en, this message translates to:
+  /// **'Silos'**
+  String get silosList;
+
+  /// No description provided for @siloCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get siloCode;
+
+  /// No description provided for @siloName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get siloName;
+
+  /// No description provided for @siloQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get siloQuantity;
+
+  /// No description provided for @siloQuantityKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity (kg)'**
+  String get siloQuantityKg;
+
+  /// No description provided for @siloProductionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Production line ID'**
+  String get siloProductionLine;
+
+  /// No description provided for @siloProductionLineId.
+  ///
+  /// In en, this message translates to:
+  /// **'Production line'**
+  String get siloProductionLineId;
+
+  /// No description provided for @siloWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'WIP warehouse ID'**
+  String get siloWarehouse;
+
+  /// No description provided for @siloWarehouseId.
+  ///
+  /// In en, this message translates to:
+  /// **'WIP warehouse'**
+  String get siloWarehouseId;
+
+  /// No description provided for @siloCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Silo'**
+  String get siloCreate;
+
+  /// No description provided for @siloEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Silo'**
+  String get siloEdit;
+
+  /// No description provided for @siloDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this silo?'**
+  String get siloDeleteConfirm;
+
+  /// No description provided for @emptySilos.
+  ///
+  /// In en, this message translates to:
+  /// **'No production silos yet'**
+  String get emptySilos;
+
+  /// No description provided for @ton.
+  ///
+  /// In en, this message translates to:
+  /// **'ton'**
+  String get ton;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredField;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get invalidNumber;
+
+  /// No description provided for @deleteConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm deletion'**
+  String get deleteConfirmation;
+
+  /// No description provided for @deleteSiloMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete silo'**
+  String get deleteSiloMessage;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @silosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage production silos and stock layers.'**
+  String get silosSubtitle;
+
+  /// No description provided for @siloOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get siloOverview;
+
+  /// No description provided for @siloStockLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Layers'**
+  String get siloStockLayers;
+
+  /// No description provided for @siloMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get siloMovements;
+
+  /// No description provided for @siloTransferQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer quantity'**
+  String get siloTransferQuantity;
+
+  /// No description provided for @productionNoStockLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock layers yet.'**
+  String get productionNoStockLayers;
+
+  /// No description provided for @productionTransferSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer between silos'**
+  String get productionTransferSilo;
+
+  /// No description provided for @commonReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to warehouse'**
+  String get commonReturn;
+
+  /// No description provided for @commonLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get commonLoadMore;
+
+  /// No description provided for @prodLinesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage production lines and their specifications.'**
+  String get prodLinesSubtitle;
+
+  /// No description provided for @prodLinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production Lines'**
+  String get prodLinesTitle;
+
+  /// No description provided for @emptyProdLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No production lines yet'**
+  String get emptyProdLines;
+
+  /// No description provided for @prodLineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Line name'**
+  String get prodLineName;
+
+  /// No description provided for @prodLineDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get prodLineDescription;
+
+  /// No description provided for @prodLineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Line'**
+  String get prodLineCreate;
+
+  /// No description provided for @prodLineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Line'**
+  String get prodLineEdit;
+
+  /// No description provided for @deleteLinePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete line'**
+  String get deleteLinePrefix;
+
+  /// No description provided for @productionAdjustStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock adjustment'**
+  String get productionAdjustStock;
+
+  /// No description provided for @productionAdjustIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get productionAdjustIncrease;
+
+  /// No description provided for @productionAdjustDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get productionAdjustDecrease;
+
+  /// No description provided for @productionAdjustReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required: explain the reason for adjustment'**
+  String get productionAdjustReasonHint;
+
+  /// No description provided for @productionAdjustExceedsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity exceeds available stock.'**
+  String get productionAdjustExceedsAvailable;
+
+  /// No description provided for @productionBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get productionBatches;
+
+  /// No description provided for @productionDowntimeHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Downtime history'**
+  String get productionDowntimeHistory;
+
+  /// No description provided for @productionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get productionRunning;
+
+  /// No description provided for @productionMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get productionMinutesShort;
+
+  /// No description provided for @productionNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items.'**
+  String get productionNoItems;
+
+  /// No description provided for @productionRequirementsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials required by the active formula'**
+  String get productionRequirementsSubtitle;
+
+  /// No description provided for @productionSiloBalancesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock currently available in production silos'**
+  String get productionSiloBalancesSubtitle;
+
+  /// No description provided for @productionBatchesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished batches recorded for this order'**
+  String get productionBatchesSubtitle;
+
+  /// No description provided for @productionDeliveriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials loaded into a silo'**
+  String get productionDeliveriesSubtitle;
+
+  /// No description provided for @productionConsumptionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consumption recorded against requirements'**
+  String get productionConsumptionsSubtitle;
+
+  /// No description provided for @productionDowntimeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded production stops'**
+  String get productionDowntimeSubtitle;
+
+  /// No description provided for @productionNoSilos.
+  ///
+  /// In en, this message translates to:
+  /// **'No silo balances are available for this order.'**
+  String get productionNoSilos;
+
+  /// No description provided for @productionNoBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No finished batch has been received yet.'**
+  String get productionNoBatches;
+
+  /// No description provided for @productionNoDowntimes.
+  ///
+  /// In en, this message translates to:
+  /// **'No downtime has been recorded yet.'**
+  String get productionNoDowntimes;
 }
 
 class _AppLocalizationsDelegate

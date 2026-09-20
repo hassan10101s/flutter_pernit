@@ -15,8 +15,12 @@ import '../../../design_system/feedback/pernit_feedback.dart';
 import '../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../design_system/tokens/pernit_colors.dart';
 import '../../../design_system/widgets/pernit_button.dart';
+import '../../../design_system/widgets/pernit_error_view.dart';
+import '../../../design_system/widgets/pernit_inline_empty.dart';
+import '../../../design_system/widgets/pernit_loading_list.dart';
 import '../../auth/presentation/bloc/auth_session_cubit.dart';
 import '../../auth/presentation/bloc/auth_session_state.dart';
+import '../../../core/constants/permissions.dart';
 import '../domain/product_quality_workflow_domain.dart';
 
 sealed class ProductQualityWorkflowState extends Equatable {
@@ -181,14 +185,16 @@ class _ProductQualityWorkspaceView extends StatelessWidget {
           appBar: AppBar(title: Text(l10n.qualityWorkspaceTitle)),
           body: workspace == null
               ? state.loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : Center(
-                        child: PernitButton(
-                          label: l10n.commonRetry,
-                          icon: Icons.refresh_rounded,
-                          fullWidth: false,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
+                    ? const PernitLoadingList()
+                    : PernitErrorView(
+                        message: state.failure == null
+                            ? l10n.failureUnknown
+                            : FailureMessageLocalizer.messageForFailure(
+                                l10n,
+                                state.failure!,
+                              ),
+                        actionLabel: l10n.commonRetry,
+                        onRetry: () => Navigator.of(context).maybePop(),
                       )
               : Stack(
                   children: [
@@ -204,22 +210,45 @@ class _ProductQualityWorkspaceView extends StatelessWidget {
                           if (workspace.blockers.isNotEmpty ||
                               workspace.decisionLockedBySales)
                             _BlockersCard(workspace: workspace),
-                          _SectionTitle(l10n.qualityWorkspaceSamples),
+                          _SectionHeader(
+                            icon: Icons.science_outlined,
+                            title: l10n.qualityWorkspaceSamples,
+                            subtitle: l10n.qualitySamplesSubtitle,
+                          ),
                           if (workspace.samples.isEmpty)
-                            _EmptyCard(l10n.qualityNoWorkspaceSamples)
-                          else
+                            PernitInlineEmpty(
+                              icon: Icons.science_outlined,
+                              message: l10n.qualityNoWorkspaceSamples,
+                            )
+                          else ...[
+                            const SizedBox(height: 8),
                             for (final sample in workspace.samples)
                               _SampleCard(sample: sample),
-                          _SectionTitle(l10n.qualityWorkspaceBatches),
+                          ],
+                          _SectionHeader(
+                            icon: Icons.inventory_2_outlined,
+                            title: l10n.qualityWorkspaceBatches,
+                            subtitle: l10n.qualityBatchesSubtitle,
+                          ),
                           if (workspace.batches.isEmpty)
-                            _EmptyCard(l10n.qualityNoWorkspaceBatches)
-                          else
+                            PernitInlineEmpty(
+                              icon: Icons.inventory_2_outlined,
+                              message: l10n.qualityNoWorkspaceBatches,
+                            )
+                          else ...[
+                            const SizedBox(height: 8),
                             for (final batch in workspace.batches)
                               _BatchCard(batch: batch),
+                          ],
                           if (workspace.batches.isNotEmpty)
                             _DecisionForm(workspace: workspace),
                           if (workspace.decisions.isNotEmpty) ...[
-                            _SectionTitle(l10n.qualityWorkspaceHistory),
+                            _SectionHeader(
+                              icon: Icons.history_rounded,
+                              title: l10n.qualityWorkspaceHistory,
+                              subtitle: l10n.qualityHistorySubtitle,
+                            ),
+                            const SizedBox(height: 8),
                             for (final decision in workspace.decisions)
                               _DecisionHistoryCard(decision: decision),
                           ],
@@ -315,31 +344,43 @@ class _BlockersCard extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
+class _SectionHeader extends StatelessWidget {
+  final IconData icon;
   final String title;
-  const _SectionTitle(this.title);
+  final String subtitle;
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-  );
-}
-
-class _EmptyCard extends StatelessWidget {
-  final String message;
-  const _EmptyCard(this.message);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(16.r),
-    decoration: BoxDecoration(
-      color: PernitColors.surface,
-      borderRadius: BorderRadius.circular(8.r),
-      border: Border.all(color: PernitColors.borderMuted),
-    ),
-    child: Text(message),
-  );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: 20.h, bottom: 8.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: PernitColors.primary),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: PernitColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SampleCard extends StatelessWidget {
@@ -455,7 +496,7 @@ class _BatchCard extends StatelessWidget {
                   onPressed: () => _showTrace(context, batch.id),
                 ),
                 if (batch.availableBags > 0 &&
-                    _hasPermission('erpsystem.quarantine_finishedgoodsbatch'))
+                    _hasPermission(Permissions.quarantineFinishedGoodsBatch))
                   PernitButton(
                     label: l10n.qualityQuarantine,
                     icon: Icons.lock_outline,
@@ -574,7 +615,7 @@ class _DecisionFormState extends State<_DecisionForm> {
     final canSave =
         widget.workspace.canCreateDecision &&
         _values.isNotEmpty &&
-        _hasPermission('erpsystem.decide_product_quality');
+        _hasPermission(Permissions.decideProductQuality);
     return Card(
       margin: EdgeInsets.only(top: 16.h),
       child: Padding(
@@ -588,8 +629,28 @@ class _DecisionFormState extends State<_DecisionForm> {
                   : l10n.qualityReviseDecision,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            SizedBox(height: 12.h),
-            DropdownButtonFormField<String>(
+            if (!widget.workspace.canCreateDecision)
+              Padding(
+                padding: EdgeInsets.only(top: 8.h),
+                child: Text(
+                  l10n.qualityDecisionUnavailable,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: PernitColors.textMuted,
+                  ),
+                ),
+              )
+            else
+              if (_values.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 10.h),
+                child: PernitInlineEmpty(
+                  icon: Icons.check_circle_outline_rounded,
+                  message: l10n.qualityNoDecisionBatches,
+                ),
+              )
+            else ...[
+              SizedBox(height: 12.h),
+              DropdownButtonFormField<String>(
               initialValue: _overallDecision,
               decoration: InputDecoration(
                 labelText: l10n.qualityOverallDecision,
@@ -624,6 +685,7 @@ class _DecisionFormState extends State<_DecisionForm> {
               icon: Icons.save_outlined,
               onPressed: canSave ? _submit : null,
             ),
+            ],
           ],
         ),
       ),
@@ -836,7 +898,7 @@ class _DecisionHistoryCard extends StatelessWidget {
               ),
               trailing:
                   revision.lines.any((line) => line.isOnHold) &&
-                      _hasPermission('erpsystem.decide_product_quality')
+                      _hasPermission(Permissions.decideProductQuality)
                   ? IconButton(
                       tooltip: l10n.qualityResolveHold,
                       icon: const Icon(Icons.rule_folder_outlined),
@@ -986,6 +1048,7 @@ String _decisionLabel(AppLocalizations l10n, String value) => switch (value) {
   'accepted' => l10n.qualityDecisionAccepted,
   'partial_rejected' => l10n.qualityDecisionPartial,
   'rejected' => l10n.qualityDecisionRejected,
+  'accepted_with_follow_up' => l10n.qualityDecisionFollowUp,
   _ => value,
 };
 
@@ -1001,7 +1064,9 @@ String _dispositionLabel(AppLocalizations l10n, String value) =>
 
 PernitStatusBadgeTone _decisionTone(String value) => switch (value) {
   'accepted' => PernitStatusBadgeTone.success,
+  'partial_rejected' => PernitStatusBadgeTone.pending,
   'rejected' => PernitStatusBadgeTone.danger,
+  'accepted_with_follow_up' => PernitStatusBadgeTone.pending,
   _ => PernitStatusBadgeTone.pending,
 };
 

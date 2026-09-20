@@ -1,0 +1,215 @@
+import '../../domain/production_domain.dart';
+import '../../domain/production_workflow_domain.dart';
+
+// --- Public mapper entry points ---
+
+ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
+  final phases = _maps(json['phases']).map(parsePhase).toList(growable: false);
+  return ProductionWorkflowOrder(
+    id: parseInt(json['id']) ?? 0,
+    orderNo: _text(json['order_no']),
+    productId: parseInt(json['product']) ?? 0,
+    productName: _text(json['product_name_display']),
+    formulaId: parseInt(json['formula']) ?? 0,
+    formulaName: _text(json['formula_name']),
+    productionLineId: parseInt(json['production_line']) ?? 0,
+    productionLineName: _display(json['production_line_detail']),
+    warehouseId: parseInt(json['warehouse_finished_goods']) ?? 0,
+    warehouseName: _display(json['warehouse_finished_goods_detail']),
+    plannedQuantityKg: _text(json['planned_quantity_kg']),
+    outputMode: _nullableText(json['output_mode']) ?? 'packed',
+    status: _text(json['status']),
+    runtimeStatus: _text(json['runtime_status']),
+    totalDeliveredKg: _text(json['total_delivered_kg']),
+    totalConsumedKg: _text(json['total_consumed_kg']),
+    actualRunningSeconds: parseInt(json['actual_running_seconds']) ?? 0,
+    phases: phases,
+    silos: _maps(json['line_silo_balances'])
+        .map(
+          (item) => ProductionSiloBalance(
+            id: parseInt(item['id']) ?? 0,
+            code: _text(item['code']),
+            name: _text(item['name']),
+            rawMaterialId: parseInt(item['current_raw_material']),
+            availableQuantityKg: _text(item['available_quantity_kg']),
+          ),
+        )
+        .toList(growable: false),
+    deliveries: _maps(json['material_deliveries'])
+        .map(parseDelivery)
+        .toList(growable: false),
+    consumptions: _maps(json['material_consumptions'])
+        .map(parseConsumption)
+        .toList(growable: false),
+    batches: _maps(json['finished_goods_batches'])
+        .map(parseBatchSummary)
+        .toList(growable: false),
+    downtimes: _maps(json['downtime_records'])
+        .map(parseDowntime)
+        .toList(growable: false),
+  );
+}
+
+ProductionPhase parsePhase(Map<String, dynamic> json) => ProductionPhase(
+      id: parseInt(json['id']) ?? 0,
+      sequence: parseInt(json['sequence']) ?? 0,
+      formulaId: parseInt(json['formula']) ?? 0,
+      formulaCode: _text(json['formula_code']),
+      formulaVersion: parseInt(json['formula_version']) ?? 0,
+      plannedInputKg: _text(json['planned_material_input_kg']),
+      startedAt: _date(json['started_at']),
+      endedAt: _date(json['ended_at']),
+      requirements: _maps(json['material_requirements'])
+          .map(
+            (item) => ProductionRequirement(
+              id: parseInt(item['id']) ?? 0,
+              rawMaterialId: parseInt(item['raw_material']) ?? 0,
+              rawMaterialName: _text(item['raw_material_name']),
+              requiredQuantityKg: _text(item['required_quantity_kg']),
+            ),
+          )
+          .toList(growable: false),
+    );
+
+ProductionDelivery parseDelivery(Map<String, dynamic> json) =>
+    ProductionDelivery(
+      id: parseInt(json['id']) ?? 0,
+      requirementId: parseInt(json['material_requirement']) ?? 0,
+      siloId: parseInt(json['silo']) ?? 0,
+      sourceLabel: _sourceLabel(json['source_detail']),
+      deliveredQuantityKg: _text(json['delivered_quantity_kg']),
+      sourceBagCount: parseInt(json['source_bag_count']),
+      nominalQuantityKg: _nullableText(json['nominal_source_quantity_kg']),
+      varianceWarning: json['variance_warning'] == true,
+      recordedAt: _date(json['recorded_at']),
+    );
+
+ProductionConsumption parseConsumption(Map<String, dynamic> json) {
+  final detail = json['requirement_detail'];
+  String rawName = '';
+  if (detail is Map && detail['raw_material'] is Map) {
+    rawName = _text((detail['raw_material'] as Map)['name']);
+  }
+  return ProductionConsumption(
+    id: parseInt(json['id']) ?? 0,
+    requirementId: parseInt(json['material_requirement']) ?? 0,
+    siloId: parseInt(json['silo']) ?? 0,
+    rawMaterialName: rawName,
+    consumedQuantityKg: _text(json['consumed_quantity_kg']),
+    reversesConsumptionId: parseInt(json['reverses_consumption']),
+    varianceWarning: json['variance_warning'] == true,
+    recordedAt: _date(json['recorded_at']),
+  );
+}
+
+ProductionBatchSummary parseBatchSummary(Map<String, dynamic> json) =>
+    ProductionBatchSummary(
+      id: parseInt(json['id']) ?? 0,
+      batchCode: _text(json['batch_code']),
+      bagCount: parseInt(json['total_bags']) ?? 0,
+      qcStatus: _text(json['qc_status']),
+    );
+
+DowntimeRecord parseDowntime(Map<String, dynamic> json) => DowntimeRecord(
+      id: parseInt(json['id']) ?? 0,
+      category: _text(json['category']),
+      reason: _text(json['reason']),
+      startedAt: _date(json['started_at']) ?? DateTime(0),
+      endedAt: _date(json['ended_at']),
+      durationSeconds: parseInt(json['duration_seconds']),
+    );
+
+EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) =>
+    EligibleMaterialSource(
+      id: parseInt(json['id']) ?? 0,
+      sourceType: _text(json['source_type']),
+      label: _display(json['source_detail']),
+      rawMaterialName: _text(json['raw_material_name']),
+      receiptBatchCode: _text(json['receipt_batch_code']),
+      supplierLotNo: _text(json['supplier_lot_no']),
+      availableQuantityKg: _text(json['available_quantity_kg']),
+      availableBags: parseInt(json['available_bags']),
+      handlingMode: _text(json['handling_mode']),
+    );
+
+ProductionLookup parseLookup(
+  Map<String, dynamic> json,
+  ProductionWorkflowLookupType type,
+) {
+  final label = switch (type) {
+    ProductionWorkflowLookupType.productionLines => _first(json, [
+      'line_name',
+      'name',
+    ]),
+    ProductionWorkflowLookupType.salesOrders => _first(json, [
+      'order_no',
+      'customer_name',
+    ]),
+    ProductionWorkflowLookupType.packageSpecs => _first(json, [
+      'name',
+      'package_weight_kg',
+    ]),
+    _ => _first(json, ['name', 'display_name', 'short_code']),
+  };
+  return ProductionLookup(
+    id: parseInt(json['id']) ?? 0,
+    label: label,
+    subtitle: _nullableText(json['short_code'] ?? json['code']),
+  );
+}
+
+List<Map<String, dynamic>> parseItems(Object? value) {
+  final source = value is Map ? value['results'] : value;
+  return _maps(source);
+}
+
+int? parseInt(Object? value) => switch (value) {
+  int value => value,
+  String value => int.tryParse(value),
+  _ => null,
+};
+
+// --- Private helpers ---
+
+List<Map<String, dynamic>> _maps(Object? value) {
+  if (value is! List) return const [];
+  return value
+      .whereType<Map>()
+      .map((item) => Map<String, dynamic>.from(item))
+      .toList(growable: false);
+}
+
+String _display(Object? value) {
+  if (value is! Map) return '';
+  return _first(Map<String, dynamic>.from(value), [
+    'display_name',
+    'name',
+    'label',
+    'code',
+  ]);
+}
+
+String _sourceLabel(Object? value) {
+  if (value is! Map) return '';
+  return _first(Map<String, dynamic>.from(value), [
+    'receipt_batch_code',
+    'name',
+    'type',
+  ]);
+}
+
+String _first(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = _text(json[key]);
+    if (value.isNotEmpty) return value;
+  }
+  return '';
+}
+
+String _text(Object? value) => value?.toString().trim() ?? '';
+String? _nullableText(Object? value) {
+  final text = _text(value);
+  return text.isEmpty ? null : text;
+}
+
+DateTime? _date(Object? value) => DateTime.tryParse(_text(value));

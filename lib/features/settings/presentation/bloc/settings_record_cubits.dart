@@ -1,6 +1,8 @@
+import '../../../../core/network/api_constants.dart';
 import '../../../../core/screen_records/pernit_screen_record.dart';
 import '../../../screen_records/data/repos/endpoint_screen_record_repository.dart';
 import '../../../screen_records/data/repos/screen_record_repository_dependencies.dart';
+import '../../../screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 
 class UnitsRecordsRepository extends EndpointScreenRecordRepository {
@@ -8,14 +10,14 @@ class UnitsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/units/',
+         endpoint: ApiConstants.units,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class UnitsRecordsCubit extends ScreenRecordsCubit {
-  UnitsRecordsCubit(UnitsRecordsRepository super.repository);
+  UnitsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class SopRecordsRepository extends EndpointScreenRecordRepository {
@@ -23,14 +25,14 @@ class SopRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/sops-lab/',
+         endpoint: ApiConstants.sopsLab,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class SopRecordsCubit extends ScreenRecordsCubit {
-  SopRecordsCubit(SopRecordsRepository super.repository);
+  SopRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class SopDetailsRecordsRepository extends EndpointScreenRecordRepository {
@@ -38,14 +40,14 @@ class SopDetailsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/sop-details-lab/',
+         endpoint: ApiConstants.sopDetailsLab,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class SopDetailsRecordsCubit extends ScreenRecordsCubit {
-  SopDetailsRecordsCubit(SopDetailsRecordsRepository super.repository);
+  SopDetailsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class WarehousesRecordsRepository extends EndpointScreenRecordRepository {
@@ -53,14 +55,14 @@ class WarehousesRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/warehouses/',
+         endpoint: ApiConstants.warehouses,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class WarehousesRecordsCubit extends ScreenRecordsCubit {
-  WarehousesRecordsCubit(WarehousesRecordsRepository super.repository);
+  WarehousesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class ProductsRecordsRepository extends EndpointScreenRecordRepository {
@@ -68,14 +70,14 @@ class ProductsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/products/',
+         endpoint: ApiConstants.products,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class ProductsRecordsCubit extends ScreenRecordsCubit {
-  ProductsRecordsCubit(ProductsRecordsRepository super.repository);
+  ProductsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class RawMaterialsRecordsRepository extends EndpointScreenRecordRepository {
@@ -83,14 +85,14 @@ class RawMaterialsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/raw-materials/',
+         endpoint: ApiConstants.rawMaterials,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class RawMaterialsRecordsCubit extends ScreenRecordsCubit {
-  RawMaterialsRecordsCubit(RawMaterialsRecordsRepository super.repository);
+  RawMaterialsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class ProductCategoriesRecordsRepository
@@ -99,16 +101,14 @@ class ProductCategoriesRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/category-products/',
+         endpoint: ApiConstants.productCategories,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class ProductCategoriesRecordsCubit extends ScreenRecordsCubit {
-  ProductCategoriesRecordsCubit(
-    ProductCategoriesRecordsRepository super.repository,
-  );
+  ProductCategoriesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class RawMaterialCategoriesRecordsRepository
@@ -117,16 +117,14 @@ class RawMaterialCategoriesRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/category-raw-materials/',
+         endpoint: ApiConstants.rawMaterialCategories,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class RawMaterialCategoriesRecordsCubit extends ScreenRecordsCubit {
-  RawMaterialCategoriesRecordsCubit(
-    RawMaterialCategoriesRecordsRepository super.repository,
-  );
+  RawMaterialCategoriesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class FormulasRecordsRepository extends EndpointScreenRecordRepository {
@@ -134,14 +132,14 @@ class FormulasRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/formulas/',
+         endpoint: ApiConstants.formulas,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class FormulasRecordsCubit extends ScreenRecordsCubit {
-  FormulasRecordsCubit(FormulasRecordsRepository super.repository);
+  FormulasRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class ProductionRulesRecordsRepository extends EndpointScreenRecordRepository {
@@ -149,16 +147,14 @@ class ProductionRulesRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/production-rules/',
+         endpoint: ApiConstants.productionRules,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class ProductionRulesRecordsCubit extends ScreenRecordsCubit {
-  ProductionRulesRecordsCubit(
-    ProductionRulesRecordsRepository super.repository,
-  );
+  ProductionRulesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class LabParametersRecordsRepository extends EndpointScreenRecordRepository {
@@ -166,14 +162,14 @@ class LabParametersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/parameter-labs/',
+         endpoint: ApiConstants.parameterLabs,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class LabParametersRecordsCubit extends ScreenRecordsCubit {
-  LabParametersRecordsCubit(LabParametersRecordsRepository super.repository);
+  LabParametersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class PhysicalLabsRecordsRepository extends EndpointScreenRecordRepository {
@@ -181,14 +177,14 @@ class PhysicalLabsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/physical-labs/',
+         endpoint: ApiConstants.physicalLabs,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class PhysicalLabsRecordsCubit extends ScreenRecordsCubit {
-  PhysicalLabsRecordsCubit(PhysicalLabsRecordsRepository super.repository);
+  PhysicalLabsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class AnalysisParametersRecordsRepository
@@ -197,16 +193,14 @@ class AnalysisParametersRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/analysis-parameters-raw-materials/',
+         endpoint: ApiConstants.analysisParametersRawMaterials,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class AnalysisParametersRecordsCubit extends ScreenRecordsCubit {
-  AnalysisParametersRecordsCubit(
-    AnalysisParametersRecordsRepository super.repository,
-  );
+  AnalysisParametersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class ReferenceMethodsRecordsRepository extends EndpointScreenRecordRepository {
@@ -214,16 +208,14 @@ class ReferenceMethodsRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/reference-methods/',
+         endpoint: ApiConstants.referenceMethods,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class ReferenceMethodsRecordsCubit extends ScreenRecordsCubit {
-  ReferenceMethodsRecordsCubit(
-    ReferenceMethodsRecordsRepository super.repository,
-  );
+  ReferenceMethodsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class PredictiveResultsRecordsRepository
@@ -232,16 +224,14 @@ class PredictiveResultsRecordsRepository
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/predictive-results/',
+         endpoint: ApiConstants.predictiveResults,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class PredictiveResultsRecordsCubit extends ScreenRecordsCubit {
-  PredictiveResultsRecordsCubit(
-    PredictiveResultsRecordsRepository super.repository,
-  );
+  PredictiveResultsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class SuppliersRecordsRepository extends EndpointScreenRecordRepository {
@@ -249,14 +239,14 @@ class SuppliersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/suppliers/',
+         endpoint: ApiConstants.suppliers,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class SuppliersRecordsCubit extends ScreenRecordsCubit {
-  SuppliersRecordsCubit(SuppliersRecordsRepository super.repository);
+  SuppliersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }
 
 class CustomersRecordsRepository extends EndpointScreenRecordRepository {
@@ -264,12 +254,12 @@ class CustomersRecordsRepository extends EndpointScreenRecordRepository {
     List<PernitScreenRecord> records, [
     ScreenRecordRepositoryDependencies? dependencies,
   ]) : super(
-         endpoint: '/v1/erp/customers/',
+         endpoint: ApiConstants.customers,
          initialRecords: records,
          dependencies: dependencies,
        );
 }
 
 class CustomersRecordsCubit extends ScreenRecordsCubit {
-  CustomersRecordsCubit(CustomersRecordsRepository super.repository);
+  CustomersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }

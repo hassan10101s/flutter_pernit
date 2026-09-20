@@ -5,17 +5,20 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
-import '../../../../core/routing/routes.dart';
-import '../../../../design_system/cards/pernit_menu_card.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
 import '../../../auth/domain/entities/auth_user.dart';
+import '../../../orders/presentation/bloc/purchase_list_cubit.dart';
+import '../../../orders/presentation/bloc/sales_list_cubit.dart';
+import '../../../orders/presentation/screens/purchase_list_screen.dart';
+import '../../../orders/presentation/screens/sales_list_screen.dart';
 import '../../../production/presentation/screens/production_screen.dart';
 import '../../../quality/presentation/screens/production_quality_screen.dart';
 import '../../../quality/presentation/screens/raw_material_quality_screen.dart';
 import '../../../raw_material_entry/presentation/bloc/product_inventory_cubit.dart';
 import '../../../raw_material_entry/presentation/screens/product_inventory_screen.dart';
+import '../../../raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
 import '../../../raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../domain/entities/home_menu_section.dart';
@@ -30,44 +33,21 @@ class HomeSectionBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    if (section == HomeMenuSection.commercial) {
-      return SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20.r),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PernitPanelHeader(
-                icon: Icons.move_to_inbox_outlined,
-                title: l10n.menuCommercial,
-                subtitle: l10n.commercialHubSubtitle,
-              ),
-              verticalSpace(16),
-              PernitMenuCard(
-                icon: Icons.post_add_outlined,
-                title: l10n.rawMaterialEntryTitle,
-                subtitle: l10n.rawMaterialEntrySubtitle,
-                onTap: () =>
-                    Navigator.pushNamed(context, Routes.rawMaterialEntry),
-              ),
-              verticalSpace(12),
-              PernitMenuCard(
-                icon: Icons.shopping_cart_outlined,
-                title: l10n.purchaseOrdersTitle,
-                subtitle: l10n.purchaseOrdersSubtitle,
-                onTap: () =>
-                    Navigator.pushNamed(context, Routes.purchaseOrders),
-              ),
-              verticalSpace(12),
-              PernitMenuCard(
-                icon: Icons.point_of_sale_outlined,
-                title: l10n.salesOrdersTitle,
-                subtitle: l10n.salesOrdersSubtitle,
-                onTap: () => Navigator.pushNamed(context, Routes.salesOrders),
-              ),
-            ],
-          ),
-        ),
+    if (section == HomeMenuSection.rawMaterialEntry) {
+      return const RawMaterialEntryScreen();
+    }
+
+    if (section == HomeMenuSection.purchaseOrders) {
+      return BlocProvider(
+        create: (_) => sl<PurchaseListCubit>()..load(),
+        child: const PurchaseListPanel(),
+      );
+    }
+
+    if (section == HomeMenuSection.salesOrders) {
+      return BlocProvider(
+        create: (_) => sl<SalesListCubit>()..load(),
+        child: const SalesListPanel(),
       );
     }
 
@@ -115,7 +95,9 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.rawQuality => Icons.colorize_outlined,
       HomeMenuSection.productQuality => Icons.fact_check_outlined,
       HomeMenuSection.production => Icons.factory_outlined,
-      HomeMenuSection.commercial => Icons.move_to_inbox_outlined,
+      HomeMenuSection.rawMaterialEntry => Icons.move_to_inbox_outlined,
+      HomeMenuSection.purchaseOrders => Icons.shopping_cart_outlined,
+      HomeMenuSection.salesOrders => Icons.point_of_sale_outlined,
       HomeMenuSection.overview ||
       HomeMenuSection.settings => Icons.apps_outlined,
     };
@@ -129,7 +111,9 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.rawQuality => l10n.qualityRawMaterialsTitle,
       HomeMenuSection.productQuality => l10n.qualityProductionTitle,
       HomeMenuSection.production => l10n.menuProduction,
-      HomeMenuSection.commercial => l10n.menuCommercial,
+      HomeMenuSection.rawMaterialEntry => l10n.rawMaterialEntryTitle,
+      HomeMenuSection.purchaseOrders => l10n.purchaseOrdersTitle,
+      HomeMenuSection.salesOrders => l10n.salesOrdersTitle,
       HomeMenuSection.settings => l10n.menuSettings,
     };
   }

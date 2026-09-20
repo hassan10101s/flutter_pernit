@@ -707,12 +707,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawQualityReject => 'رفض الدفعة';
 
   @override
+  String get rawQualityPartialReject => 'رفض جزئي';
+
+  @override
+  String get rawQualityFollowUp => 'قبول مع متابعة';
+
+  @override
   String get rawQualityAcceptConfirm =>
       'قبول هذه الدفعة وإرسالها للمخزن لتسجيل الوزن النهائي؟';
 
   @override
   String get rawQualityRejectConfirm =>
       'رفض هذه الدفعة؟ لن تظهر ضمن الدفعات المتاحة للإدخال بالمخزن.';
+
+  @override
+  String get rawQualityPartialRejectConfirm =>
+      'رفض جزئي لهذه الدفعة؟ لن يتاح الجزء المرفوض للإدخال بالمخزن.';
+
+  @override
+  String get rawQualityFollowUpConfirm => 'قبول هذه الدفعة مع إجراء متابعة؟';
 
   @override
   String get rawQualityDecisionSuccess => 'تم حفظ قرار الجودة.';
@@ -2104,6 +2117,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productionAbort => 'إجهاض الأمر';
 
   @override
+  String get productionCancelConfirm =>
+      'هل تريد إلغاء هذا الأمر الإنتاجي؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get productionCompleteConfirm =>
+      'هل تريد وضع هذا الأمر الإنتاجي كمكتمل؟';
+
+  @override
   String get productionStopBreakdown => 'عطل';
 
   @override
@@ -2135,6 +2156,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityWorkspaceHistory => 'مراجعات قرار الجودة';
+
+  @override
+  String get qualitySamplesSubtitle =>
+      'النتائج المعملية المستخدمة لتقييم هذا الطلب';
+
+  @override
+  String get qualityBatchesSubtitle => 'الدفعات بانتظار قرار الجودة';
+
+  @override
+  String get qualityHistorySubtitle => 'القرارات السابقة ومراجعاتها';
+
+  @override
+  String get qualityNoWorkspaceHistory => 'لم يتم إصدار أي قرار بعد.';
+
+  @override
+  String get qualityNoDecisionBatches =>
+      'تم اتخاذ القرار في جميع الدفعات — لا يوجد ما تبقى للمراجعة.';
+
+  @override
+  String get qualityDecisionUnavailable =>
+      'لا يمكن إصدار قرار لهذا الطلب حالياً.';
 
   @override
   String get qualityDecisionLocked =>
@@ -2177,6 +2219,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityDecisionRejected => 'مرفوض';
+
+  @override
+  String get qualityDecisionFollowUp => 'مقبول مع متابعة';
 
   @override
   String get qualityAffectedBags => 'الأكياس المتأثرة';
@@ -2276,4 +2321,272 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityPhysicalResult => 'فيزيائي';
+
+  @override
+  String get paymentsTitle => 'المدفوعات';
+
+  @override
+  String get paymentsList => 'المدفوعات';
+
+  @override
+  String get paymentNo => 'رقم الدفع';
+
+  @override
+  String get paymentType => 'النوع';
+
+  @override
+  String get paymentMethod => 'طريقة الدفع';
+
+  @override
+  String get paymentAmount => 'المبلغ';
+
+  @override
+  String get paymentDate => 'التاريخ';
+
+  @override
+  String get paymentCreate => 'إضافة دفعة';
+
+  @override
+  String get paymentDeleteConfirm => 'حذف هذه الدفعة؟';
+
+  @override
+  String get purchaseInvoicesTitle => 'فواتير المشتريات';
+
+  @override
+  String get purchaseInvoicesList => 'فواتير المشتريات';
+
+  @override
+  String get purchaseInvoiceNo => 'رقم الفاتورة';
+
+  @override
+  String get purchaseInvoiceSupplier => 'المورد';
+
+  @override
+  String get purchaseInvoiceDate => 'التاريخ';
+
+  @override
+  String get purchaseInvoiceAmount => 'الإجمالي';
+
+  @override
+  String get purchaseInvoiceCreate => 'إضافة فاتورة';
+
+  @override
+  String get purchaseInvoiceDeleteConfirm => 'حذف هذه الفاتورة؟';
+
+  @override
+  String get salesInvoicesTitle => 'فواتير المبيعات';
+
+  @override
+  String get salesInvoicesList => 'فواتير المبيعات';
+
+  @override
+  String get salesInvoiceNo => 'رقم الفاتورة';
+
+  @override
+  String get salesInvoiceCustomer => 'العميل';
+
+  @override
+  String get salesInvoiceDate => 'التاريخ';
+
+  @override
+  String get salesInvoiceAmount => 'الإجمالي';
+
+  @override
+  String get salesInvoiceCreate => 'إضافة فاتورة';
+
+  @override
+  String get salesInvoiceDeleteConfirm => 'حذف هذه الفاتورة؟';
+
+  @override
+  String get invoiceStatusPosted => 'مرسلة';
+
+  @override
+  String get invoiceStatusDraft => 'مسودة';
+
+  @override
+  String get invoiceStatusCancelled => 'ملغاة';
+
+  @override
+  String get emptyPayments => 'لا توجد مدفوعات بعد';
+
+  @override
+  String get emptyPurchaseInvoices => 'لا توجد فواتير مشتريات بعد';
+
+  @override
+  String get emptySalesInvoices => 'لا توجد فواتير مبيعات بعد';
+
+  @override
+  String get silosTitle => 'صوامع الإنتاج';
+
+  @override
+  String get silosList => 'الصوامع';
+
+  @override
+  String get siloCode => 'الكود';
+
+  @override
+  String get siloName => 'الاسم';
+
+  @override
+  String get siloQuantity => 'الكمية';
+
+  @override
+  String get siloQuantityKg => 'الكمية (كجم)';
+
+  @override
+  String get siloProductionLine => 'معرف خط الإنتاج';
+
+  @override
+  String get siloProductionLineId => 'خط الإنتاج';
+
+  @override
+  String get siloWarehouse => 'معرف مستودع WIP';
+
+  @override
+  String get siloWarehouseId => 'مستودع WIP';
+
+  @override
+  String get siloCreate => 'إضافة صومعة';
+
+  @override
+  String get siloEdit => 'تعديل الصومعة';
+
+  @override
+  String get siloDeleteConfirm => 'حذف هذه الصومعة؟';
+
+  @override
+  String get emptySilos => 'لا توجد صوامع إنتاج بعد';
+
+  @override
+  String get ton => 'طن';
+
+  @override
+  String get requiredField => 'مطلوب';
+
+  @override
+  String get invalidNumber => 'أدخل رقماً صحيحاً';
+
+  @override
+  String get deleteConfirmation => 'تأكيد الحذف';
+
+  @override
+  String get deleteSiloMessage => 'حذف الصومعة';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get silosSubtitle => 'إدارة صوامع الإنتاج وطبقات المخزون.';
+
+  @override
+  String get siloOverview => 'نظرة عامة';
+
+  @override
+  String get siloStockLayers => 'طبقات المخزون';
+
+  @override
+  String get siloMovements => 'الحركات';
+
+  @override
+  String get siloTransferQuantity => 'كمية التحويل';
+
+  @override
+  String get productionNoStockLayers => 'لا توجد طبقات مخزون بعد.';
+
+  @override
+  String get productionTransferSilo => 'تحويل بين الصوامع';
+
+  @override
+  String get commonReturn => 'إعادة إلى المستودع';
+
+  @override
+  String get commonLoadMore => 'تحميل المزيد';
+
+  @override
+  String get prodLinesSubtitle => 'إدارة خطوط الإنتاج ومواصفاتها.';
+
+  @override
+  String get prodLinesTitle => 'خطوط الإنتاج';
+
+  @override
+  String get emptyProdLines => 'لا توجد خطوط إنتاج بعد';
+
+  @override
+  String get prodLineName => 'اسم الخط';
+
+  @override
+  String get prodLineDescription => 'الوصف';
+
+  @override
+  String get prodLineCreate => 'إضافة خط';
+
+  @override
+  String get prodLineEdit => 'تعديل الخط';
+
+  @override
+  String get deleteLinePrefix => 'حذف الخط';
+
+  @override
+  String get productionAdjustStock => 'تسوية المخزون';
+
+  @override
+  String get productionAdjustIncrease => 'زيادة';
+
+  @override
+  String get productionAdjustDecrease => 'نقص';
+
+  @override
+  String get productionAdjustReasonHint => 'مطلوب: اشرح سبب التسوية';
+
+  @override
+  String get productionAdjustExceedsAvailable =>
+      'الكمية تتجاوز المخزون المتاح.';
+
+  @override
+  String get productionBatches => 'الدفعات';
+
+  @override
+  String get productionDowntimeHistory => 'سجل التوقفات';
+
+  @override
+  String get productionRunning => 'قيد التشغيل';
+
+  @override
+  String get productionMinutesShort => 'د';
+
+  @override
+  String get productionNoItems => 'لا توجد عناصر.';
+
+  @override
+  String get productionRequirementsSubtitle =>
+      'المواد المطلوبة وفق الصيغة النشطة';
+
+  @override
+  String get productionSiloBalancesSubtitle =>
+      'الرصيد المتاح حالياً في صوامع الإنتاج';
+
+  @override
+  String get productionBatchesSubtitle => 'الدفعات النهائية المسجلة لهذا الطلب';
+
+  @override
+  String get productionDeliveriesSubtitle => 'المواد المحمّلة إلى صومعة';
+
+  @override
+  String get productionConsumptionsSubtitle =>
+      'الاستهلاك المسجل مقابل المتطلبات';
+
+  @override
+  String get productionDowntimeSubtitle => 'توقفات الإنتاج المسجلة';
+
+  @override
+  String get productionNoSilos => 'لا توجد أرصدة صوامع لهذا الطلب.';
+
+  @override
+  String get productionNoBatches => 'لم يتم استلام أي دفعة نهائية بعد.';
+
+  @override
+  String get productionNoDowntimes => 'لم يتم تسجيل أي توقف بعد.';
 }

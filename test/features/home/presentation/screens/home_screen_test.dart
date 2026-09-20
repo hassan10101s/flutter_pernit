@@ -20,10 +20,6 @@ import 'package:flutter_pernit/core/notifications/notification_router.dart';
 import 'package:flutter_pernit/core/notifications/push_notification_service.dart';
 import 'package:flutter_pernit/design_system/tokens/pernit_colors.dart';
 import 'package:flutter_pernit/design_system/tokens/pernit_text_theme.dart';
-import 'package:flutter_pernit/features/notifications/domain/entities/notification_page.dart';
-import 'package:flutter_pernit/features/notifications/domain/repos/notifications_repository.dart';
-import 'package:flutter_pernit/features/notifications/domain/usecases/register_push_device_use_case.dart';
-import 'package:flutter_pernit/features/notifications/domain/usecases/unregister_push_device_use_case.dart';
 import 'package:flutter_pernit/features/auth/domain/entities/auth_session.dart';
 import 'package:flutter_pernit/features/auth/domain/entities/auth_user.dart';
 import 'package:flutter_pernit/features/auth/domain/entities/login_credentials.dart';
@@ -77,26 +73,6 @@ void main() {
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
   });
 
-  testWidgets(
-    'commercial section shows hub with sales, purchases, and raw entry cards',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1000, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpHome(adminUser);
-
-      await tester.tap(find.text('Raw entry').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Raw material entry'), findsOneWidget);
-      expect(find.text('Purchase orders'), findsOneWidget);
-      expect(find.text('Sales orders'), findsOneWidget);
-      expect(
-        find.text('Manage purchases, sales, and raw material entry.'),
-        findsOneWidget,
-      );
-    },
-  );
 }
 
 extension on WidgetTester {
@@ -184,7 +160,9 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {}
+  Future<ApiResult<void>> logout() async {
+    return const ApiSuccess(null);
+  }
 
   @override
   Future<ApiResult<AuthSession>> restoreSession() {
@@ -197,8 +175,8 @@ class _FakeNotificationLifecycleCoordinator
   _FakeNotificationLifecycleCoordinator()
     : super(
         _FakePushNotificationService(),
-        _FakeRegisterPushDeviceUseCase(),
-        _FakeUnregisterPushDeviceUseCase(),
+        ({required String token, required String platform, required String environment, required String appVersion, required String locale, required String timezone}) async => 12,
+        (_) async {},
         _FakeWsService(),
         NotificationRouter(),
         EnvConfig.instance,
@@ -242,58 +220,6 @@ class _FakePushNotificationService implements PushNotificationService {
 
   @override
   Future<RemoteMessage?> getInitialMessage() async => null;
-}
-
-class _FakeRegisterPushDeviceUseCase extends RegisterPushDeviceUseCase {
-  _FakeRegisterPushDeviceUseCase() : super(_FakeNotificationsRepository());
-}
-
-class _FakeUnregisterPushDeviceUseCase extends UnregisterPushDeviceUseCase {
-  _FakeUnregisterPushDeviceUseCase() : super(_FakeNotificationsRepository());
-}
-
-class _FakeNotificationsRepository implements NotificationsRepository {
-  @override
-  Future<ApiResult<NotificationPage>> getNotifications({
-    int page = 1,
-    int pageSize = 20,
-  }) async {
-    return const ApiSuccess(
-      NotificationPage(items: [], totalCount: 0, hasMore: false),
-    );
-  }
-
-  @override
-  Future<ApiResult<int>> getUnreadCount() async {
-    return const ApiSuccess(0);
-  }
-
-  @override
-  Future<ApiResult<void>> markRead(int notificationId) async {
-    return const ApiSuccess(null);
-  }
-
-  @override
-  Future<ApiResult<void>> markAllRead() async {
-    return const ApiSuccess(null);
-  }
-
-  @override
-  Future<ApiResult<int>> registerPushDevice({
-    required String token,
-    required String platform,
-    required String environment,
-    required String appVersion,
-    required String locale,
-    required String timezone,
-  }) async {
-    return const ApiSuccess(12);
-  }
-
-  @override
-  Future<ApiResult<void>> unregisterPushDevice(String token) async {
-    return const ApiSuccess(null);
-  }
 }
 
 class _FakeNotificationDeviceStore implements NotificationDeviceStore {

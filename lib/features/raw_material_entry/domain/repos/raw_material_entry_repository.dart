@@ -131,9 +131,8 @@ extension RawMaterialEntryRepositoryFiltering on RawMaterialEntryRepository {
     DateTime? createdAfter,
     DateTime? createdBefore,
   }) {
-    final repository = this;
-    if (repository is FilteredRawMaterialEntryRepository) {
-      return repository.fetchFilteredEntries(
+    if (this is FilteredRawMaterialEntryRepository) {
+      return (this as FilteredRawMaterialEntryRepository).fetchFilteredEntries(
         status: status,
         pending: pending,
         createdAfter: createdAfter,
@@ -150,9 +149,9 @@ extension RawMaterialEntryRepositoryFiltering on RawMaterialEntryRepository {
     DateTime? createdBefore,
     required int page,
   }) {
-    final repository = this;
-    if (repository is FilteredRawMaterialEntryRepository) {
-      return repository.fetchFilteredWorkflowEntries(
+    if (this is FilteredRawMaterialEntryRepository) {
+      return (this as FilteredRawMaterialEntryRepository)
+          .fetchFilteredWorkflowEntries(
         status: status,
         isInStock: isInStock,
         createdAfter: createdAfter,

@@ -14,6 +14,8 @@ enum NotificationType {
       _ => NotificationType.info,
     };
   }
+
+  String toJson() => name;
 }
 
 enum NotificationReferenceType {
@@ -42,6 +44,18 @@ enum NotificationReferenceType {
       _ => null,
     };
   }
+
+  String toJson() => switch (this) {
+    NotificationReferenceType.receivedRawMaterial => 'received_raw_material',
+    NotificationReferenceType.qualityCheck => 'quality_check',
+    NotificationReferenceType.productionOrder => 'production_order',
+    NotificationReferenceType.salesOrder => 'sales_order',
+    NotificationReferenceType.labSample => 'lab_sample',
+    NotificationReferenceType.inventoryMovement => 'inventory_movement',
+    NotificationReferenceType.finishedGoodsBatch => 'finished_goods_batch',
+    NotificationReferenceType.loadingReceipt => 'loading_receipt',
+    NotificationReferenceType.loadingDiscrepancy => 'loading_discrepancy',
+  };
 }
 
 class Notification extends Equatable {

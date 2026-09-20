@@ -152,7 +152,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {
+  Future<ApiResult<void>> logout() async {
     final refreshToken = await _tokenManager.readRefreshToken();
 
     try {
@@ -165,10 +165,11 @@ class AuthRepositoryImpl implements AuthRepository {
       if (canCallLogoutApi) {
         await _remoteDataSource.logout(refreshToken);
       }
-    } on Object {
-      // Logout must complete locally even when the backend logout call fails.
-    } finally {
       await _tokenManager.clearTokens();
+      return const ApiSuccess(null);
+    } on Object catch (error) {
+      await _tokenManager.clearTokens();
+      return ApiFailure(_apiErrorHandler.handle(error));
     }
   }
 

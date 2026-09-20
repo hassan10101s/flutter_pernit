@@ -1,9 +1,6 @@
 import 'dart:async';
 
-import '../../features/notifications/domain/usecases/register_push_device_use_case.dart';
-import '../../features/notifications/domain/usecases/unregister_push_device_use_case.dart';
 import '../config/env_config.dart';
-import '../errors/api_result.dart';
 import '../network/websocket/notification_web_socket_service.dart';
 import '../network/websocket/ws_connection_status.dart';
 import 'notification_device_store.dart';
@@ -14,22 +11,38 @@ import 'push_notification_service.dart';
 /// WebSocket lifecycle tied to auth state.
 class NotificationLifecycleCoordinator {
   final PushNotificationService _pushService;
-  final RegisterPushDeviceUseCase _registerUseCase;
-  final UnregisterPushDeviceUseCase _unregisterUseCase;
+  final Future<int?> Function({
+    required String token,
+    required String platform,
+    required String environment,
+    required String appVersion,
+    required String locale,
+    required String timezone,
+  }) _registerDevice;
+  final Future<void> Function(String token) _unregisterDevice;
   final NotificationWebSocketService _wsService;
   final NotificationRouter _notificationRouter;
   final EnvConfig _envConfig;
   final NotificationDeviceStore _deviceStore;
 
   NotificationLifecycleCoordinator(
-    this._pushService,
-    this._registerUseCase,
-    this._unregisterUseCase,
+    PushNotificationService pushService,
+    Future<int?> Function({
+      required String token,
+      required String platform,
+      required String environment,
+      required String appVersion,
+      required String locale,
+      required String timezone,
+    }) registerDevice,
+    Future<void> Function(String token) unregisterDevice,
     this._wsService,
     this._notificationRouter,
     this._envConfig,
     this._deviceStore,
-  );
+  ) : _pushService = pushService,
+      _registerDevice = registerDevice,
+      _unregisterDevice = unregisterDevice;
 
   StreamSubscription<String>? _tokenRefreshSub;
 
@@ -45,7 +58,7 @@ class NotificationLifecycleCoordinator {
   Future<void> unregisterCurrentDevice() async {
     final token = await _pushService.getToken();
     if (token != null) {
-      await _unregisterUseCase.call(token);
+      await _unregisterDevice(token);
     }
     await _deviceStore.clearDeviceId();
   }
@@ -73,7 +86,7 @@ class NotificationLifecycleCoordinator {
     bool reconnectWebSocketOnDeviceChange = false,
   }) async {
     final previousDeviceId = await _deviceStore.readDeviceId();
-    final result = await _registerUseCase.call(
+    final result = await _registerDevice(
       token: token,
       platform: 'android',
       environment: _backendEnvironment(),
@@ -82,19 +95,17 @@ class NotificationLifecycleCoordinator {
       timezone: _envConfig.timezoneName,
     );
 
-    switch (result) {
-      case ApiSuccess<int>(data: final deviceId):
-        await _deviceStore.saveDeviceId(deviceId);
-        if (reconnectWebSocketOnDeviceChange &&
-            previousDeviceId != null &&
-            previousDeviceId != deviceId &&
-            _isWebSocketActive()) {
-          _wsService.manualReconnect();
-        }
-        return deviceId;
-      case ApiFailure<int>():
-        return null;
+    if (result != null) {
+      await _deviceStore.saveDeviceId(result);
+      if (reconnectWebSocketOnDeviceChange &&
+          previousDeviceId != null &&
+          previousDeviceId != result &&
+          _isWebSocketActive()) {
+        _wsService.manualReconnect();
+      }
+      return result;
     }
+    return null;
   }
 
   bool _isWebSocketActive() {

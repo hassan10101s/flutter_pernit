@@ -2,7 +2,7 @@ import '../routing/routes.dart';
 
 class PendingRouteIntent {
   final String routeName;
-  final Map<String, String>? arguments;
+  final Object? arguments;
 
   const PendingRouteIntent({required this.routeName, this.arguments});
 }
@@ -12,10 +12,21 @@ class NotificationRouter {
 
   void handleNotificationTap(Map<String, String> data) {
     final routeName = data['route'];
+    final entityId = data['entity_id'] != null
+        ? int.tryParse(data['entity_id']!)
+        : null;
+
+    final targetRoute = switch (routeName) {
+      'purchase_order' => Routes.purchaseOrderDetail,
+      'sales_order' => Routes.salesOrderDetail,
+      'production_order' => Routes.productionOrderDetail,
+      _ when routeName != null && routeName.startsWith('/') => routeName,
+      _ => Routes.notifications,
+    };
+
     _pendingIntent = PendingRouteIntent(
-      routeName: routeName != null && routeName.startsWith('/')
-          ? routeName
-          : Routes.notifications,
+      routeName: targetRoute,
+      arguments: entityId,
     );
   }
 

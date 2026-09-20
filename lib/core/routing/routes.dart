@@ -17,6 +17,8 @@ class Routes {
   static const productionMaterials = '/production/materials';
   static const productionCurrent = '/production/current';
   static const productionStatus = '/production/status';
+  static const productionSilos = '/production/silos';
+  static const productionLines = '/production/lines';
   static const settings = '/settings';
   static const notifications = '/notifications';
   static const purchaseOrders = '/purchase-orders';
@@ -26,6 +28,9 @@ class Routes {
   static const salesOrderForm = '/sales-orders/form';
   static const salesOrderDetail = '/sales-orders/detail';
   static const salesOrderStatus = '/sales-orders/status';
+  static const payments = '/payments';
+  static const purchaseInvoices = '/purchase-invoices';
+  static const salesInvoices = '/sales-invoices';
   static const products = '/catalog/products';
   static const productForm = '/catalog/products/form';
   static const formulas = '/catalog/formulas';

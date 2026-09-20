@@ -69,6 +69,30 @@ void main() {
       expect(bulk.canReserve, isFalse);
       expect(draft.isValid, isTrue);
     });
+
+    test('ProductionCreateDraft enforces outputMode', () {
+      const packedDraft = ProductionCreateDraft(
+        productId: 1,
+        formulaId: 1,
+        plannedQuantity: '10',
+        plannedUnit: 'ton',
+        productionLineId: 1,
+        warehouseId: 1,
+        outputMode: 'packed',
+      );
+      const invalidModeDraft = ProductionCreateDraft(
+        productId: 1,
+        formulaId: 1,
+        plannedQuantity: '10',
+        plannedUnit: 'ton',
+        productionLineId: 1,
+        warehouseId: 1,
+        outputMode: 'invalid',
+      );
+
+      expect(packedDraft.isValid, isTrue);
+      expect(invalidModeDraft.isValid, isFalse);
+    });
   });
 
   group('production workflow HTTP contract', () {
@@ -83,6 +107,7 @@ void main() {
           'formula': 15,
           'planned_quantity': '10',
           'planned_unit': 'ton',
+          'output_mode': 'packed',
           'production_line': 2,
           'warehouse': 5,
         });

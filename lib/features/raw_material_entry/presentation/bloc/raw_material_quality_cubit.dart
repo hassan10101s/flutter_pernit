@@ -5,9 +5,11 @@ import '../../../../core/domain/entities/workflow_info.dart';
 import '../../domain/entities/raw_material_entry.dart';
 import '../../domain/entities/raw_material_workflow.dart';
 import '../../domain/usecases/raw_material_workflow_use_cases.dart';
+import 'date_preset_mixin.dart';
 import 'raw_material_quality_state.dart';
 
-class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
+class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState>
+    with DatePresetMixin {
   final LoadRawMaterialWorkflowUseCase _loadWorkflow;
   final LoadRawMaterialSamplesUseCase _loadSamples;
   final TakeRawMaterialSampleUseCase _takeSample;
@@ -17,11 +19,6 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
   final LoadRawMaterialReceivingWorkflowUseCase _loadReceivingWorkflow;
   final Map<int, WorkflowInfo> _workflows = {};
   var _loadRequestId = 0;
-  RawMaterialEntryDatePreset _datePreset = RawMaterialEntryDatePreset.all;
-  DateTime? _createdAfter;
-  DateTime? _createdBefore;
-
-  RawMaterialEntryDatePreset get datePreset => _datePreset;
 
   RawMaterialQualityCubit(
     this._loadWorkflow,
@@ -41,14 +38,20 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
       RawMaterialQualityLoading(
         entries: keepCurrentData ? state.entries : const [],
         samples: keepCurrentData ? state.samples : const [],
+        totalCount: state.totalCount,
+        page: state.page,
+        hasNextPage: keepCurrentData && state.hasNextPage,
+        sampleTotalCount: state.sampleTotalCount,
+        samplePage: state.samplePage,
+        samplesHaveNextPage: keepCurrentData && state.samplesHaveNextPage,
       ),
     );
 
     final entriesResult = await _loadWorkflow(
       page: 1,
       isInStock: false,
-      createdAfter: _createdAfter,
-      createdBefore: _createdBefore,
+      createdAfter: createdAfter,
+      createdBefore: createdBefore,
     );
     if (requestId != _loadRequestId) {
       return;
@@ -100,8 +103,8 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
     final result = await _loadWorkflow(
       page: state.page + 1,
       isInStock: false,
-      createdAfter: _createdAfter,
-      createdBefore: _createdBefore,
+      createdAfter: createdAfter,
+      createdBefore: createdBefore,
     );
     switch (result) {
       case ApiSuccess<RawMaterialEntryPage>(data: final page):
@@ -158,36 +161,8 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState> {
     }
   }
 
-  Future<void> selectDatePreset(RawMaterialEntryDatePreset preset) {
-    _datePreset = preset;
-    final now = DateTime.now();
-    switch (preset) {
-      case RawMaterialEntryDatePreset.all:
-        _createdAfter = null;
-        _createdBefore = null;
-      case RawMaterialEntryDatePreset.last24Hours:
-        _createdAfter = now.subtract(const Duration(hours: 24));
-        _createdBefore = now;
-      case RawMaterialEntryDatePreset.yesterday:
-        final today = DateTime(now.year, now.month, now.day);
-        _createdAfter = today.subtract(const Duration(days: 1));
-        _createdBefore = today;
-      case RawMaterialEntryDatePreset.custom:
-        break;
-    }
-    return load(keepCurrentData: false);
-  }
-
-  Future<void> selectCustomDateRange(DateTime start, DateTime end) {
-    _datePreset = RawMaterialEntryDatePreset.custom;
-    _createdAfter = DateTime(start.year, start.month, start.day);
-    _createdBefore = DateTime(
-      end.year,
-      end.month,
-      end.day,
-    ).add(const Duration(days: 1));
-    return load(keepCurrentData: false);
-  }
+  @override
+  Future<void> reload() => load(keepCurrentData: false);
 
   Future<bool> openAnalysis({
     required int sampleId,

@@ -1194,9 +1194,12 @@ String _referenceLabel(
 
 String _qualityStatusLabel(AppLocalizations l10n, String status) {
   return switch (status) {
+    'accepted' => l10n.prodQualityStatusAccepted,
     'release' => l10n.prodQualityStatusRelease,
     'rejected' => l10n.prodQualityStatusRejected,
     'quarantine' => l10n.prodQualityStatusQuarantine,
+    'partial_rejected' => l10n.qualityDecisionPartial,
+    'accepted_with_follow_up' => l10n.qualityDecisionFollowUp,
     _ => l10n.prodQualityStatusAccepted,
   };
 }

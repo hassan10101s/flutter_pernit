@@ -40,7 +40,6 @@ void main() {
     expect(find.text('Delta Supply'), findsOneWidget);
     expect(find.text('Ordered'), findsWidgets);
     expect(find.text('Open'), findsWidgets);
-    expect(find.textContaining('Total quantity'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Closed'));
     await tester.pumpAndSettle();

@@ -21,10 +21,7 @@ import 'package:flutter_pernit/features/auth/domain/usecases/restore_session_use
 import 'package:flutter_pernit/features/auth/presentation/bloc/auth_session_cubit.dart';
 import 'package:flutter_pernit/features/auth/presentation/bloc/logout_cubit.dart';
 import 'package:flutter_pernit/features/auth/presentation/bloc/logout_state.dart';
-import 'package:flutter_pernit/features/notifications/domain/entities/notification_page.dart';
-import 'package:flutter_pernit/features/notifications/domain/repos/notifications_repository.dart';
-import 'package:flutter_pernit/features/notifications/domain/usecases/register_push_device_use_case.dart';
-import 'package:flutter_pernit/features/notifications/domain/usecases/unregister_push_device_use_case.dart';
+
 
 void main() {
   late LogoutCubit cubit;
@@ -104,8 +101,9 @@ class _FakeLogoutUseCase extends LogoutUseCase {
   int callCount = 0;
 
   @override
-  Future<void> call() async {
+  Future<ApiResult<void>> call() async {
     callCount++;
+    return const ApiSuccess(null);
   }
 }
 
@@ -121,7 +119,9 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {}
+  Future<ApiResult<void>> logout() async {
+    return const ApiSuccess(null);
+  }
 }
 
 class _FakeAuthSessionCubit extends AuthSessionCubit {
@@ -150,8 +150,8 @@ class _FakeNotificationLifecycleCoordinator
   _FakeNotificationLifecycleCoordinator()
     : super(
         _FakePushNotificationService(),
-        _FakeRegisterPushDeviceUseCase(),
-        _FakeUnregisterPushDeviceUseCase(),
+        ({required String token, required String platform, required String environment, required String appVersion, required String locale, required String timezone}) async => 12,
+        (_) async {},
         _FakeNotificationWebSocketService(),
         _FakeNotificationRouter(),
         EnvConfig.instance,
@@ -179,75 +179,6 @@ class _FakePushNotificationService extends PushNotificationService {
   @override
   Future<NotificationSettings> requestPermission() async {
     throw UnimplementedError();
-  }
-}
-
-class _FakeRegisterPushDeviceUseCase extends RegisterPushDeviceUseCase {
-  _FakeRegisterPushDeviceUseCase() : super(_FakeNotificationsRepository());
-
-  @override
-  Future<ApiResult<int>> call({
-    required String token,
-    required String platform,
-    required String environment,
-    required String appVersion,
-    required String locale,
-    required String timezone,
-  }) async {
-    return const ApiSuccess(12);
-  }
-}
-
-class _FakeUnregisterPushDeviceUseCase extends UnregisterPushDeviceUseCase {
-  _FakeUnregisterPushDeviceUseCase() : super(_FakeNotificationsRepository());
-
-  @override
-  Future<ApiResult<void>> call(String token) async {
-    return const ApiSuccess(null);
-  }
-}
-
-class _FakeNotificationsRepository implements NotificationsRepository {
-  @override
-  Future<ApiResult<NotificationPage>> getNotifications({
-    int page = 1,
-    int pageSize = 20,
-  }) async {
-    return ApiSuccess(
-      NotificationPage(items: [], totalCount: 0, hasMore: false),
-    );
-  }
-
-  @override
-  Future<ApiResult<int>> getUnreadCount() async {
-    return const ApiSuccess(0);
-  }
-
-  @override
-  Future<ApiResult<void>> markRead(int notificationId) async {
-    return const ApiSuccess(null);
-  }
-
-  @override
-  Future<ApiResult<void>> markAllRead() async {
-    return const ApiSuccess(null);
-  }
-
-  @override
-  Future<ApiResult<int>> registerPushDevice({
-    required String token,
-    required String platform,
-    required String environment,
-    required String appVersion,
-    required String locale,
-    required String timezone,
-  }) async {
-    return const ApiSuccess(12);
-  }
-
-  @override
-  Future<ApiResult<void>> unregisterPushDevice(String token) async {
-    return const ApiSuccess(null);
   }
 }
 

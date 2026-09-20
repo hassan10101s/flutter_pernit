@@ -118,16 +118,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
     return RefreshIndicator(
       onRefresh: _refreshNotifications,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (notification is ScrollUpdateNotification) {
-            _onScroll();
-          }
-          return false;
-        },
-        child: ListView.builder(
-          controller: _scrollController,
-          itemCount: state.notifications.length + (state.isLoadingMore ? 1 : 0),
+      child: ListView.builder(
+        controller: _scrollController,
+        itemCount: state.notifications.length + (state.isLoadingMore ? 1 : 0),
           itemBuilder: (context, index) {
             if (index == state.notifications.length) {
               return const Padding(
@@ -145,7 +138,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
             );
           },
         ),
-      ),
     );
   }
 

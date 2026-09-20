@@ -1,22 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_pernit/core/screen_records/pernit_screen_record.dart';
+import 'package:flutter_pernit/features/screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import 'package:flutter_pernit/features/screen_records/presentation/bloc/screen_records_state.dart';
 import 'package:flutter_pernit/features/settings/presentation/bloc/settings_record_cubits.dart';
 
 void main() {
   test('units cubit manages records through its own repository', () async {
     final cubit = UnitsRecordsCubit(
-      UnitsRecordsRepository(const [
-        PernitScreenRecord.api(
-          title: 'KG',
-          fields: {
-            'short_code': 'KG',
-            'name': 'Kilogram',
-            'to_base_factor': '1.000000000',
-          },
-        ),
-      ]),
+      ScreenRecordUseCaseBundle(
+        UnitsRecordsRepository(const [
+          PernitScreenRecord.api(
+            title: 'KG',
+            fields: {
+              'short_code': 'KG',
+              'name': 'Kilogram',
+              'to_base_factor': '1.000000000',
+            },
+          ),
+        ]),
+      ),
     );
 
     await cubit.load();

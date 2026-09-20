@@ -13,7 +13,7 @@ void main() {
   });
 
   test('all shared ERP endpoints use paths present in the contract', () {
-    const endpoints = [
+    final endpoints = [
       ApiConstants.purchaseOrders,
       ApiConstants.purchaseOrderDetails,
       ApiConstants.rawMaterials,

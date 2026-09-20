@@ -13,6 +13,8 @@ import 'package:flutter_pernit/features/production/production_feature.dart';
 import 'package:flutter_pernit/features/quality/domain/repos/production_quality_repository.dart';
 import 'package:flutter_pernit/features/quality/domain/repos/quality_record_repository_factory.dart';
 import 'package:flutter_pernit/features/quality/presentation/bloc/production_quality_cubit.dart';
+import 'package:flutter_pernit/features/quality/presentation/product_quality_workflow_presentation.dart';
+import 'package:flutter_pernit/features/production/presentation/bloc/production_silo_detail_cubit.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/repos/raw_material_entry_repository.dart';
 import 'package:flutter_pernit/features/raw_material_entry/presentation/bloc/raw_material_entry_cubit.dart';
 
@@ -56,6 +58,15 @@ void main() {
       isA<QualityRecordRepositoryFactory>(),
     );
     expect(sl<ProductionQualityCubit>(), isA<ProductionQualityCubit>());
+    expect(
+      sl<ProductQualityWorkflowCubit>(),
+      isA<ProductQualityWorkflowCubit>(),
+    );
+    expect(sl<ProductionWorkflowCubit>(), isA<ProductionWorkflowCubit>());
+    expect(
+      sl<ProductionSiloDetailCubit>(),
+      isA<ProductionSiloDetailCubit>(),
+    );
     expect(sl<PushNotificationService>(), isA<PushNotificationService>());
     expect(
       sl<NotificationLifecycleCoordinator>(),

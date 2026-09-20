@@ -34,7 +34,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
           hasMore: payload.hasMore,
         ),
       );
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -48,7 +48,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
         productionOrderId: productionOrderId,
       );
       return ApiSuccess(model.toEntity());
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -58,7 +58,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
     try {
       final model = await _dataSource.completeSample(sampleId);
       return ApiSuccess(model.toEntity());
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -78,7 +78,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
           hasMore: payload.hasMore,
         ),
       );
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -98,7 +98,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
         isPhysical: isPhysical,
       );
       return ApiSuccess(model.toEntity());
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -118,7 +118,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
           hasMore: payload.hasMore,
         ),
       );
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -131,7 +131,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
       final payload = await _dataSource.fetchProductionOrders(search: search);
       final items = ProductionOrderLookupModel.listFromJson(payload);
       return ApiSuccess(items);
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -144,7 +144,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
       final payload = await _dataSource.fetchProductionOrderById(id);
       final item = ProductionOrderLookupModel.fromJson(payload).toEntity();
       return ApiSuccess(item);
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }
@@ -158,7 +158,7 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
         payload,
       );
       return ApiSuccess(items);
-    } catch (e) {
+    } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
   }

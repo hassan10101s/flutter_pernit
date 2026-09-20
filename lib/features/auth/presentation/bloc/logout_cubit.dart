@@ -1,4 +1,5 @@
 import '../../../../core/bloc/safe_cubit.dart';
+import '../../../../core/errors/api_result.dart';
 import '../../../../core/notifications/notification_lifecycle_coordinator.dart';
 import '../../domain/usecases/logout_use_case.dart';
 import '../bloc/auth_session_cubit.dart';
@@ -19,9 +20,14 @@ class LogoutCubit extends SafeCubit<LogoutState> {
 
     safeEmit(const LogoutSubmitting());
     await _coordinator.unregisterCurrentDevice();
-    await _logoutUseCase();
+    final result = await _logoutUseCase();
     await _coordinator.disconnectAndClearIntent();
     _authSessionCubit.unauthenticate();
-    safeEmit(const LogoutSuccess());
+    switch (result) {
+      case ApiSuccess():
+        safeEmit(const LogoutSuccess());
+      case ApiFailure(:final failure):
+        safeEmit(LogoutFailure(failure));
+    }
   }
 }

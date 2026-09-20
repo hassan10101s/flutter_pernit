@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_constants.dart';
+import '../../../../core/network/idempotency_interceptor.dart';
 import '../models/production_lab_sample_model.dart';
 import '../models/production_lab_result_model.dart';
 
@@ -107,6 +108,9 @@ class DioProductionQualityRemoteDataSource
     final response = await _dio.post<dynamic>(
       ApiConstants.productionLabSamples,
       data: {'production_order': productionOrderId},
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
 
     final payload = response.data;
@@ -125,6 +129,9 @@ class DioProductionQualityRemoteDataSource
     final response = await _dio.post<dynamic>(
       '${ApiConstants.productionLabSamples}$sampleId/complete/',
       data: const <String, dynamic>{},
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     final payload = response.data;
     if (payload is Map<String, dynamic>) {
@@ -184,6 +191,9 @@ class DioProductionQualityRemoteDataSource
         isPhysical ? 'physical_parameter' : 'parameter': parameterId,
         'value': value,
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
 
     final payload = response.data;

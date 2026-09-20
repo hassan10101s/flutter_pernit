@@ -40,10 +40,11 @@ Future<void> main() async {
   await localNotifications.init();
   await localNotifications.requestPermission();
 
-  NotificationEventListener(
+  final notificationEventListener = NotificationEventListener(
     sl<NotificationWebSocketService>(),
     sl<LocalNotificationService>(),
   );
+  sl.registerSingleton<NotificationEventListener>(notificationEventListener);
 
   final pushService = sl<PushNotificationService>();
 
@@ -55,7 +56,7 @@ Future<void> main() async {
   pushService.onMessage.listen((message) {
     final payload = NotificationPayload.fromRemoteMessage(message);
     if (payload != null) {
-      localNotifications.showNotification(payload.toEntity());
+      localNotifications.showNotification(payload.id, payload.title, payload.message);
     }
   });
 
@@ -64,7 +65,13 @@ Future<void> main() async {
     final data = Map<String, String>.from(message.data);
     final authState = sl<AuthSessionCubit>().state;
     if (authState is AuthSessionAuthenticated) {
-      navigatorKey.currentState?.pushNamed(Routes.notifications);
+      final router = sl<NotificationRouter>();
+      router.handleNotificationTap(data);
+      final intent = router.consumePendingIntent();
+      navigatorKey.currentState?.pushNamed(
+        intent?.routeName ?? Routes.notifications,
+        arguments: intent?.arguments,
+      );
     } else {
       sl<NotificationRouter>().handleNotificationTap(data);
     }
@@ -85,13 +92,10 @@ Future<void> main() async {
 
   // Handle initial message (app opened from terminated state)
   final initialMessage = await pushService.getInitialMessage();
-  if (initialMessage != null) {
-    final payload = NotificationPayload.fromRemoteMessage(initialMessage);
-    if (payload != null) {
-      sl<NotificationRouter>().handleNotificationTap(
-        Map<String, String>.from(initialMessage.data),
-      );
-    }
+  if (initialMessage != null && initialMessage.data.isNotEmpty) {
+    sl<NotificationRouter>().handleNotificationTap(
+      Map<String, String>.from(initialMessage.data),
+    );
   }
 
   // Consume pending intent once authenticated
@@ -101,7 +105,10 @@ Future<void> main() async {
     final intent = sl<NotificationRouter>().consumePendingIntent();
     if (intent != null) {
       await Future.microtask(() {});
-      navigatorKey.currentState?.pushNamed(intent.routeName);
+      navigatorKey.currentState?.pushNamed(
+        intent.routeName,
+        arguments: intent.arguments,
+      );
     }
   });
 

@@ -1,19 +1,26 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import '../auth/auth_interceptor.dart';
 import '../config/env_config.dart';
+import '../security/ssl_pinning_config.dart';
 import 'idempotency_interceptor.dart';
 
 class SecureDioFactory {
   final EnvConfig _envConfig;
   final AuthInterceptor _authInterceptor;
   final IdempotencyInterceptor _idempotencyInterceptor;
+  final SslPinningConfig _sslPinningConfig;
 
   const SecureDioFactory(
     this._envConfig,
     this._authInterceptor,
     this._idempotencyInterceptor,
+    this._sslPinningConfig,
   );
 
   Dio create() {
@@ -26,36 +33,53 @@ class SecureDioFactory {
         headers: const {'Accept': 'application/json'},
       ),
     );
-    
-    // Add logging interceptor only in debug mode
-    if (kDebugMode) {
-      dio.interceptors.add(InterceptorsWrapper(
-        onRequest: (options, handler) {
-          print('🚀 [Secure Request] ${options.method} ${options.uri}');
-          print('📋 Headers: ${options.headers}');
-          if (options.data != null) {
-            print('📦 Request Data: ${options.data}');
-          }
-          handler.next(options);
-        },
-        onResponse: (response, handler) {
-          print('✅ [Secure Response] ${response.statusCode} ${response.requestOptions.uri}');
-          print('📦 Response Data: ${response.data}');
-          handler.next(response);
-        },
-        onError: (error, handler) {
-          print('❌ [Secure Error] ${error.requestOptions.uri}');
-          print('📋 Status Code: ${error.response?.statusCode}');
-          print('📦 Error Data: ${error.response?.data}');
-          print('📋 Error Message: ${error.message}');
-          handler.next(error);
-        },
-      ));
+
+    final adapter = dio.httpClientAdapter;
+    if (adapter is IOHttpClientAdapter && _sslPinningConfig.validator != null) {
+      adapter.createHttpClient = () {
+        final client = HttpClient();
+        client.badCertificateCallback = _sslPinningConfig.validator!;
+        return client;
+      };
     }
-    
+
+    if (kDebugMode) {
+      dio.interceptors.add(
+        LogInterceptor(
+          request: true,
+          requestHeader: true,
+          requestBody: true,
+          responseHeader: false,
+          responseBody: true,
+          error: true,
+          logPrint: (Object obj) => debugPrint(obj.toString()),
+        ),
+      );
+    } else {
+      dio.interceptors.add(_crashlyticsInterceptor);
+    }
+
     _authInterceptor.attach(dio);
     dio.interceptors.add(_authInterceptor);
     dio.interceptors.add(_idempotencyInterceptor);
     return dio;
   }
+
+  static final Interceptor _crashlyticsInterceptor = InterceptorsWrapper(
+    onError: (DioException error, ErrorInterceptorHandler handler) {
+      final info = <String>[
+        '${error.response?.statusCode} ${error.requestOptions.method} ${error.requestOptions.path}',
+      ];
+      if (error.response?.data is Map) {
+        info.add('response: ${error.response?.data}');
+      }
+      FirebaseCrashlytics.instance.recordError(
+        error,
+        error.stackTrace,
+        fatal: false,
+        information: info,
+      );
+      handler.next(error);
+    },
+  );
 }

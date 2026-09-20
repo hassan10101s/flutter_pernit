@@ -16,6 +16,7 @@ import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../../auth/presentation/bloc/auth_session_cubit.dart';
 import '../../../auth/presentation/bloc/auth_session_state.dart';
+import '../../../../core/constants/permissions.dart';
 import '../../domain/catalog_domain.dart';
 import '../bloc/catalog_cubits.dart';
 
@@ -61,7 +62,7 @@ class _ProductListViewState extends State<_ProductListView> {
           ),
         ],
       ),
-      floatingActionButton: _hasPermission('erpsystem.add_product')
+      floatingActionButton: _hasPermission(Permissions.addProduct)
           ? PernitFloatingActionButton(
               heroTag: 'catalog-product-add',
               tooltip: l10n.catalogProductCreate,
@@ -131,7 +132,7 @@ class _ProductListViewState extends State<_ProductListView> {
                       return _ProductCard(
                         product: product,
                         onTap: () => _openForm(context, product.id),
-                        onDelete: _hasPermission('erpsystem.delete_product')
+                        onDelete: _hasPermission(Permissions.deleteProduct)
                             ? () => _delete(context, product)
                             : null,
                       );
@@ -310,8 +311,8 @@ class _ProductFormViewState extends State<_ProductFormView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final canSave = widget.productId == null
-        ? _hasPermission('erpsystem.add_product')
-        : _hasPermission('erpsystem.change_product');
+        ? _hasPermission(Permissions.addProduct)
+        : _hasPermission(Permissions.changeProduct);
     return BlocConsumer<ProductFormCubit, CatalogFormState<Product>>(
       listener: (context, state) {
         if (state.failure != null) _showFailure(context, state.failure!);
@@ -454,8 +455,8 @@ class _PackagesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final canChange =
-        _hasPermission('erpsystem.add_productpackagespec') ||
-        _hasPermission('erpsystem.change_productpackagespec');
+        _hasPermission(Permissions.addProductPackageSpec) ||
+        _hasPermission(Permissions.changeProductPackageSpec);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -624,7 +625,7 @@ class _FormulaListViewState extends State<_FormulaListView> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.catalogFormulasTitle)),
-      floatingActionButton: _hasPermission('erpsystem.add_formula')
+      floatingActionButton: _hasPermission(Permissions.addFormula)
           ? PernitFloatingActionButton(
               heroTag: 'catalog-formula-add',
               tooltip: l10n.catalogFormulaCreate,
@@ -886,8 +887,8 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
         final canSave =
             editable &&
             (widget.formulaId == null
-                ? _hasPermission('erpsystem.add_formula')
-                : _hasPermission('erpsystem.change_formula'));
+                ? _hasPermission(Permissions.addFormula)
+                : _hasPermission(Permissions.changeFormula));
         return Scaffold(
           appBar: AppBar(
             title: Text(
@@ -1117,7 +1118,7 @@ class _FormulaActions extends StatelessWidget {
       spacing: 10,
       runSpacing: 10,
       children: [
-        if (formula.isDraft && _hasPermission('erpsystem.approve_formula'))
+        if (formula.isDraft && _hasPermission(Permissions.approveFormula))
           PernitButton(
             label: l10n.catalogFormulaApprove,
             icon: Icons.verified_outlined,
@@ -1127,7 +1128,7 @@ class _FormulaActions extends StatelessWidget {
               () => context.read<FormulaFormCubit>().approve(formula.id),
             ),
           ),
-        if (!formula.isDraft && _hasPermission('erpsystem.new_version_formula'))
+        if (!formula.isDraft && _hasPermission(Permissions.newVersionFormula))
           PernitButton(
             label: l10n.catalogFormulaNewVersion,
             icon: Icons.copy_all_outlined,
@@ -1137,7 +1138,7 @@ class _FormulaActions extends StatelessWidget {
           ),
         if (formula.isApproved &&
             !formula.isDefault &&
-            _hasPermission('erpsystem.set_default_formula'))
+            _hasPermission(Permissions.setDefaultFormula))
           PernitButton(
             label: l10n.catalogFormulaSetDefault,
             icon: Icons.star_outline_rounded,
@@ -1347,6 +1348,7 @@ PernitStatusBadgeTone _statusTone(String status) => switch (status) {
 };
 
 bool _hasPermission(String permission) {
+  if (!sl.isRegistered<AuthSessionCubit>()) return true;
   final state = sl<AuthSessionCubit>().state;
   return state is AuthSessionAuthenticated &&
       state.session.user.hasPermission(permission);

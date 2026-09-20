@@ -18,7 +18,6 @@ import '../../../raw_material_entry/presentation/bloc/raw_material_quality_state
 import '../../../raw_material_entry/presentation/widgets/raw_material_analysis_sheet.dart';
 import '../../../raw_material_entry/presentation/widgets/raw_material_entry_status_filter_bar.dart';
 import '../../../raw_material_entry/presentation/widgets/raw_material_workflow_card.dart';
-import '../widgets/quality_analysis_samples_card.dart';
 
 class RawMaterialQualityScreen extends StatelessWidget {
   const RawMaterialQualityScreen({super.key});
@@ -256,7 +255,7 @@ class _StrictQualityCard extends StatelessWidget {
               }
               if (!testsComplete) {
                 final pendingSample = samples.firstWhere(
-                  (sample) => sample.status != 'completed',
+                  (sample) => !sample.isCompleted,
                   orElse: () => samples.first,
                 );
                 await _openStrictAnalysis(context, pendingSample);
@@ -298,8 +297,8 @@ class _StrictQualityCard extends StatelessWidget {
         ),
       ),
     );
-    if (!context.mounted) return;
     cubit.closeWorkspace();
+    if (!context.mounted) return;
     if (saved == true) {
       PernitFeedback.success(
         context,
@@ -322,263 +321,8 @@ class _StrictQualityCard extends StatelessWidget {
         child: _QualityDecisionSheet(entry: entry),
       ),
     );
+    cubit.closeWorkspace();
     if (!context.mounted) return;
-    cubit.closeWorkspace();
-    if (succeeded == true) {
-      PernitFeedback.success(
-        context,
-        AppLocalizations.of(context)!.rawQualityDecisionSuccess,
-      );
-    }
-  }
-}
-
-// ignore: unused_element
-class _SamplingTab extends StatelessWidget {
-  final RawMaterialQualityState state;
-  final RawMaterialQualityCubit cubit;
-
-  const _SamplingTab({required this.state, required this.cubit});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final entries = state.entries
-        .where((entry) => !entry.isQcDone && !entry.isInStock)
-        .toList(growable: false);
-
-    if (entries.isEmpty) {
-      return _EmptyQualityState(message: l10n.rawQualitySamplingEmpty);
-    }
-
-    return ListView.separated(
-      padding: EdgeInsets.only(bottom: 16.h),
-      itemCount: entries.length + (state.hasNextPage ? 1 : 0),
-      separatorBuilder: (context, index) => SizedBox(height: 10.h),
-      itemBuilder: (context, index) {
-        if (index == entries.length) {
-          return Center(
-            child: PernitButton(
-              label: l10n.rawWorkflowLoadMore,
-              icon: Icons.expand_more_rounded,
-              fullWidth: false,
-              isLoading:
-                  state is RawMaterialQualityLoadingMore &&
-                  !state.loadingSamples,
-              onPressed: state is RawMaterialQualityLoadingMore
-                  ? null
-                  : cubit.loadMoreEntries,
-            ),
-          );
-        }
-        final entry = entries[index];
-        return RawMaterialWorkflowCard(
-          entry: entry,
-          statusLabel: l10n.rawQualitySampleCount(
-            state.samples.where((sample) => sample.batchId == entry.id).length,
-          ),
-          statusTone: PernitStatusBadgeTone.pending,
-          actionLabel: l10n.rawQualityTakeAnotherSample,
-          actionIcon: Icons.add_circle_outline,
-          isWorking:
-              state is RawMaterialQualityWorking &&
-              state.activeBatchId == entry.id &&
-              state.action == RawMaterialQualityAction.takingSample,
-          onAction: () => _takeSample(context, entry.id),
-        );
-      },
-    );
-  }
-
-  Future<void> _takeSample(BuildContext context, int batchId) async {
-    final succeeded = await cubit.takeSample(batchId);
-    if (succeeded && context.mounted) {
-      PernitFeedback.success(
-        context,
-        AppLocalizations.of(context)!.rawQualitySampleSuccess,
-      );
-    }
-  }
-}
-
-// ignore: unused_element
-class _AnalysisTab extends StatelessWidget {
-  final RawMaterialQualityState state;
-  final RawMaterialQualityCubit cubit;
-
-  const _AnalysisTab({required this.state, required this.cubit});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final samples = state.samples
-        .where((sample) {
-          final batch = _batchFor(state.entries, sample.batchId);
-          return batch == null || !batch.isQcDone;
-        })
-        .toList(growable: false);
-
-    if (samples.isEmpty) {
-      return _EmptyQualityState(message: l10n.rawQualityAnalysisEmpty);
-    }
-
-    return ListView(
-      padding: EdgeInsets.only(bottom: 16.h),
-      children: [
-        QualityAnalysisSamplesCard(
-          samples: samples,
-          workingSampleId: state is RawMaterialQualityWorking
-              ? state.activeSampleId
-              : null,
-          onSamplePressed: (sample) => _openAnalysis(context, sample),
-        ),
-        if (state.samplesHaveNextPage)
-          Padding(
-            padding: EdgeInsets.only(top: 10.h),
-            child: Center(
-              child: PernitButton(
-                label: l10n.rawWorkflowLoadMore,
-                icon: Icons.expand_more_rounded,
-                fullWidth: false,
-                isLoading:
-                    state is RawMaterialQualityLoadingMore &&
-                    state.loadingSamples,
-                onPressed: state is RawMaterialQualityLoadingMore
-                    ? null
-                    : cubit.loadMoreSamples,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _openAnalysis(
-    BuildContext context,
-    RawMaterialSample sample,
-  ) async {
-    final opened = await cubit.openAnalysis(
-      sampleId: sample.id,
-      batchId: sample.batchId,
-    );
-    if (!opened || !context.mounted || cubit.state.workspace == null) {
-      return;
-    }
-
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: PernitColors.surface,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: BlocBuilder<RawMaterialQualityCubit, RawMaterialQualityState>(
-          builder: (sheetContext, sheetState) {
-            final workspace = sheetState.workspace;
-            if (workspace == null) {
-              return const SizedBox.shrink();
-            }
-            return RawMaterialAnalysisSheet(
-              workspace: workspace,
-              isWorking:
-                  sheetState is RawMaterialQualityWorking &&
-                  sheetState.action == RawMaterialQualityAction.savingAnalysis,
-              onSave: cubit.submitAnalysis,
-            );
-          },
-        ),
-      ),
-    );
-    if (!context.mounted) {
-      return;
-    }
-    cubit.closeWorkspace();
-    if (saved == true) {
-      PernitFeedback.success(
-        context,
-        AppLocalizations.of(context)!.rawAnalysisSaveSuccess,
-      );
-      await cubit.load();
-    }
-  }
-}
-
-// ignore: unused_element
-class _DecisionTab extends StatelessWidget {
-  final RawMaterialQualityState state;
-  final RawMaterialQualityCubit cubit;
-
-  const _DecisionTab({required this.state, required this.cubit});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final entries = state.entries
-        .where((entry) => entry.isLabDone && !entry.isQcDone)
-        .toList(growable: false);
-
-    if (entries.isEmpty) {
-      return _EmptyQualityState(message: l10n.rawQualityDecisionEmpty);
-    }
-
-    return ListView.separated(
-      padding: EdgeInsets.only(bottom: 16.h),
-      itemCount: entries.length + (state.hasNextPage ? 1 : 0),
-      separatorBuilder: (context, index) => SizedBox(height: 10.h),
-      itemBuilder: (context, index) {
-        if (index == entries.length) {
-          return Center(
-            child: PernitButton(
-              label: l10n.rawWorkflowLoadMore,
-              icon: Icons.expand_more_rounded,
-              fullWidth: false,
-              isLoading:
-                  state is RawMaterialQualityLoadingMore &&
-                  !state.loadingSamples,
-              onPressed: state is RawMaterialQualityLoadingMore
-                  ? null
-                  : cubit.loadMoreEntries,
-            ),
-          );
-        }
-        final entry = entries[index];
-        return RawMaterialWorkflowCard(
-          entry: entry,
-          statusLabel: l10n.rawQualityReviewAnalysis,
-          statusTone: PernitStatusBadgeTone.pending,
-          actionLabel: l10n.rawQualityDecisionTitle,
-          actionIcon: Icons.fact_check_outlined,
-          isWorking:
-              state is RawMaterialQualityWorking &&
-              state.activeBatchId == entry.id,
-          onAction: () => _openDecision(context, entry),
-        );
-      },
-    );
-  }
-
-  Future<void> _openDecision(
-    BuildContext context,
-    RawMaterialEntry entry,
-  ) async {
-    final opened = await cubit.openDecision(entry.id);
-    if (!opened || !context.mounted) {
-      return;
-    }
-    final succeeded = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: PernitColors.surface,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: _QualityDecisionSheet(entry: entry),
-      ),
-    );
-    if (!context.mounted) {
-      return;
-    }
-    cubit.closeWorkspace();
     if (succeeded == true) {
       PernitFeedback.success(
         context,
@@ -659,33 +403,71 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
                           ),
                         ),
                         SizedBox(height: 8.h),
-                        Row(
+                        Column(
                           children: [
-                            Expanded(
-                              child: PernitButton(
-                                label: l10n.rawQualityReject,
-                                icon: Icons.close_rounded,
-                                variant: PernitButtonVariant.outlined,
-                                tone: PernitButtonTone.danger,
-                                onPressed: isWorking
-                                    ? null
-                                    : () => _confirm(
-                                        RawMaterialQualityDecision.rejected,
-                                      ),
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: PernitButton(
+                                    label: l10n.rawQualityAccept,
+                                    icon: Icons.check_rounded,
+                                    isLoading: isWorking,
+                                    onPressed: isWorking
+                                        ? null
+                                        : () => _confirm(
+                                            RawMaterialQualityDecision.accepted,
+                                          ),
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: PernitButton(
+                                    label: l10n.rawQualityFollowUp,
+                                    icon: Icons.forward_rounded,
+                                    variant: PernitButtonVariant.outlined,
+                                    tone: PernitButtonTone.primary,
+                                    onPressed: isWorking
+                                        ? null
+                                        : () => _confirm(
+                                            RawMaterialQualityDecision
+                                                .acceptedWithFollowUp,
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: PernitButton(
-                                label: l10n.rawQualityAccept,
-                                icon: Icons.check_rounded,
-                                isLoading: isWorking,
-                                onPressed: isWorking
-                                    ? null
-                                    : () => _confirm(
-                                        RawMaterialQualityDecision.accepted,
-                                      ),
-                              ),
+                            SizedBox(height: 8.h),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: PernitButton(
+                                    label: l10n.rawQualityPartialReject,
+                                    icon: Icons.remove_circle_outline_rounded,
+                                    variant: PernitButtonVariant.outlined,
+                                    tone: PernitButtonTone.danger,
+                                    onPressed: isWorking
+                                        ? null
+                                        : () => _confirm(
+                                            RawMaterialQualityDecision
+                                                .partialRejected,
+                                          ),
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: PernitButton(
+                                    label: l10n.rawQualityReject,
+                                    icon: Icons.close_rounded,
+                                    variant: PernitButtonVariant.outlined,
+                                    tone: PernitButtonTone.danger,
+                                    onPressed: isWorking
+                                        ? null
+                                        : () => _confirm(
+                                            RawMaterialQualityDecision.rejected,
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -703,15 +485,29 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
 
   Future<void> _confirm(RawMaterialQualityDecision decision) async {
     final l10n = AppLocalizations.of(context)!;
+    String message;
+    bool danger;
+    switch (decision) {
+      case RawMaterialQualityDecision.accepted:
+        message = l10n.rawQualityAcceptConfirm;
+        danger = false;
+      case RawMaterialQualityDecision.rejected:
+        message = l10n.rawQualityRejectConfirm;
+        danger = true;
+      case RawMaterialQualityDecision.partialRejected:
+        message = l10n.rawQualityPartialRejectConfirm;
+        danger = true;
+      case RawMaterialQualityDecision.acceptedWithFollowUp:
+        message = l10n.rawQualityFollowUpConfirm;
+        danger = false;
+    }
     final confirmed = await showPernitConfirmationDialog(
       context: context,
       title: l10n.rawQualityDecisionTitle,
-      message: decision == RawMaterialQualityDecision.accepted
-          ? l10n.rawQualityAcceptConfirm
-          : l10n.rawQualityRejectConfirm,
+      message: message,
       cancelLabel: l10n.screenCancelAction,
       confirmLabel: l10n.commonConfirm,
-      danger: decision == RawMaterialQualityDecision.rejected,
+      danger: danger,
     );
     if (!confirmed || !mounted) {
       return;
@@ -861,11 +657,4 @@ class _QualityLoadingList extends StatelessWidget {
   }
 }
 
-RawMaterialEntry? _batchFor(List<RawMaterialEntry> entries, int batchId) {
-  for (final entry in entries) {
-    if (entry.id == batchId) {
-      return entry;
-    }
-  }
-  return null;
-}
+

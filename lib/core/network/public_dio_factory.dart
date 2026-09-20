@@ -19,30 +19,18 @@ class PublicDioFactory {
       ),
     );
     
-    // Add logging interceptor only in debug mode
     if (kDebugMode) {
-      dio.interceptors.add(InterceptorsWrapper(
-        onRequest: (options, handler) {
-          print('🚀 [Public Request] ${options.method} ${options.uri}');
-          print('📋 Headers: ${options.headers}');
-          if (options.data != null) {
-            print('📦 Request Data: ${options.data}');
-          }
-          handler.next(options);
-        },
-        onResponse: (response, handler) {
-          print('✅ [Public Response] ${response.statusCode} ${response.requestOptions.uri}');
-          print('📦 Response Data: ${response.data}');
-          handler.next(response);
-        },
-        onError: (error, handler) {
-          print('❌ [Public Error] ${error.requestOptions.uri}');
-          print('📋 Status Code: ${error.response?.statusCode}');
-          print('📦 Error Data: ${error.response?.data}');
-          print('📋 Error Message: ${error.message}');
-          handler.next(error);
-        },
-      ));
+      dio.interceptors.add(
+        LogInterceptor(
+          request: true,
+          requestHeader: true,
+          requestBody: true,
+          responseHeader: false,
+          responseBody: true,
+          error: true,
+          logPrint: (Object obj) => debugPrint(obj.toString()),
+        ),
+      );
     }
     
     return dio;

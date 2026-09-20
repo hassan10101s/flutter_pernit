@@ -87,6 +87,66 @@ void main() {
     },
   );
 
+  test('quality workflow submits rejected decision', () async {
+    final repository = _WorkflowRepository(pageEntry: _qcPendingEntry);
+    repository.workspace = _completedWorkspace;
+    final cubit = _qualityCubit(repository);
+    await cubit.load();
+    expect(await cubit.openDecision(_sample.batchId), isTrue);
+
+    expect(
+      await cubit.submitDecision(
+        decision: RawMaterialQualityDecision.rejected,
+        comments: 'Out of spec',
+      ),
+      isTrue,
+    );
+    expect(repository.savedDecision, RawMaterialQualityDecision.rejected);
+    await cubit.close();
+  });
+
+  test('quality workflow submits partial_rejected decision', () async {
+    final repository = _WorkflowRepository(pageEntry: _qcPendingEntry);
+    repository.workspace = _completedWorkspace;
+    final cubit = _qualityCubit(repository);
+    await cubit.load();
+    expect(await cubit.openDecision(_sample.batchId), isTrue);
+
+    expect(
+      await cubit.submitDecision(
+        decision: RawMaterialQualityDecision.partialRejected,
+        comments: 'Moisture borderline',
+      ),
+      isTrue,
+    );
+    expect(
+      repository.savedDecision,
+      RawMaterialQualityDecision.partialRejected,
+    );
+    await cubit.close();
+  });
+
+  test('quality workflow submits accepted_with_follow_up decision', () async {
+    final repository = _WorkflowRepository(pageEntry: _qcPendingEntry);
+    repository.workspace = _completedWorkspace;
+    final cubit = _qualityCubit(repository);
+    await cubit.load();
+    expect(await cubit.openDecision(_sample.batchId), isTrue);
+
+    expect(
+      await cubit.submitDecision(
+        decision: RawMaterialQualityDecision.acceptedWithFollowUp,
+        comments: 'Monitor next batch',
+      ),
+      isTrue,
+    );
+    expect(
+      repository.savedDecision,
+      RawMaterialQualityDecision.acceptedWithFollowUp,
+    );
+    await cubit.close();
+  });
+
   test('inventory workflow requires and sends actual weight image', () async {
     final repository = _WorkflowRepository(pageEntry: _approvedEntry);
     final cubit = RawMaterialInventoryCubit(

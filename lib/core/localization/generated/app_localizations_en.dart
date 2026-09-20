@@ -715,12 +715,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawQualityReject => 'Reject batch';
 
   @override
+  String get rawQualityPartialReject => 'Partial reject';
+
+  @override
+  String get rawQualityFollowUp => 'Accept with follow-up';
+
+  @override
   String get rawQualityAcceptConfirm =>
       'Accept this batch and send it to inventory for final weighing?';
 
   @override
   String get rawQualityRejectConfirm =>
       'Reject this batch? It will not be available for inventory entry.';
+
+  @override
+  String get rawQualityPartialRejectConfirm =>
+      'Partially reject this batch? The rejected portion will not be available for inventory entry.';
+
+  @override
+  String get rawQualityFollowUpConfirm =>
+      'Accept this batch with a follow-up action?';
 
   @override
   String get rawQualityDecisionSuccess => 'The quality decision was saved.';
@@ -2121,6 +2135,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productionAbort => 'Abort order';
 
   @override
+  String get productionCancelConfirm =>
+      'Cancel this production order? This cannot be undone.';
+
+  @override
+  String get productionCompleteConfirm =>
+      'Mark this production order as completed?';
+
+  @override
   String get productionStopBreakdown => 'Breakdown';
 
   @override
@@ -2152,6 +2174,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityWorkspaceHistory => 'Decision revisions';
+
+  @override
+  String get qualitySamplesSubtitle =>
+      'Laboratory results used to evaluate this order';
+
+  @override
+  String get qualityBatchesSubtitle =>
+      'Batches currently waiting for a decision';
+
+  @override
+  String get qualityHistorySubtitle => 'Previous decisions and their revisions';
+
+  @override
+  String get qualityNoWorkspaceHistory => 'No decision has been issued yet.';
+
+  @override
+  String get qualityNoDecisionBatches =>
+      'Every batch has already been decided — nothing left to review.';
+
+  @override
+  String get qualityDecisionUnavailable =>
+      'A decision cannot be issued for this order right now.';
 
   @override
   String get qualityDecisionLocked =>
@@ -2195,6 +2239,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityDecisionRejected => 'Rejected';
+
+  @override
+  String get qualityDecisionFollowUp => 'Accepted with follow-up';
 
   @override
   String get qualityAffectedBags => 'Affected bags';
@@ -2295,4 +2342,276 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityPhysicalResult => 'Physical';
+
+  @override
+  String get paymentsTitle => 'Payments';
+
+  @override
+  String get paymentsList => 'Payments';
+
+  @override
+  String get paymentNo => 'Payment No';
+
+  @override
+  String get paymentType => 'Type';
+
+  @override
+  String get paymentMethod => 'Method';
+
+  @override
+  String get paymentAmount => 'Amount';
+
+  @override
+  String get paymentDate => 'Date';
+
+  @override
+  String get paymentCreate => 'Add Payment';
+
+  @override
+  String get paymentDeleteConfirm => 'Delete this payment?';
+
+  @override
+  String get purchaseInvoicesTitle => 'Purchase Invoices';
+
+  @override
+  String get purchaseInvoicesList => 'Purchase Invoices';
+
+  @override
+  String get purchaseInvoiceNo => 'Invoice No';
+
+  @override
+  String get purchaseInvoiceSupplier => 'Supplier';
+
+  @override
+  String get purchaseInvoiceDate => 'Date';
+
+  @override
+  String get purchaseInvoiceAmount => 'Total';
+
+  @override
+  String get purchaseInvoiceCreate => 'Add Invoice';
+
+  @override
+  String get purchaseInvoiceDeleteConfirm => 'Delete this invoice?';
+
+  @override
+  String get salesInvoicesTitle => 'Sales Invoices';
+
+  @override
+  String get salesInvoicesList => 'Sales Invoices';
+
+  @override
+  String get salesInvoiceNo => 'Invoice No';
+
+  @override
+  String get salesInvoiceCustomer => 'Customer';
+
+  @override
+  String get salesInvoiceDate => 'Date';
+
+  @override
+  String get salesInvoiceAmount => 'Total';
+
+  @override
+  String get salesInvoiceCreate => 'Add Invoice';
+
+  @override
+  String get salesInvoiceDeleteConfirm => 'Delete this invoice?';
+
+  @override
+  String get invoiceStatusPosted => 'Posted';
+
+  @override
+  String get invoiceStatusDraft => 'Draft';
+
+  @override
+  String get invoiceStatusCancelled => 'Cancelled';
+
+  @override
+  String get emptyPayments => 'No payments yet';
+
+  @override
+  String get emptyPurchaseInvoices => 'No purchase invoices yet';
+
+  @override
+  String get emptySalesInvoices => 'No sales invoices yet';
+
+  @override
+  String get silosTitle => 'Production Silos';
+
+  @override
+  String get silosList => 'Silos';
+
+  @override
+  String get siloCode => 'Code';
+
+  @override
+  String get siloName => 'Name';
+
+  @override
+  String get siloQuantity => 'Quantity';
+
+  @override
+  String get siloQuantityKg => 'Quantity (kg)';
+
+  @override
+  String get siloProductionLine => 'Production line ID';
+
+  @override
+  String get siloProductionLineId => 'Production line';
+
+  @override
+  String get siloWarehouse => 'WIP warehouse ID';
+
+  @override
+  String get siloWarehouseId => 'WIP warehouse';
+
+  @override
+  String get siloCreate => 'Add Silo';
+
+  @override
+  String get siloEdit => 'Edit Silo';
+
+  @override
+  String get siloDeleteConfirm => 'Delete this silo?';
+
+  @override
+  String get emptySilos => 'No production silos yet';
+
+  @override
+  String get ton => 'ton';
+
+  @override
+  String get requiredField => 'Required';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get deleteConfirmation => 'Confirm deletion';
+
+  @override
+  String get deleteSiloMessage => 'Delete silo';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get silosSubtitle => 'Manage production silos and stock layers.';
+
+  @override
+  String get siloOverview => 'Overview';
+
+  @override
+  String get siloStockLayers => 'Stock Layers';
+
+  @override
+  String get siloMovements => 'Movements';
+
+  @override
+  String get siloTransferQuantity => 'Transfer quantity';
+
+  @override
+  String get productionNoStockLayers => 'No stock layers yet.';
+
+  @override
+  String get productionTransferSilo => 'Transfer between silos';
+
+  @override
+  String get commonReturn => 'Return to warehouse';
+
+  @override
+  String get commonLoadMore => 'Load more';
+
+  @override
+  String get prodLinesSubtitle =>
+      'Manage production lines and their specifications.';
+
+  @override
+  String get prodLinesTitle => 'Production Lines';
+
+  @override
+  String get emptyProdLines => 'No production lines yet';
+
+  @override
+  String get prodLineName => 'Line name';
+
+  @override
+  String get prodLineDescription => 'Description';
+
+  @override
+  String get prodLineCreate => 'Add Line';
+
+  @override
+  String get prodLineEdit => 'Edit Line';
+
+  @override
+  String get deleteLinePrefix => 'Delete line';
+
+  @override
+  String get productionAdjustStock => 'Stock adjustment';
+
+  @override
+  String get productionAdjustIncrease => 'Increase';
+
+  @override
+  String get productionAdjustDecrease => 'Decrease';
+
+  @override
+  String get productionAdjustReasonHint =>
+      'Required: explain the reason for adjustment';
+
+  @override
+  String get productionAdjustExceedsAvailable =>
+      'Quantity exceeds available stock.';
+
+  @override
+  String get productionBatches => 'Batches';
+
+  @override
+  String get productionDowntimeHistory => 'Downtime history';
+
+  @override
+  String get productionRunning => 'Running';
+
+  @override
+  String get productionMinutesShort => 'm';
+
+  @override
+  String get productionNoItems => 'No items.';
+
+  @override
+  String get productionRequirementsSubtitle =>
+      'Materials required by the active formula';
+
+  @override
+  String get productionSiloBalancesSubtitle =>
+      'Stock currently available in production silos';
+
+  @override
+  String get productionBatchesSubtitle =>
+      'Finished batches recorded for this order';
+
+  @override
+  String get productionDeliveriesSubtitle => 'Materials loaded into a silo';
+
+  @override
+  String get productionConsumptionsSubtitle =>
+      'Consumption recorded against requirements';
+
+  @override
+  String get productionDowntimeSubtitle => 'Recorded production stops';
+
+  @override
+  String get productionNoSilos =>
+      'No silo balances are available for this order.';
+
+  @override
+  String get productionNoBatches => 'No finished batch has been received yet.';
+
+  @override
+  String get productionNoDowntimes => 'No downtime has been recorded yet.';
 }

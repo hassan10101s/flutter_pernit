@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/pernit_colors.dart';
 import '../tokens/pernit_font_weights.dart';
+export '../utils/feedback_helpers.dart';
 
 enum PernitFeedbackTone { info, success, warning, error }
 

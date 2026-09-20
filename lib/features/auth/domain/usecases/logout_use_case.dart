@@ -1,3 +1,4 @@
+import '../../../../core/errors/api_result.dart';
 import '../repos/auth_repository.dart';
 
 class LogoutUseCase {
@@ -5,7 +6,7 @@ class LogoutUseCase {
 
   const LogoutUseCase(this._repository);
 
-  Future<void> call() {
+  Future<ApiResult<void>> call() {
     return _repository.logout();
   }
 }

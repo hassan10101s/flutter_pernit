@@ -10,13 +10,22 @@ import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/failure_message_localizer.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/routing/routes.dart';
+import '../../../design_system/dialogs/pernit_confirmation_dialog.dart';
 import '../../../design_system/feedback/pernit_feedback.dart';
 import '../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
 import '../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../design_system/tokens/pernit_colors.dart';
 import '../../../design_system/widgets/pernit_button.dart';
+import '../../../design_system/widgets/pernit_error_view.dart';
+import '../../../design_system/widgets/pernit_inline_empty.dart';
+import '../../../design_system/widgets/pernit_loading_list.dart';
+import '../domain/entities/production_silo.dart';
 import '../domain/production_domain.dart';
 import '../domain/production_workflow_domain.dart';
+import '../domain/repos/production_silo_repository.dart';
+import 'screens/production_silo_detail_screen.dart';
+import 'screens/widgets/silo_transfer_dialog.dart';
 
 sealed class ProductionWorkflowState extends Equatable {
   final ProductionWorkflowOrder? order;
@@ -79,8 +88,9 @@ final class ProductionWorkflowFailure extends ProductionWorkflowState {
 class ProductionWorkflowCubit extends SafeCubit<ProductionWorkflowState> {
   final ProductionWorkflowRepository _repository;
   final LoadProductionWorkflowUseCase _load;
+  final ProductionSiloRepository _siloRepository;
 
-  ProductionWorkflowCubit(this._repository, this._load)
+  ProductionWorkflowCubit(this._repository, this._load, this._siloRepository)
     : super(const ProductionWorkflowReady());
 
   Future<void> load(int id) async {
@@ -166,6 +176,33 @@ class ProductionWorkflowCubit extends SafeCubit<ProductionWorkflowState> {
       reason: reason,
     ),
   );
+
+  Future<List<ProductionLookup>> searchSilos(String query) async {
+    final result = await _siloRepository.fetchSilos(search: query);
+    return switch (result) {
+      ApiSuccess(:final data) => data
+          .map(
+            (silo) => ProductionLookup(id: silo.id, label: '${silo.code} — ${silo.name}'),
+          )
+          .toList(growable: false),
+      ApiFailure() => const [],
+    };
+  }
+
+  Future<bool> transferSilo(int siloId, SiloTransferDraft draft) async {
+    final result = await _siloRepository.transferSilo(siloId, draft);
+    if (result case ApiSuccess()) return true;
+    if (result case ApiFailure(:final failure)) {
+      safeEmit(
+        ProductionWorkflowFailure(
+          failure,
+          order: state.order,
+          workflow: state.workflow,
+        ),
+      );
+    }
+    return false;
+  }
 
   Future<bool> action(String endpointAction, {Map<String, dynamic>? data}) =>
       _write((id) => _repository.executeAction(id, endpointAction, data: data));
@@ -285,6 +322,7 @@ class _ProductionCreateViewState extends State<_ProductionCreateView> {
   ProductionLookup? _warehouse;
   ProductionLookup? _salesOrder;
   String _unit = 'ton';
+  String _outputMode = 'packed';
 
   @override
   void dispose() {
@@ -355,6 +393,18 @@ class _ProductionCreateViewState extends State<_ProductionCreateView> {
               ],
             ),
             const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _outputMode,
+              decoration: const InputDecoration(
+                labelText: 'Output Mode / نوع المخرج',
+              ),
+              items: const [
+                DropdownMenuItem(value: 'packed', child: Text('Packed (مُعبأ)')),
+                DropdownMenuItem(value: 'bulk', child: Text('Bulk (صب)')),
+              ],
+              onChanged: (value) => setState(() => _outputMode = value ?? 'packed'),
+            ),
+            const SizedBox(height: 12),
             _CreateLookup(
               type: ProductionWorkflowLookupType.productionLines,
               label: l10n.productionLine,
@@ -412,6 +462,7 @@ class _ProductionCreateViewState extends State<_ProductionCreateView> {
       formulaId: _formula?.id ?? 0,
       plannedQuantity: _quantity.text,
       plannedUnit: _unit,
+      outputMode: _outputMode,
       productionLineId: _line?.id ?? 0,
       warehouseId: _warehouse?.id ?? 0,
       scheduledStart: DateTime.tryParse(_scheduled.text.trim()),
@@ -455,19 +506,20 @@ class _ProductionWorkflowView extends StatelessWidget {
         final order = state.order;
         if (state.loading && order == null) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: PernitLoadingList(),
           );
         }
         if (order == null) {
+          final failure = state.failure;
           return Scaffold(
             appBar: AppBar(title: Text(l10n.productionWorkflowTitle)),
-            body: Center(
-              child: PernitButton(
-                label: l10n.commonRetry,
-                fullWidth: false,
-                onPressed: () =>
-                    context.read<ProductionWorkflowCubit>().load(orderId),
-              ),
+            body: PernitErrorView(
+              message: failure == null
+                  ? l10n.failureUnknown
+                  : FailureMessageLocalizer.messageForFailure(l10n, failure),
+              actionLabel: l10n.commonRetry,
+              onRetry: () =>
+                  context.read<ProductionWorkflowCubit>().load(orderId),
             ),
           );
         }
@@ -496,25 +548,72 @@ class _ProductionWorkflowView extends StatelessWidget {
                 const SizedBox(height: 12),
                 _WorkflowActions(order: order, workflow: state.workflow),
                 const SizedBox(height: 18),
-                _title(context, l10n.productionRequirements),
-                ...order.currentRequirements.map(
-                  (requirement) => _RequirementCard(
-                    order: order,
-                    requirement: requirement,
-                    workflow: state.workflow,
-                  ),
+                _SectionHeader(
+                  icon: Icons.list_alt_rounded,
+                  title: l10n.productionRequirements,
+                  subtitle: l10n.productionRequirementsSubtitle,
                 ),
-                const SizedBox(height: 18),
-                _title(context, l10n.productionSiloBalances),
-                ...order.silos.map(
-                  (silo) => ListTile(
-                    leading: const Icon(Icons.storage_rounded),
-                    title: Text('${silo.code} — ${silo.name}'),
-                    subtitle: Text(
-                      l10n.productionSiloBalance(silo.availableQuantityKg),
+                if (order.currentRequirements.isEmpty)
+                  PernitInlineEmpty(
+                    icon: Icons.list_alt_rounded,
+                    message: l10n.productionNoItems,
+                  )
+                else ...[
+                  const SizedBox(height: 8),
+                  ...order.currentRequirements.map(
+                    (requirement) => _RequirementCard(
+                      order: order,
+                      requirement: requirement,
+                      workflow: state.workflow,
                     ),
                   ),
+                ],
+                const SizedBox(height: 16),
+                _SectionHeader(
+                  icon: Icons.storage_rounded,
+                  title: l10n.productionSiloBalances,
+                  subtitle: l10n.productionSiloBalancesSubtitle,
                 ),
+                if (order.silos.isEmpty)
+                  PernitInlineEmpty(
+                    icon: Icons.storage_rounded,
+                    message: l10n.productionNoSilos,
+                  )
+                else ...[
+                  const SizedBox(height: 8),
+                  ...order.silos.map(
+                    (silo) => ListTile(
+                      leading: Icon(
+                        Icons.storage_rounded,
+                        color: PernitColors.primary,
+                      ),
+                      title: Text(
+                        '${silo.code} — ${silo.name}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        l10n.productionSiloBalance(silo.availableQuantityKg),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      tileColor: PernitColors.surface,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ProductionSiloDetailScreen(
+                            siloId: silo.id,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                _BatchesSection(order: order),
                 const SizedBox(height: 18),
                 _HistorySection(order: order),
               ],
@@ -569,9 +668,37 @@ class _OrderSummary extends StatelessWidget {
                 Text(l10n.productionRuntimeStatus(order.runtimeStatus)),
               ],
             ),
+            const SizedBox(height: 10),
+            _ProgressBar(order: order),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  const _ProgressBar({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final planned = double.tryParse(order.plannedQuantityKg) ?? 1;
+    final consumed = double.tryParse(order.totalConsumedKg) ?? 0;
+    final progress = (consumed / planned).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinearProgressIndicator(
+          value: progress,
+          backgroundColor: PernitColors.borderMuted,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${order.totalConsumedKg} / ${order.plannedQuantityKg} kg',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }
@@ -703,24 +830,97 @@ class _WorkflowActions extends StatelessWidget {
     ];
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
-      children: definitions
-          .map((definition) {
-            final action = _action(workflow, definition.$1);
-            return ActionChip(
-              avatar: Icon(definition.$3, size: 18),
-              label: Text(definition.$2),
-              onPressed: action?.allowed == true
-                  ? () => _runWorkflowAction(
-                      context,
-                      order,
-                      definition.$1,
-                      definition.$4,
-                    )
-                  : null,
-            );
-          })
-          .toList(growable: false),
+      runSpacing: 12,
+      children: [
+        ...definitions
+            .expand((definition) {
+              final action = _action(workflow, definition.$1);
+              final chip = ActionChip(
+                avatar: Icon(definition.$3, size: 18),
+                label: Text(definition.$2),
+                onPressed: action?.allowed == true
+                    ? () => _runWorkflowAction(
+                        context,
+                        order,
+                        definition.$1,
+                        definition.$4,
+                      )
+                    : null,
+              );
+              if (action != null && !action.allowed && action.blockers.isNotEmpty) {
+                return [
+                  chip,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      action.blockers.first.message,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: PernitColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ];
+              }
+              return [chip];
+            }),
+        ActionChip(
+          avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
+          label: Text(l10n.productionTransferSilo),
+          onPressed: () => _transferSiloAction(context, order),
+        ),
+      ],
+    );
+  }
+}
+
+class _BatchesSection extends StatelessWidget {
+  final ProductionWorkflowOrder order;
+  const _BatchesSection({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          icon: Icons.inventory_rounded,
+          title: l10n.productionBatches,
+          subtitle: l10n.productionBatchesSubtitle,
+        ),
+        if (order.batches.isEmpty)
+          PernitInlineEmpty(
+            icon: Icons.inventory_2_outlined,
+            message: l10n.productionNoBatches,
+          )
+        else ...[
+          const SizedBox(height: 8),
+          ...order.batches.map(
+            (batch) => ListTile(
+              leading: Icon(Icons.inventory_2_outlined, color: PernitColors.primary),
+              title: Text(
+                batch.batchCode,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text('${batch.bagCount} ${l10n.productionBagCount}'),
+              trailing: PernitStatusBadge(
+                label: _qcLabel(batch.qcStatus),
+                tone: _tone(batch.qcStatus),
+                minWidth: 0,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              tileColor: PernitColors.surface,
+              onTap: () => Navigator.pushNamed(
+                context,
+                Routes.productQualityWorkspace,
+                arguments: order.id,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -735,10 +935,18 @@ class _HistorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title(context, l10n.productionDeliveries),
+        _SectionHeader(
+          icon: Icons.move_to_inbox_outlined,
+          title: l10n.productionDeliveries,
+          subtitle: l10n.productionDeliveriesSubtitle,
+        ),
         if (order.deliveries.isEmpty)
-          Text(l10n.productionNoDeliveries)
-        else
+          PernitInlineEmpty(
+            icon: Icons.move_to_inbox_outlined,
+            message: l10n.productionNoDeliveries,
+          )
+        else ...[
+          const SizedBox(height: 8),
           ...order.deliveries.map(
             (item) => ListTile(
               leading: Icon(
@@ -750,11 +958,20 @@ class _HistorySection extends StatelessWidget {
               subtitle: Text('${item.deliveredQuantityKg} kg'),
             ),
           ),
+        ],
         const SizedBox(height: 16),
-        _title(context, l10n.productionConsumptions),
+        _SectionHeader(
+          icon: Icons.remove_circle_outline,
+          title: l10n.productionConsumptions,
+          subtitle: l10n.productionConsumptionsSubtitle,
+        ),
         if (order.consumptions.isEmpty)
-          Text(l10n.productionNoConsumptions)
-        else
+          PernitInlineEmpty(
+            icon: Icons.remove_circle_outline,
+            message: l10n.productionNoConsumptions,
+          )
+        else ...[
+          const SizedBox(height: 8),
           ...order.consumptions.map(
             (item) => ListTile(
               leading: Icon(
@@ -773,7 +990,60 @@ class _HistorySection extends StatelessWidget {
                     ),
             ),
           ),
+        ],
+        const SizedBox(height: 16),
+        _SectionHeader(
+          icon: Icons.pause_circle_outlined,
+          title: l10n.productionDowntimeHistory,
+          subtitle: l10n.productionDowntimeSubtitle,
+        ),
+        if (order.downtimes.isEmpty)
+          PernitInlineEmpty(
+            icon: Icons.pause_circle_outlined,
+            message: l10n.productionNoDowntimes,
+          )
+        else ...[
+          const SizedBox(height: 8),
+          ...order.downtimes.map(
+            (item) => ListTile(
+              leading: const Icon(Icons.pause_circle_outlined),
+              title: Text(item.category),
+              subtitle: Text(item.reason),
+              trailing: item.endedAt != null
+                  ? Text(
+                      item.durationSeconds != null
+                          ? '${item.durationSeconds! ~/ 60}${l10n.productionMinutesShort}'
+                          : '',
+                    )
+                  : Text(l10n.productionRunning),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+class _SourceSiloPicker extends StatelessWidget {
+  final List<ProductionSiloBalance> silos;
+  const _SourceSiloPicker({required this.silos});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SimpleDialog(
+      title: Text(l10n.productionTransferSilo),
+      children: silos
+          .map(
+            (silo) => ListTile(
+              title: Text('${silo.code} — ${silo.name}'),
+              subtitle: Text(
+                l10n.productionSiloBalance(silo.availableQuantityKg),
+              ),
+              onTap: () => Navigator.pop(context, silo),
+            ),
+          )
+          .toList(growable: false),
     );
   }
 }
@@ -1265,6 +1535,25 @@ Future<void> _runWorkflowAction(
     final values = await _stopDialog(context);
     if (values == null) return;
     data = {'category': values.$1, 'reason': values.$2};
+  } else if (code == 'cancel') {
+    final confirmed = await showPernitConfirmationDialog(
+      context: context,
+      title: l10n.productionCancel,
+      message: l10n.productionCancelConfirm,
+      confirmLabel: l10n.productionCancel,
+      cancelLabel: l10n.commonCancel,
+      danger: true,
+    );
+    if (!confirmed || !context.mounted) return;
+  } else if (code == 'complete') {
+    final confirmed = await showPernitConfirmationDialog(
+      context: context,
+      title: l10n.productionComplete,
+      message: l10n.productionCompleteConfirm,
+      confirmLabel: l10n.productionComplete,
+      cancelLabel: l10n.commonCancel,
+    );
+    if (!confirmed || !context.mounted) return;
   } else if (code == 'abort') {
     final reason = await _singleTextDialog(
       context,
@@ -1287,6 +1576,33 @@ Future<void> _runWorkflowAction(
     endpointAction,
     data: data,
   );
+  if (ok && context.mounted) _success(context);
+}
+
+Future<void> _transferSiloAction(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final cubit = context.read<ProductionWorkflowCubit>();
+  if (order.silos.isEmpty) {
+    PernitFeedback.warning(context, l10n.productionNoItems);
+    return;
+  }
+  final source = await showDialog<ProductionSiloBalance>(
+    context: context,
+    builder: (dialogContext) => _SourceSiloPicker(silos: order.silos),
+  );
+  if (source == null || !context.mounted) return;
+  final result = await showSiloTransferDialog(
+    context,
+    siloId: source.id,
+    currentQuantityKg: double.tryParse(source.availableQuantityKg) ?? 0,
+    searchSilos: (q) => cubit.searchSilos(q),
+    submitting: false,
+  );
+  if (result == null || !context.mounted) return;
+  final ok = await cubit.transferSilo(source.id, result);
   if (ok && context.mounted) _success(context);
 }
 
@@ -1521,13 +1837,58 @@ Widget _smallAction(
   label: Text(label),
 );
 
-Widget _title(BuildContext context, String value) =>
-    Text(value, style: Theme.of(context).textTheme.titleMedium);
+class _SectionHeader extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: PernitColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: PernitColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _qcLabel(String status) => switch (status) {
+  'quality_hold' => 'Quality Hold',
+  'accepted_with_follow_up' => 'Accepted (Follow-up)',
+  'partial_rejected' => 'Partially Rejected',
+  _ => status.split('_').map((w) =>
+    w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}').join(' '),
+};
 
 PernitStatusBadgeTone _tone(String status) => switch (status) {
-  'completed' => PernitStatusBadgeTone.success,
-  'cancelled' || 'aborted' => PernitStatusBadgeTone.danger,
-  'planned' => PernitStatusBadgeTone.pending,
+  'completed' || 'accepted' || 'passed' || 'release' =>
+    PernitStatusBadgeTone.success,
+  'cancelled' || 'aborted' || 'rejected' || 'failed' || 'invalid' =>
+    PernitStatusBadgeTone.danger,
+  'planned' || 'reserved' || 'quality_hold' ||
+        'partial_rejected' || 'accepted_with_follow_up' =>
+    PernitStatusBadgeTone.pending,
   _ => PernitStatusBadgeTone.neutral,
 };
 

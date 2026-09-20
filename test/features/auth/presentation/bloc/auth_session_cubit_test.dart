@@ -76,7 +76,9 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {}
+  Future<ApiResult<void>> logout() async {
+    return const ApiSuccess(null);
+  }
 
   @override
   Future<ApiResult<AuthSession>> restoreSession() async {

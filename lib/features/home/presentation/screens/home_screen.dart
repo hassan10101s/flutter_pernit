@@ -54,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return BlocConsumer<LogoutCubit, LogoutState>(
       listener: (context, state) {
-        if (state is LogoutSuccess) {
+        if (state is LogoutSuccess || state is LogoutFailure) {
           context.pushNamedAndRemoveAll(Routes.login);
         }
       },

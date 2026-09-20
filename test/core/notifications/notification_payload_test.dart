@@ -21,8 +21,8 @@ void main() {
       expect(payload!.id, 42);
       expect(payload.title, 'Test Title');
       expect(payload.message, 'Test Message');
-      expect(payload.notificationType.name, 'success');
-      expect(payload.referenceType?.name, 'productionOrder');
+      expect(payload.notificationType, 'success');
+      expect(payload.referenceType, 'production_order');
       expect(payload.referenceId, 'REF-001');
       expect(payload.createdAt, DateTime.utc(2025, 6, 15, 10, 30));
     });
@@ -46,7 +46,7 @@ void main() {
       expect(payload!.id, 1);
       expect(payload.title, 'Test');
       expect(payload.message, 'Message');
-      expect(payload.notificationType.name, 'info');
+      expect(payload.notificationType, 'info');
       expect(payload.referenceType, isNull);
       expect(payload.referenceId, isNull);
     });
@@ -62,10 +62,10 @@ void main() {
       final payload = NotificationPayload.fromMap(data);
 
       expect(payload, isNotNull);
-      expect(payload!.notificationType.name, 'info');
+      expect(payload!.notificationType, 'unknown_type');
     });
 
-    test('toEntity returns correct domain notification', () {
+    test('fromMap parses notification type string', () {
       final data = {
         'id': '10',
         'title': 'Entity Test',
@@ -75,13 +75,12 @@ void main() {
       };
 
       final payload = NotificationPayload.fromMap(data);
-      final entity = payload!.toEntity();
 
-      expect(entity.id, 10);
-      expect(entity.title, 'Entity Test');
-      expect(entity.message, 'Entity Body');
-      expect(entity.notificationType.name, 'warning');
-      expect(entity.isRead, false);
+      expect(payload, isNotNull);
+      expect(payload!.id, 10);
+      expect(payload.title, 'Entity Test');
+      expect(payload.message, 'Entity Body');
+      expect(payload.notificationType, 'warning');
     });
   });
 }

@@ -23,12 +23,6 @@ class ApiConstants {
   static const allDrivers = '${erpBasePath}all-drivers/';
   static const rawMaterialLabSamples =
       '${erpBasePath}lab-samples-of-received-raw-materials/';
-  static const rawMaterialQualityChecks =
-      '${erpBasePath}quality-checks-raw-materials/';
-  static const rawMaterialLabResults =
-      '${erpBasePath}lab-results-raw-materials/';
-  static const rawMaterialPhysicalLabResults =
-      '${erpBasePath}physical-lab-results-raw-materials/';
   static const productQualityDecisions =
       '${erpBasePath}product-quality-decisions/';
   static const productQualityDecisionLines =
@@ -43,18 +37,37 @@ class ApiConstants {
   static const productPhysicalAnalysisParameters =
       '${erpBasePath}physical-lab-analysis-products/';
   static const productionOrders = '${erpBasePath}production-orders/';
-  static const productionSilos = '${erpBasePath}production-silos/';
   static const productionLines = '${erpBasePath}production-lines/';
   static const finishedGoodsBatches = '${erpBasePath}finished-goods-batches/';
   static const productPackageSpecs = '${erpBasePath}product-package-specs/';
-  static const reworkLots = '${erpBasePath}rework-lots/';
-  static const wasteLots = '${erpBasePath}waste-lots/';
   static const salesOrders = '${erpBasePath}sales-orders/';
   static const salesOrderDetails = '${erpBasePath}sales-order-details/';
   static const suppliers = '${erpBasePath}suppliers/';
   static const customers = '${erpBasePath}customers/';
   static const formulas = '${erpBasePath}formulas/';
   static const units = '${erpBasePath}units/';
+  static const sopsLab = '${erpBasePath}sops-lab/';
+  static const sopDetailsLab = '${erpBasePath}sop-details-lab/';
+  static const rawMaterialCategories = '${erpBasePath}category-raw-materials/';
+  static const productionRules = '${erpBasePath}production-rules/';
+  static const parameterLabs = '${erpBasePath}parameter-labs/';
+  static const physicalLabs = '${erpBasePath}physical-labs/';
+  static const analysisParametersRawMaterials =
+      '${erpBasePath}analysis-parameters-raw-materials/';
+  static const referenceMethods = '${erpBasePath}reference-methods/';
+  static const predictiveResults = '${erpBasePath}predictive-results/';
+  static const payments = '${erpBasePath}payments/';
+  static const purchaseInvoices = '${erpBasePath}purchase-invoices/';
+  static const salesInvoices = '${erpBasePath}sales-invoices/';
+  static const rawMaterialQualityChecks =
+      '${erpBasePath}quality-checks-raw-materials/';
+  static const rawMaterialLabResults =
+      '${erpBasePath}lab-results-raw-materials/';
+  static const rawMaterialPhysicalLabResults =
+      '${erpBasePath}physical-lab-results-raw-materials/';
+  static const reworkLots = '${erpBasePath}rework-lots/';
+  static const wasteLots = '${erpBasePath}waste-lots/';
+  static const productionSilos = '${erpBasePath}production-silos/';
 
   static String formulaAction(int id, String action) {
     return '$formulas$id/$action/';
@@ -96,10 +109,6 @@ class ApiConstants {
     return '$productionOrders$id/quality-decision-workspace/';
   }
 
-  static String productionOrderTimeline(int id) {
-    return '$productionOrders$id/timeline/';
-  }
-
   static String productionOrderAction(int id, String action) {
     return '$productionOrders$id/$action/';
   }
@@ -132,5 +141,26 @@ class ApiConstants {
 
   static String notificationMarkRead(int id) {
     return '$notifications$id/mark_read/';
+  }
+
+  // Production Silos
+  static String productionSiloMovements(int id) {
+    return '$productionSilos$id/movements/';
+  }
+
+  static String productionSiloStockLayers(int id) {
+    return '$productionSilos$id/stock-layers/';
+  }
+
+  static String productionSiloReturnToWarehouse(int id) {
+    return '$productionSilos$id/return-to-warehouse/';
+  }
+
+  static String productionSiloTransfer(int id) {
+    return '$productionSilos$id/transfer/';
+  }
+
+  static String productionSiloAdjustStock(int id) {
+    return '$productionSilos$id/adjust-stock/';
   }
 }

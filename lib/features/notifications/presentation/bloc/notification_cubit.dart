@@ -4,6 +4,7 @@ import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/network/websocket/notification_web_socket_service.dart';
 import '../../../../core/network/websocket/ws_notification_event.dart';
+import '../../../notifications/data/models/notification_model.dart';
 import '../../domain/entities/notification.dart';
 import '../../domain/entities/notification_page.dart';
 import '../../domain/usecases/get_unread_count_use_case.dart';
@@ -28,18 +29,20 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     this._wsService,
   ) : super(const NotificationInitial()) {
     _eventSub = _wsService.events.listen(_onEvent);
-    load();
+    try {
+      load();
+    } catch (_) {}
   }
 
   int _currentPage = 1;
   bool _hasMore = true;
 
-  void load() {
+  Future<void> load() async {
     safeEmit(const NotificationLoading());
     _currentPage = 1;
     _hasMore = true;
-    _fetchNotifications();
-    _fetchUnreadCount();
+    await _fetchNotifications();
+    await _fetchUnreadCount();
   }
 
   void loadMore() {
@@ -53,8 +56,6 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     final result = await _markReadUseCase.call(id);
     if (result is ApiSuccess) {
       _handleLocalReadConfirmed(id, true);
-    } else if (result is ApiFailure) {
-      _handleLocalReadConfirmed(id, false);
     }
   }
 
@@ -135,33 +136,39 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     }
   }
 
+  Notification _parseNotification(Map<String, dynamic> json) {
+    return NotificationModel.fromJson(json).toEntity();
+  }
+
   void _handleNewNotification(NewNotificationEvent e) {
+    final notification = _parseNotification(e.notification);
     final current = state;
     if (current is! NotificationLoaded) {
       safeEmit(
         NotificationLoaded(
-          notifications: [e.notification],
-          unreadCount: e.notification.isRead ? 0 : 1,
+          notifications: [notification],
+          unreadCount: notification.isRead ? 0 : 1,
           totalCount: 1,
         ),
       );
       return;
     }
-    if (current.notifications.any((n) => n.id == e.notification.id)) return;
+    if (current.notifications.any((n) => n.id == notification.id)) return;
     safeEmit(
       NotificationLoaded(
-        notifications: [e.notification, ...current.notifications],
-        unreadCount: current.unreadCount + (e.notification.isRead ? 0 : 1),
+        notifications: [notification, ...current.notifications],
+        unreadCount: current.unreadCount + (notification.isRead ? 0 : 1),
         totalCount: current.totalCount + 1,
       ),
     );
   }
 
   void _handleInitialNotifications(InitialNotifications e) {
+    final notifications = e.notifications.map(_parseNotification).toList();
     final current = state;
     if (current is NotificationLoaded) {
       final merged = _dedupeById([
-        ...e.notifications,
+        ...notifications,
         ...current.notifications,
       ]);
       safeEmit(
@@ -178,16 +185,18 @@ class NotificationCubit extends SafeCubit<NotificationState> {
 
     safeEmit(
       NotificationLoaded(
-        notifications: _dedupeById(e.notifications),
+        notifications: _dedupeById(notifications),
         unreadCount: e.unreadCount,
-        totalCount: e.notifications.length,
+        totalCount: notifications.length,
       ),
     );
   }
 
   void _handleNotificationsList(NotificationsListEvent e) {
     final current = state;
-    final notifications = _dedupeById(e.notifications);
+    final notifications = _dedupeById(
+      e.notifications.map(_parseNotification).toList(),
+    );
     safeEmit(
       NotificationLoaded(
         notifications: notifications,
@@ -232,10 +241,10 @@ class NotificationCubit extends SafeCubit<NotificationState> {
   }
 
   void _handleAllReadConfirmed(AllReadConfirmed e) {
-    _handleLocalAllReadConfirmed();
+    _handleLocalAllReadConfirmed(unreadCount: e.unreadCount);
   }
 
-  void _handleLocalAllReadConfirmed() {
+  void _handleLocalAllReadConfirmed({int unreadCount = 0}) {
     final current = state;
     if (current is! NotificationLoaded) return;
     final updated = current.notifications
@@ -244,7 +253,7 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     safeEmit(
       NotificationLoaded(
         notifications: updated,
-        unreadCount: 0,
+        unreadCount: unreadCount,
         totalCount: current.totalCount,
       ),
     );

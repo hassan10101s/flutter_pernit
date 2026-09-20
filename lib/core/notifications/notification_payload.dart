@@ -1,14 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-import '../../features/notifications/domain/entities/notification.dart'
-    as domain;
-
 class NotificationPayload {
   final int id;
   final String title;
   final String message;
-  final domain.NotificationType notificationType;
-  final domain.NotificationReferenceType? referenceType;
+  final String notificationType;
+  final String? referenceType;
   final String? referenceId;
   final DateTime createdAt;
   final Map<String, dynamic>? metadata;
@@ -35,12 +32,8 @@ class NotificationPayload {
       id: id,
       title: data['title'] ?? '',
       message: data['message'] ?? data['body'] ?? '',
-      notificationType: domain.NotificationType.fromJson(
-        data['notification_type'] ?? 'info',
-      ),
-      referenceType: domain.NotificationReferenceType.fromJson(
-        data['reference_type'],
-      ),
+      notificationType: data['notification_type'] ?? 'info',
+      referenceType: data['reference_type'],
       referenceId: data['reference_id']?.toString(),
       createdAt: DateTime.tryParse(data['created_at'] ?? '') ?? DateTime.now(),
       metadata: _parseMetadata(data['metadata']),
@@ -62,28 +55,11 @@ class NotificationPayload {
       id: id,
       title: data['title'] ?? '',
       message: data['message'] ?? '',
-      notificationType: domain.NotificationType.fromJson(
-        data['notification_type'] ?? 'info',
-      ),
-      referenceType: domain.NotificationReferenceType.fromJson(
-        data['reference_type'],
-      ),
+      notificationType: data['notification_type'] ?? 'info',
+      referenceType: data['reference_type'],
       referenceId: data['reference_id']?.toString(),
       createdAt: DateTime.tryParse(data['created_at'] ?? '') ?? DateTime.now(),
       metadata: _parseMetadata(data['metadata']),
-    );
-  }
-
-  domain.Notification toEntity() {
-    return domain.Notification(
-      id: id,
-      title: title,
-      message: message,
-      notificationType: notificationType,
-      referenceType: referenceType,
-      referenceId: referenceId,
-      createdAt: createdAt,
-      metadata: metadata,
     );
   }
 }

@@ -3,20 +3,17 @@ import '../../../../core/errors/api_result.dart';
 import '../../domain/entities/raw_material_entry.dart';
 import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../../domain/usecases/raw_material_entry_use_cases.dart';
+import 'date_preset_mixin.dart';
 import 'raw_material_entry_state.dart';
 
-class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState> {
+class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState>
+    with DatePresetMixin {
   final LoadRawMaterialEntriesUseCase _loadEntries;
   final LoadRawMaterialEntryLookupsUseCase _loadLookups;
   final CreateRawMaterialEntryUseCase _createEntry;
   RawMaterialEntryStatus? _apiStatus;
   RawMaterialEntryStatus? _displayStatus;
   bool _pendingFilter = false;
-  RawMaterialEntryDatePreset _datePreset = RawMaterialEntryDatePreset.all;
-  DateTime? _createdAfter;
-  DateTime? _createdBefore;
-
-  RawMaterialEntryDatePreset get datePreset => _datePreset;
 
   RawMaterialEntryCubit(this._loadEntries, this._loadLookups, this._createEntry)
     : super(const RawMaterialEntryInitial());
@@ -38,8 +35,8 @@ class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState> {
     final entriesFuture = _loadEntries(
       status: _apiStatus,
       pending: _pendingFilter,
-      createdAfter: _createdAfter,
-      createdBefore: _createdBefore,
+      createdAfter: createdAfter,
+      createdBefore: createdBefore,
     );
     final lookupsFuture = _loadLookups();
 
@@ -96,36 +93,8 @@ class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState> {
     return load();
   }
 
-  Future<void> selectDatePreset(RawMaterialEntryDatePreset preset) {
-    _datePreset = preset;
-    final now = DateTime.now();
-    switch (preset) {
-      case RawMaterialEntryDatePreset.all:
-        _createdAfter = null;
-        _createdBefore = null;
-      case RawMaterialEntryDatePreset.last24Hours:
-        _createdAfter = now.subtract(const Duration(hours: 24));
-        _createdBefore = now;
-      case RawMaterialEntryDatePreset.yesterday:
-        final today = DateTime(now.year, now.month, now.day);
-        _createdAfter = today.subtract(const Duration(days: 1));
-        _createdBefore = today;
-      case RawMaterialEntryDatePreset.custom:
-        break;
-    }
-    return load();
-  }
-
-  Future<void> selectCustomDateRange(DateTime start, DateTime end) {
-    _datePreset = RawMaterialEntryDatePreset.custom;
-    _createdAfter = DateTime(start.year, start.month, start.day);
-    _createdBefore = DateTime(
-      end.year,
-      end.month,
-      end.day,
-    ).add(const Duration(days: 1));
-    return load();
-  }
+  @override
+  Future<void> reload() => load();
 
   Future<void> refreshLookups() async {
     safeEmit(

@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/localization/failure_message_localizer.dart';
+import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
+import '../../../../design_system/widgets/pernit_empty_state.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
+import '../../../../design_system/widgets/pernit_error_view.dart';
+import '../../domain/entities/sales_invoice.dart';
+import '../bloc/sales_invoice_cubit.dart';
+import '../bloc/sales_invoice_state.dart';
+
+class SalesInvoiceListScreen extends StatelessWidget {
+  const SalesInvoiceListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<SalesInvoiceCubit>()..load(),
+      child: const _SalesInvoiceListView(),
+    );
+  }
+}
+
+class _SalesInvoiceListView extends StatefulWidget {
+  const _SalesInvoiceListView();
+
+  @override
+  State<_SalesInvoiceListView> createState() => _SalesInvoiceListViewState();
+}
+
+class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      context.read<SalesInvoiceCubit>().loadMore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.salesInvoicesTitle)),
+      body: BlocConsumer<SalesInvoiceCubit, SalesInvoiceState>(
+        listener: (context, state) {
+          if (state.failure != null) showFailure(context, state.failure!);
+        },
+        builder: (context, state) {
+          return switch (state) {
+            SalesInvoiceInitial() || SalesInvoiceLoading(items: []) =>
+              const Center(child: CircularProgressIndicator()),
+            SalesInvoiceFailure(:final items) when items.isEmpty =>
+              PernitErrorView(
+                message: FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
+                actionLabel: l10n.failureRetry,
+                onRetry: () => context.read<SalesInvoiceCubit>().load(),
+              ),
+            _ => _buildBody(context, l10n, state),
+          };
+        },
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AppLocalizations l10n, SalesInvoiceState state) {
+    if (state.items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () async => context.read<SalesInvoiceCubit>().load(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.all(12.r),
+          children: [
+            PernitEmptyState(
+              icon: Icons.receipt_long_outlined,
+              message: l10n.emptySalesInvoices,
+            ),
+          ],
+        ),
+      );
+    }
+    final isLoadingMore = state is SalesInvoiceLoadingMore;
+    return RefreshIndicator(
+      onRefresh: () async => context.read<SalesInvoiceCubit>().load(),
+      child: ListView.builder(
+        controller: _scrollController,
+        padding: EdgeInsets.all(12.r),
+        itemCount: state.items.length + (state.hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index < state.items.length) {
+            return _SalesInvoiceTile(invoice: state.items[index]);
+          }
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            child: Center(
+              child: PernitButton(
+                label: l10n.rawWorkflowLoadMore,
+                icon: Icons.expand_more_rounded,
+                fullWidth: false,
+                isLoading: isLoadingMore,
+                onPressed: isLoadingMore ? null : () => context.read<SalesInvoiceCubit>().loadMore(),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SalesInvoiceTile extends StatelessWidget {
+  final SalesInvoice invoice;
+  const _SalesInvoiceTile({required this.invoice});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      margin: EdgeInsets.only(bottom: 8.h),
+      child: ListTile(
+        title: Text(invoice.invoiceNo),
+        subtitle: Text(
+          '${l10n.salesInvoiceCustomer}: ${invoice.customerName} | ${l10n.salesInvoiceAmount}: ${invoice.totalAmount}',
+        ),
+        trailing: Text(
+          '${invoice.invoiceDate.day}/${invoice.invoiceDate.month}/${invoice.invoiceDate.year}',
+          style: const TextStyle(color: PernitColors.textMuted, fontSize: 12),
+        ),
+      ),
+    );
+  }
+}

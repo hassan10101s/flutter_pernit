@@ -21,6 +21,7 @@ import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_order_lookup.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../../../../core/routing/routes.dart';
+import '../../../../core/constants/permissions.dart';
 import '../bloc/production_quality_cubit.dart';
 import '../bloc/production_quality_state.dart';
 
@@ -250,7 +251,7 @@ class _SamplesTab extends StatelessWidget {
                       state.creatingSampleOrderId == order.id,
                   onCreateSample:
                       state.isCreatingSample ||
-                          !_hasPermission('erpsystem.add_labsampleofproduct')
+                          !_hasPermission(Permissions.addLabSampleOfProduct)
                       ? null
                       : () => _showCreateSampleSheet(
                           context,
@@ -260,7 +261,7 @@ class _SamplesTab extends StatelessWidget {
           else if (state.samples.isEmpty)
             _EmptyState(message: l10n.prodQualitySamplesEmpty)
           else ...[
-            if (_hasPermission('erpsystem.add_labsampleofproduct'))
+            if (_hasPermission(Permissions.addLabSampleOfProduct))
               Padding(
                 padding: EdgeInsets.only(bottom: 12.h),
                 child: PernitButton(
@@ -277,7 +278,7 @@ class _SamplesTab extends StatelessWidget {
                 sample: sample,
                 onComplete:
                     sample.status == 'pending' &&
-                        _hasPermission('erpsystem.change_labsampleofproduct')
+                        _hasPermission(Permissions.changeLabSampleOfProduct)
                     ? () async {
                         final completed = await cubit.completeSample(sample.id);
                         if (completed && context.mounted) {
@@ -487,8 +488,8 @@ class _ResultsTab extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.only(top: 8.h),
         children: [
-          if (_hasPermission('erpsystem.add_labresultproduct') ||
-              _hasPermission('erpsystem.add_physicallabresultproduct'))
+          if (_hasPermission(Permissions.addLabResultProduct) ||
+              _hasPermission(Permissions.addPhysicalLabResultProduct))
             Padding(
               padding: EdgeInsets.only(bottom: 12.h),
               child: PernitButton(
@@ -1340,7 +1341,8 @@ class _StatusBadge extends StatelessWidget {
     final tone = switch (status) {
       'completed' || 'accepted' || 'release' => PernitStatusBadgeTone.success,
       'rejected' || 'invalid' => PernitStatusBadgeTone.danger,
-      'quarantine' => PernitStatusBadgeTone.pending,
+      'quarantine' || 'partial_rejected' || 'accepted_with_follow_up' =>
+          PernitStatusBadgeTone.pending,
       _ => PernitStatusBadgeTone.pending,
     };
 
@@ -1352,6 +1354,8 @@ class _StatusBadge extends StatelessWidget {
       'rejected' => l10n.prodQualityStatusRejected,
       'release' => l10n.prodQualityStatusRelease,
       'quarantine' => l10n.prodQualityStatusQuarantine,
+      'partial_rejected' => l10n.qualityDecisionPartial,
+      'accepted_with_follow_up' => l10n.qualityDecisionFollowUp,
       _ => status,
     };
 

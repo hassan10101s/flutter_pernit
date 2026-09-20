@@ -7,6 +7,7 @@ import '../analytics/analytics_service.dart';
 import '../data/repos/draft_repository_impl.dart';
 import '../database/app_database.dart';
 import '../domain/repos/draft_repository.dart';
+import '../errors/api_result.dart';
 
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repos/auth_repository_impl.dart';
@@ -16,6 +17,7 @@ import '../../features/auth/domain/usecases/logout_use_case.dart';
 import '../../features/auth/domain/usecases/restore_session_use_case.dart';
 import '../../features/auth/domain/validators/login_validator.dart';
 import '../../features/auth/presentation/bloc/auth_session_cubit.dart';
+import '../../features/auth/presentation/bloc/auth_session_state.dart';
 import '../../features/auth/presentation/bloc/login_cubit.dart';
 import '../../features/auth/presentation/bloc/logout_cubit.dart';
 import '../../features/notifications/data/datasources/notification_remote_data_source.dart';
@@ -60,6 +62,54 @@ import '../../features/raw_material_entry/presentation/bloc/product_inventory_cu
 import '../../features/orders/orders_feature.dart';
 import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
+import '../../features/production/data/datasources/production_silo_remote_data_source.dart';
+import '../../features/production/data/repos/production_silo_repository_impl.dart';
+import '../../features/production/domain/repos/production_silo_repository.dart';
+import '../../features/production/domain/usecases/load_silos_use_case.dart';
+import '../../features/production/domain/usecases/load_silo_use_case.dart';
+import '../../features/production/domain/usecases/create_silo_use_case.dart';
+import '../../features/production/domain/usecases/update_silo_use_case.dart';
+import '../../features/production/domain/usecases/delete_silo_use_case.dart';
+import '../../features/production/domain/usecases/load_silo_movements_use_case.dart';
+import '../../features/production/domain/usecases/load_silo_stock_layers_use_case.dart';
+import '../../features/production/domain/usecases/transfer_silo_use_case.dart';
+import '../../features/production/domain/usecases/adjust_silo_stock_use_case.dart';
+import '../../features/production/domain/usecases/return_silo_to_warehouse_use_case.dart';
+import '../../features/production/domain/usecases/production_search_lines_usecase.dart';
+import '../../features/production/domain/usecases/production_search_wip_warehouses_usecase.dart';
+import '../../features/production/presentation/bloc/production_silo_cubit.dart';
+import '../../features/production/presentation/bloc/production_silo_detail_cubit.dart';
+import '../../features/payments/data/datasources/payment_remote_data_source.dart';
+import '../../features/payments/data/repos/payment_repository_impl.dart';
+import '../../features/payments/domain/repos/payment_repository.dart';
+import '../../features/payments/domain/usecases/load_payments_use_case.dart';
+import '../../features/payments/domain/usecases/create_payment_use_case.dart';
+import '../../features/payments/domain/usecases/delete_payment_use_case.dart';
+import '../../features/payments/presentation/bloc/payment_cubit.dart';
+import '../../features/purchase_invoices/data/datasources/purchase_invoice_remote_data_source.dart';
+import '../../features/purchase_invoices/data/repos/purchase_invoice_repository_impl.dart';
+import '../../features/purchase_invoices/domain/repos/purchase_invoice_repository.dart';
+import '../../features/purchase_invoices/domain/usecases/load_purchase_invoices_use_case.dart';
+import '../../features/purchase_invoices/domain/usecases/create_purchase_invoice_use_case.dart';
+import '../../features/purchase_invoices/domain/usecases/update_purchase_invoice_use_case.dart';
+import '../../features/purchase_invoices/domain/usecases/delete_purchase_invoice_use_case.dart';
+import '../../features/purchase_invoices/presentation/bloc/purchase_invoice_cubit.dart';
+import '../../features/sales_invoices/data/datasources/sales_invoice_remote_data_source.dart';
+import '../../features/sales_invoices/data/repos/sales_invoice_repository_impl.dart';
+import '../../features/sales_invoices/domain/repos/sales_invoice_repository.dart';
+import '../../features/sales_invoices/domain/usecases/load_sales_invoices_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/create_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/update_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/delete_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/presentation/bloc/sales_invoice_cubit.dart';
+import '../../features/production_lines/data/datasources/production_line_remote_data_source.dart';
+import '../../features/production_lines/data/repos/production_line_repository_impl.dart';
+import '../../features/production_lines/domain/repos/production_line_repository.dart';
+import '../../features/production_lines/domain/usecases/load_lines_use_case.dart';
+import '../../features/production_lines/domain/usecases/create_line_use_case.dart';
+import '../../features/production_lines/domain/usecases/update_line_use_case.dart';
+import '../../features/production_lines/domain/usecases/delete_line_use_case.dart';
+import '../../features/production_lines/presentation/bloc/production_line_cubit.dart';
 import '../../features/screen_records/data/datasources/screen_record_remote_data_source.dart';
 import '../../features/screen_records/data/repos/screen_record_repository_dependencies.dart';
 import '../auth/auth_interceptor.dart';
@@ -73,6 +123,7 @@ import '../network/idempotency_interceptor.dart';
 import '../network/public_dio_factory.dart';
 import '../network/secure_dio_factory.dart';
 import '../network/websocket/notification_web_socket_service.dart';
+import '../security/ssl_pinning_config.dart';
 import '../notifications/local_notification_service.dart';
 import '../notifications/notification_device_store.dart';
 import '../notifications/notification_lifecycle_coordinator.dart';
@@ -120,15 +171,84 @@ void configureDependencies() {
     ..registerLazySingleton<IdempotencyInterceptor>(
       () => IdempotencyInterceptor(sl()),
     )
+    ..registerLazySingleton<SslPinningConfig>(() {
+      final env = sl<EnvConfig>().environmentName.trim().toLowerCase();
+      return (env == 'prod' || env == 'production')
+          ? SslPinningConfig.strict
+          : SslPinningConfig.allowAll;
+    })
     ..registerLazySingleton<SecureDioFactory>(
-      () => SecureDioFactory(sl(), sl(), sl()),
+      () => SecureDioFactory(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<Dio>(() => sl<SecureDioFactory>().create())
     ..registerLazySingleton<ConnectionChecker>(
       () => RemoteConnectionChecker(sl()),
     )
     ..registerLazySingleton<ApiErrorHandler>(() => const ApiErrorHandler())
-    ..registerLazySingleton<ScreenRecordRemoteDataSource>(
+    // Payments
+  ..registerLazySingleton<PaymentRemoteDataSource>(
+    () => DioPaymentRemoteDataSource(sl()),
+  )
+  ..registerLazySingleton<PaymentRepository>(
+    () => PaymentRepositoryImpl(sl(), sl()),
+  )
+  ..registerLazySingleton<LoadPaymentsUseCase>(
+    () => LoadPaymentsUseCase(sl()),
+  )
+  ..registerLazySingleton<CreatePaymentUseCase>(
+    () => CreatePaymentUseCase(sl()),
+  )
+  ..registerLazySingleton<DeletePaymentUseCase>(
+    () => DeletePaymentUseCase(sl()),
+  )
+  ..registerFactory<PaymentCubit>(
+    () => PaymentCubit(sl(), sl(), sl()),
+  )
+  // Purchase Invoices
+  ..registerLazySingleton<PurchaseInvoiceRemoteDataSource>(
+    () => DioPurchaseInvoiceRemoteDataSource(sl()),
+  )
+  ..registerLazySingleton<PurchaseInvoiceRepository>(
+    () => PurchaseInvoiceRepositoryImpl(sl(), sl()),
+  )
+  ..registerLazySingleton<LoadPurchaseInvoicesUseCase>(
+    () => LoadPurchaseInvoicesUseCase(sl()),
+  )
+  ..registerLazySingleton<CreatePurchaseInvoiceUseCase>(
+    () => CreatePurchaseInvoiceUseCase(sl()),
+  )
+  ..registerLazySingleton<UpdatePurchaseInvoiceUseCase>(
+    () => UpdatePurchaseInvoiceUseCase(sl()),
+  )
+  ..registerLazySingleton<DeletePurchaseInvoiceUseCase>(
+    () => DeletePurchaseInvoiceUseCase(sl()),
+  )
+  ..registerFactory<PurchaseInvoiceCubit>(
+    () => PurchaseInvoiceCubit(sl(), sl(), sl(), sl()),
+  )
+  // Sales Invoices
+  ..registerLazySingleton<SalesInvoiceRemoteDataSource>(
+    () => DioSalesInvoiceRemoteDataSource(sl()),
+  )
+  ..registerLazySingleton<SalesInvoiceRepository>(
+    () => SalesInvoiceRepositoryImpl(sl(), sl()),
+  )
+  ..registerLazySingleton<LoadSalesInvoicesUseCase>(
+    () => LoadSalesInvoicesUseCase(sl()),
+  )
+  ..registerLazySingleton<CreateSalesInvoiceUseCase>(
+    () => CreateSalesInvoiceUseCase(sl()),
+  )
+  ..registerLazySingleton<UpdateSalesInvoiceUseCase>(
+    () => UpdateSalesInvoiceUseCase(sl()),
+  )
+  ..registerLazySingleton<DeleteSalesInvoiceUseCase>(
+    () => DeleteSalesInvoiceUseCase(sl()),
+  )
+  ..registerFactory<SalesInvoiceCubit>(
+    () => SalesInvoiceCubit(sl(), sl(), sl(), sl()),
+  )
+  ..registerLazySingleton<ScreenRecordRemoteDataSource>(
       () => DioScreenRecordRemoteDataSource(sl()),
     )
     ..registerLazySingleton<ScreenRecordRepositoryDependencies>(
@@ -341,17 +461,54 @@ void configureDependencies() {
     )
     ..registerLazySingleton<NotificationLifecycleCoordinator>(
       () => NotificationLifecycleCoordinator(
-        sl(),
-        sl(),
-        sl(),
+        sl<PushNotificationService>(),
+        ({
+          required String token,
+          required String platform,
+          required String environment,
+          required String appVersion,
+          required String locale,
+          required String timezone,
+        }) async {
+          final result = await sl<RegisterPushDeviceUseCase>().call(
+            token: token,
+            platform: platform,
+            environment: environment,
+            appVersion: appVersion,
+            locale: locale,
+            timezone: timezone,
+          );
+          return switch (result) {
+            ApiSuccess<int>(data: final id) => id,
+            _ => null,
+          };
+        },
+        (String token) async {
+          await sl<UnregisterPushDeviceUseCase>().call(token);
+        },
         sl(),
         sl(),
         sl(),
         sl(),
       ),
     )
-    ..registerLazySingleton<AuthGuard>(() => AuthGuard(sl()))
-    ..registerLazySingleton<PermissionGuard>(() => PermissionGuard(sl()))
+    ..registerLazySingleton<AuthGuard>(() => AuthGuard(
+      () => sl<AuthSessionCubit>().state is AuthSessionAuthenticated,
+    ))
+    ..registerLazySingleton<PermissionGuard>(() => PermissionGuard(
+      (permissions) {
+        if (!sl.isRegistered<AuthSessionCubit>()) return true;
+        final state = sl<AuthSessionCubit>().state;
+        return state is AuthSessionAuthenticated &&
+            state.session.user.hasAllPermissions(permissions);
+      },
+      (groups) {
+        if (!sl.isRegistered<AuthSessionCubit>()) return true;
+        final state = sl<AuthSessionCubit>().state;
+        return state is AuthSessionAuthenticated &&
+            state.session.user.hasAnyGroup(groups);
+      },
+    ))
     ..registerLazySingleton<AppRouter>(() => AppRouter(sl(), sl()))
     ..registerLazySingleton<NotificationRouter>(() => NotificationRouter())
     ..registerLazySingleton<DioNotificationRemoteDataSource>(
@@ -596,6 +753,12 @@ void configureDependencies() {
     ..registerLazySingleton<ProductionSearchWarehousesUseCase>(
       () => ProductionSearchWarehousesUseCase(sl()),
     )
+    ..registerLazySingleton<ProductionSearchLinesUseCase>(
+      () => ProductionSearchLinesUseCase(sl()),
+    )
+    ..registerLazySingleton<ProductionSearchWipWarehousesUseCase>(
+      () => ProductionSearchWipWarehousesUseCase(sl()),
+    )
     ..registerLazySingleton<ProductionSearchReceivedRawMaterialsUseCase>(
       () => ProductionSearchReceivedRawMaterialsUseCase(sl()),
     )
@@ -621,7 +784,74 @@ void configureDependencies() {
       () => LoadProductionWorkflowUseCase(sl()),
     )
     ..registerFactory<ProductionWorkflowCubit>(
-      () => ProductionWorkflowCubit(sl(), sl()),
+      () => ProductionWorkflowCubit(sl(), sl(), sl()),
     )
-    ..registerFactory<ProductionCreateCubit>(() => ProductionCreateCubit(sl()));
+    ..registerFactory<ProductionCreateCubit>(() => ProductionCreateCubit(sl()))
+    // Production Silos
+    ..registerLazySingleton<ProductionSiloRemoteDataSource>(
+      () => DioProductionSiloRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductionSiloRepository>(
+      () => ProductionSiloRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<LoadSilosUseCase>(
+      () => LoadSilosUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSiloUseCase>(
+      () => LoadSiloUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateSiloUseCase>(
+      () => CreateSiloUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateSiloUseCase>(
+      () => UpdateSiloUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteSiloUseCase>(
+      () => DeleteSiloUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSiloMovementsUseCase>(
+      () => LoadSiloMovementsUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSiloStockLayersUseCase>(
+      () => LoadSiloStockLayersUseCase(sl()),
+    )
+    ..registerLazySingleton<TransferSiloUseCase>(
+      () => TransferSiloUseCase(sl()),
+    )
+    ..registerLazySingleton<ReturnSiloToWarehouseUseCase>(
+      () => ReturnSiloToWarehouseUseCase(sl()),
+    )
+    ..registerFactory<ProductionSiloCubit>(
+      () => ProductionSiloCubit(sl(), sl(), sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<AdjustSiloStockUseCase>(
+      () => AdjustSiloStockUseCase(sl()),
+    )
+    ..registerFactory<ProductionSiloDetailCubit>(
+      () => ProductionSiloDetailCubit(
+        sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(),
+      ),
+    )
+    // Production Lines
+    ..registerLazySingleton<ProductionLineRemoteDataSource>(
+      () => DioProductionLineRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProductionLineRepository>(
+      () => ProductionLineRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<LoadLinesUseCase>(
+      () => LoadLinesUseCase(sl()),
+    )
+    ..registerLazySingleton<CreateLineUseCase>(
+      () => CreateLineUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdateLineUseCase>(
+      () => UpdateLineUseCase(sl()),
+    )
+    ..registerLazySingleton<DeleteLineUseCase>(
+      () => DeleteLineUseCase(sl()),
+    )
+    ..registerFactory<ProductionLineCubit>(
+      () => ProductionLineCubit(sl(), sl(), sl(), sl()),
+    );
 }

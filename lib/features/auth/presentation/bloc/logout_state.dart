@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/errors/failure.dart';
+
 sealed class LogoutState extends Equatable {
   const LogoutState();
 
@@ -17,4 +19,13 @@ final class LogoutSubmitting extends LogoutState {
 
 final class LogoutSuccess extends LogoutState {
   const LogoutSuccess();
+}
+
+final class LogoutFailure extends LogoutState {
+  final Failure failure;
+
+  const LogoutFailure(this.failure);
+
+  @override
+  List<Object?> get props => [failure];
 }

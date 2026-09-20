@@ -219,10 +219,24 @@ class DioRawMaterialEntryRemoteDataSource
       },
     );
 
-    return _modelsFromPayload(
+    final options = _modelsFromPayload(
       response.data,
       LookupOptionModel.purchaseOrderDetail,
     );
+
+    return [
+      for (final option in options)
+        if (_hasRemainingQuantity(option)) option,
+    ];
+  }
+
+  bool _hasRemainingQuantity(LookupOption option) {
+    final raw = option.availableQuantity?.trim();
+    if (raw == null || raw.isEmpty) {
+      return true;
+    }
+    final parsed = double.tryParse(raw);
+    return parsed == null || parsed > 0;
   }
 
   @override
@@ -304,6 +318,9 @@ class DioRawMaterialEntryRemoteDataSource
     final response = await _dio.post<dynamic>(
       ApiConstants.rawMaterialLabSamples,
       data: {'received_raw_material': batchId},
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return RawMaterialSampleModel.fromJson(_mapFromPayload(response.data));
   }
@@ -359,6 +376,9 @@ class DioRawMaterialEntryRemoteDataSource
             {'physical_parameter': result.parameterId, 'value': result.value},
         ],
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return RawMaterialAnalysisWorkspaceModel.fromJson(
       _mapFromPayload(response.data),
@@ -503,6 +523,9 @@ class DioRawMaterialEntryRemoteDataSource
         'move_type': draft.moveType.apiValue,
         'quantity': draft.quantity.toString(),
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return RawMaterialStockMovementModel.fromJson(
       _mapFromPayload(response.data),
@@ -555,6 +578,9 @@ class DioRawMaterialEntryRemoteDataSource
         'quantity': draft.quantity.toString(),
         'reference_type': 'manual_inventory',
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return ProductStockMovementModel.fromJson(_mapFromPayload(response.data));
   }
@@ -568,6 +594,9 @@ class DioRawMaterialEntryRemoteDataSource
         'warehouse': draft.warehouseId,
         'quantity': draft.quantity.toString(),
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
     return ProductStockItemModel.fromJson(_mapFromPayload(response.data));
   }
@@ -634,6 +663,9 @@ class DioRawMaterialEntryRemoteDataSource
         'quarantine_quantity': '0',
         'warehouse': draft.warehouseId,
       },
+      options: Options(
+        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
+      ),
     );
   }
 

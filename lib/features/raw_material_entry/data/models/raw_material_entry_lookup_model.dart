@@ -1,3 +1,4 @@
+import '../../../../core/helpers/json_helpers.dart';
 import '../../domain/entities/raw_material_entry_lookup.dart';
 
 class LookupOptionModel extends LookupOption {
@@ -9,14 +10,14 @@ class LookupOptionModel extends LookupOption {
   });
 
   factory LookupOptionModel.rawMaterial(Map<String, dynamic> json) {
-    final name = _firstString(json, const ['name', 'raw_material_name']);
-    final shortCode = _firstString(json, const ['short_code', 'code']);
-    final baseUnit = _firstString(json, const ['base_unit_name', 'unit_name']);
-    final category = _firstString(json, const ['category_name']);
+    final name = firstString(json, const ['name', 'raw_material_name']);
+    final shortCode = firstString(json, const ['short_code', 'code']);
+    final baseUnit = firstString(json, const ['base_unit_name', 'unit_name']);
+    final category = firstString(json, const ['category_name']);
 
     return LookupOptionModel(
-      id: _readInt(json['id']) ?? 0,
-      label: _joinLabel(shortCode, name ?? 'Raw material'),
+      id: readInt(json['id']) ?? 0,
+      label: joinLabel(shortCode, name ?? 'Raw material'),
       subtitle: _joinSubtitle([category, baseUnit]),
       metadata: _cleanMetadata({
         'shortCode': shortCode,
@@ -27,13 +28,13 @@ class LookupOptionModel extends LookupOption {
   }
 
   factory LookupOptionModel.product(Map<String, dynamic> json) {
-    final name = _firstString(json, const ['name', 'product_name']);
-    final shortCode = _firstString(json, const ['short_code', 'code']);
-    final baseUnit = _firstString(json, const ['base_unit_name', 'unit_name']);
+    final name = firstString(json, const ['name', 'product_name']);
+    final shortCode = firstString(json, const ['short_code', 'code']);
+    final baseUnit = firstString(json, const ['base_unit_name', 'unit_name']);
 
     return LookupOptionModel(
-      id: _readInt(json['id']) ?? 0,
-      label: _joinLabel(shortCode, name ?? 'Product'),
+      id: readInt(json['id']) ?? 0,
+      label: joinLabel(shortCode, name ?? 'Product'),
       subtitle: baseUnit,
       metadata: _cleanMetadata({'shortCode': shortCode, 'unitName': baseUnit}),
     );
@@ -41,27 +42,27 @@ class LookupOptionModel extends LookupOption {
 
   factory LookupOptionModel.warehouse(Map<String, dynamic> json) {
     return LookupOptionModel(
-      id: _readInt(json['id']) ?? 0,
-      label: _firstString(json, const ['name']) ?? 'Warehouse',
-      subtitle: _firstString(json, const ['location']),
+      id: readInt(json['id']) ?? 0,
+      label: firstString(json, const ['name']) ?? 'Warehouse',
+      subtitle: firstString(json, const ['location']),
     );
   }
 
   factory LookupOptionModel.purchaseOrderDetail(Map<String, dynamic> json) {
-    final rawMaterialName = _firstString(json, const ['raw_material_name']);
-    final supplierName = _firstString(json, const ['supplier_name']);
-    final unitName = _firstString(json, const ['unit_name']);
-    final availableQuantity = _firstString(json, const [
+    final rawMaterialName = firstString(json, const ['raw_material_name']);
+    final supplierName = firstString(json, const ['supplier_name']);
+    final unitName = firstString(json, const ['unit_name']);
+    final availableQuantity = firstString(json, const [
       'available',
       'available_quantity',
       'remaining_quantity',
     ]);
-    final quantity = _firstString(json, const ['quantity']);
+    final quantity = firstString(json, const ['quantity']);
 
     return LookupOptionModel(
-      id: _readInt(json['id']) ?? 0,
-      label: _joinLabel(
-        _firstString(json, const ['purchase_order']),
+      id: readInt(json['id']) ?? 0,
+      label: joinLabel(
+        firstString(json, const ['purchase_order']),
         rawMaterialName ?? 'Purchase order detail',
       ),
       subtitle: _joinSubtitle([
@@ -72,7 +73,7 @@ class LookupOptionModel extends LookupOption {
           'Quantity $quantity${unitName == null ? '' : ' $unitName'}',
       ]),
       metadata: _cleanMetadata({
-        'rawMaterialId': _firstString(json, const ['raw_material']),
+        'rawMaterialId': firstString(json, const ['raw_material']),
         'rawMaterialName': rawMaterialName,
         'supplierName': supplierName,
         'unitName': unitName,
@@ -83,14 +84,14 @@ class LookupOptionModel extends LookupOption {
 
   factory LookupOptionModel.driver(Object value, {required int fallbackIndex}) {
     if (value is Map<String, dynamic>) {
-      final name = _firstString(value, const [
+      final name = firstString(value, const [
         'driver_name',
         'name',
         'title',
         'value',
       ]);
       return LookupOptionModel(
-        id: _readInt(value['id']) ?? _stableId(name, fallbackIndex),
+        id: readInt(value['id']) ?? _stableId(name, fallbackIndex),
         label: name ?? 'Driver',
       );
     }
@@ -103,29 +104,7 @@ class LookupOptionModel extends LookupOption {
   }
 }
 
-int? _readInt(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  return int.tryParse(value?.toString() ?? '');
-}
 
-String? _firstString(Map<String, dynamic> json, List<String> keys) {
-  for (final key in keys) {
-    final value = json[key]?.toString().trim();
-    if (value != null && value.isNotEmpty && value != 'null') {
-      return value;
-    }
-  }
-  return null;
-}
-
-String _joinLabel(String? prefix, String label) {
-  if (prefix == null || prefix.trim().isEmpty) {
-    return label;
-  }
-  return '$prefix - $label';
-}
 
 String? _joinSubtitle(List<String?> parts) {
   final cleanParts = [

@@ -7,6 +7,7 @@ import 'package:flutter_pernit/core/errors/failure_code.dart';
 import 'package:flutter_pernit/core/network/websocket/notification_web_socket_service.dart';
 import 'package:flutter_pernit/core/network/websocket/ws_connection_status.dart';
 import 'package:flutter_pernit/core/network/websocket/ws_notification_event.dart';
+import 'package:flutter_pernit/features/notifications/data/models/notification_model.dart';
 import 'package:flutter_pernit/features/notifications/domain/entities/notification.dart';
 import 'package:flutter_pernit/features/notifications/domain/entities/notification_page.dart';
 import 'package:flutter_pernit/features/notifications/domain/repos/notifications_repository.dart';
@@ -93,13 +94,15 @@ void main() {
 
       wsService._emitEvent(
         NewNotificationEvent(
-          notification: Notification(
-            id: 2,
-            title: 'Live',
-            message: 'Live message',
-            notificationType: NotificationType.info,
-            createdAt: DateTime(2025, 6, 15),
-          ),
+          notification: NotificationModel.fromEntity(
+            Notification(
+              id: 2,
+              title: 'Live',
+              message: 'Live message',
+              notificationType: NotificationType.info,
+              createdAt: DateTime(2025, 6, 15),
+            ),
+          ).toJson(),
         ),
       );
 
@@ -134,13 +137,15 @@ void main() {
 
       wsService._emitEvent(
         NewNotificationEvent(
-          notification: Notification(
-            id: 1,
-            title: 'Duplicate',
-            message: 'Should be ignored',
-            notificationType: NotificationType.info,
-            createdAt: DateTime(2025, 6, 15),
-          ),
+          notification: NotificationModel.fromEntity(
+            Notification(
+              id: 1,
+              title: 'Duplicate',
+              message: 'Should be ignored',
+              notificationType: NotificationType.info,
+              createdAt: DateTime(2025, 6, 15),
+            ),
+          ).toJson(),
         ),
       );
 
@@ -177,14 +182,16 @@ void main() {
         InitialNotifications(
           unreadCount: 2,
           notifications: [
-            existing.copyWith(),
-            Notification(
-              id: 2,
-              title: 'Catch-up',
-              message: 'Catch-up message',
-              notificationType: NotificationType.info,
-              createdAt: DateTime(2025, 6, 16),
-            ),
+            NotificationModel.fromEntity(existing.copyWith()).toJson(),
+            NotificationModel.fromEntity(
+              Notification(
+                id: 2,
+                title: 'Catch-up',
+                message: 'Catch-up message',
+                notificationType: NotificationType.info,
+                createdAt: DateTime(2025, 6, 16),
+              ),
+            ).toJson(),
           ],
         ),
       );
@@ -366,11 +373,11 @@ void main() {
 
 Future<List<NotificationState>> _collectStates(
   NotificationCubit cubit,
-  void Function() action,
+  Future<void> Function() action,
 ) async {
   final states = <NotificationState>[];
   final sub = cubit.stream.listen(states.add);
-  action();
+  await action();
   await Future<void>.delayed(Duration.zero);
   await sub.cancel();
   return states;

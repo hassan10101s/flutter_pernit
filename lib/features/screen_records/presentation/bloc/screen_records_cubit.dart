@@ -1,45 +1,35 @@
 import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/screen_records/pernit_screen_record.dart';
-import '../../domain/repos/screen_record_repository.dart';
-import '../../domain/usecases/add_screen_record_use_case.dart';
-import '../../domain/usecases/delete_screen_record_use_case.dart';
-import '../../domain/usecases/load_screen_records_use_case.dart';
-import '../../domain/usecases/update_screen_record_use_case.dart';
+import '../../domain/usecases/screen_record_use_case_bundle.dart';
 import 'screen_records_state.dart';
 
 abstract class ScreenRecordsCubit extends SafeCubit<ScreenRecordsState> {
-  final LoadScreenRecordsUseCase _loadRecords;
-  final AddScreenRecordUseCase _addRecord;
-  final UpdateScreenRecordUseCase _updateRecord;
-  final DeleteScreenRecordUseCase _deleteRecord;
+  final ScreenRecordUseCaseBundle _useCases;
 
-  ScreenRecordsCubit(ScreenRecordRepository repository)
-    : _loadRecords = LoadScreenRecordsUseCase(repository),
-      _addRecord = AddScreenRecordUseCase(repository),
-      _updateRecord = UpdateScreenRecordUseCase(repository),
-      _deleteRecord = DeleteScreenRecordUseCase(repository),
+  ScreenRecordsCubit(ScreenRecordUseCaseBundle useCases)
+    : _useCases = useCases,
       super(const ScreenRecordsInitial());
 
   Future<void> load() async {
     safeEmit(ScreenRecordsLoading(records: state.records));
 
-    final result = await _loadRecords();
+    final result = await _useCases.load();
     _emitResult(result);
   }
 
   Future<void> addRecord(PernitScreenRecord record) async {
-    final result = await _addRecord(record);
+    final result = await _useCases.add(record);
     _emitResult(result);
   }
 
   Future<void> updateRecord(int index, PernitScreenRecord record) async {
-    final result = await _updateRecord(index, record);
+    final result = await _useCases.update(index, record);
     _emitResult(result);
   }
 
   Future<void> deleteRecord(int index) async {
-    final result = await _deleteRecord(index);
+    final result = await _useCases.delete(index);
     _emitResult(result);
   }
 

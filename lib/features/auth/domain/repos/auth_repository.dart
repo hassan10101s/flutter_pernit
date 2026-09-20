@@ -7,5 +7,5 @@ abstract class AuthRepository {
 
   Future<ApiResult<AuthSession>> restoreSession();
 
-  Future<void> logout();
+  Future<ApiResult<void>> logout();
 }

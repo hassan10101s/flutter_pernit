@@ -4,9 +4,10 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/network/api_constants.dart';
 import '../../../../design_system/dialogs/pernit_screen_detail_dialog.dart';
+import '../../../screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 import '../../../screen_records/presentation/widgets/screen_record_feature_section.dart';
-import '../../domain/repos/quality_record_repository_factory.dart';
+import '../../domain/usecases/quality_record_use_case_bundle.dart';
 
 class QualityScreensSection extends StatelessWidget {
   const QualityScreensSection({super.key});
@@ -108,15 +109,15 @@ class QualityScreensSection extends StatelessWidget {
     PernitScreenDetailItem item,
     List<PernitScreenRecord> records,
   ) {
-    final repository = sl<QualityRecordRepositoryFactory>().create(
+    final bundle = sl<QualityRecordUseCaseBundle>().create(
       endpoint: item.endpoint,
       records: records,
     );
 
-    return _QualityScreenRecordsCubit(repository);
+    return _QualityScreenRecordsCubit(bundle);
   }
 }
 
 class _QualityScreenRecordsCubit extends ScreenRecordsCubit {
-  _QualityScreenRecordsCubit(super.repository);
+  _QualityScreenRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
 }

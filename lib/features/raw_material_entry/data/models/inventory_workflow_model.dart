@@ -1,3 +1,4 @@
+import '../../../../core/helpers/json_helpers.dart';
 import '../../domain/entities/inventory_workflow.dart';
 
 class RawMaterialStockPageModel extends RawMaterialStockPage {
@@ -18,26 +19,26 @@ class RawMaterialStockPageModel extends RawMaterialStockPage {
         for (final value in values)
           if (value is Map<String, dynamic>)
             RawMaterialStockItem(
-              id: _readInt(value['id']) ?? 0,
-              rawMaterialId: _readInt(value['raw_material']) ?? 0,
+              id: readInt(value['id']) ?? 0,
+              rawMaterialId: readInt(value['raw_material']) ?? 0,
               rawMaterialName:
-                  _readString(value['raw_material_name']) ?? 'Raw material',
-              warehouseId: _readInt(value['warehouse']) ?? 0,
+                  readString(value['raw_material_name']) ?? 'Raw material',
+              warehouseId: readInt(value['warehouse']) ?? 0,
               warehouseName:
-                  _readString(value['warehouse_name']) ?? 'Warehouse',
-              quantity: _readDouble(value['quantity']) ?? 0,
-              reservedQuantity: _readDouble(value['reserved_quantity']) ?? 0,
-              available: _readDouble(value['available']),
-              unitName: _readString(value['parameter_name']),
+                  readString(value['warehouse_name']) ?? 'Warehouse',
+              quantity: readDouble(value['quantity']) ?? 0,
+              reservedQuantity: readDouble(value['reserved_quantity']) ?? 0,
+              available: readDouble(value['available']),
+              unitName: readString(value['unit_name']),
             ),
       ],
       totalCount: payload is Map<String, dynamic>
-          ? _readInt(payload['count']) ?? values.length
+          ? readInt(payload['count']) ?? values.length
           : values.length,
       page: page,
       hasNextPage:
           payload is Map<String, dynamic> &&
-          _readString(payload['next']) != null,
+          readString(payload['next']) != null,
     );
   }
 }
@@ -58,16 +59,16 @@ class RawMaterialStockMovementModel extends RawMaterialStockMovement {
 
   factory RawMaterialStockMovementModel.fromJson(Map<String, dynamic> json) {
     return RawMaterialStockMovementModel(
-      id: _readInt(json['id']) ?? 0,
-      inventoryRawMaterialId: _readInt(json['inventory_raw_material']) ?? 0,
-      rawMaterialName: _readString(json['raw_material_name']) ?? 'Raw material',
-      moveType: InventoryMovementType.fromApi(_readString(json['move_type'])),
-      quantity: _readDouble(json['quantity']) ?? 0,
-      unitName: _readString(json['base_unit']),
-      referenceType: _readString(json['reference_type']),
-      referenceId: _readString(json['reference_id']),
-      userName: _readUserLabel(json['user']),
-      createdAt: _readDate(json['created_at']),
+      id: readInt(json['id']) ?? 0,
+      inventoryRawMaterialId: readInt(json['inventory_raw_material']) ?? 0,
+      rawMaterialName: readString(json['raw_material_name']) ?? 'Raw material',
+      moveType: InventoryMovementType.fromApi(readString(json['move_type'])),
+      quantity: readDouble(json['quantity']) ?? 0,
+      unitName: readString(json['base_unit']),
+      referenceType: readString(json['reference_type']),
+      referenceId: readString(json['reference_id']),
+      userName: readUserLabel(json['user']),
+      createdAt: readDate(json['created_at']),
     );
   }
 }
@@ -113,15 +114,15 @@ class ProductStockItemModel extends ProductStockItem {
 
   factory ProductStockItemModel.fromJson(Map<String, dynamic> json) {
     return ProductStockItemModel(
-      id: _readInt(json['id']) ?? 0,
-      productId: _readInt(json['product']) ?? 0,
-      productName: _readString(json['product_name']) ?? 'Product',
-      warehouseId: _readInt(json['warehouse']) ?? 0,
-      warehouseName: _readString(json['warehouse_name']) ?? 'Warehouse',
-      quantity: _readDouble(json['quantity']) ?? 0,
-      reservedQuantity: _readDouble(json['reserved_quantity']) ?? 0,
-      available: _readDouble(json['available']),
-      unitName: _readString(json['unit_name']),
+      id: readInt(json['id']) ?? 0,
+      productId: readInt(json['product']) ?? 0,
+      productName: readString(json['product_name']) ?? 'Product',
+      warehouseId: readInt(json['warehouse']) ?? 0,
+      warehouseName: readString(json['warehouse_name']) ?? 'Warehouse',
+      quantity: readDouble(json['quantity']) ?? 0,
+      reservedQuantity: readDouble(json['reserved_quantity']) ?? 0,
+      available: readDouble(json['available']),
+      unitName: readString(json['unit_name']),
     );
   }
 }
@@ -143,12 +144,12 @@ class ProductStockPageModel extends ProductStockPage {
             ProductStockItemModel.fromJson(value),
       ],
       totalCount: payload is Map<String, dynamic>
-          ? _readInt(payload['count']) ?? values.length
+          ? readInt(payload['count']) ?? values.length
           : values.length,
       page: page,
       hasNextPage:
           payload is Map<String, dynamic> &&
-          _readString(payload['next']) != null,
+          readString(payload['next']) != null,
     );
   }
 }
@@ -174,23 +175,23 @@ class ProductStockMovementModel extends ProductStockMovement {
         ? inventory
         : const <String, dynamic>{};
     return ProductStockMovementModel(
-      id: _readInt(json['id']) ?? 0,
+      id: readInt(json['id']) ?? 0,
       inventoryProductId:
-          _readInt(json['inventory_product_id']) ??
-          _readInt(inventoryMap['id']) ??
+          readInt(json['inventory_product_id']) ??
+          readInt(inventoryMap['id']) ??
           0,
       productName:
-          _readString(json['product_name']) ??
-          _readString(inventoryMap['product_name']) ??
+          readString(json['product_name']) ??
+          readString(inventoryMap['product_name']) ??
           'Product',
-      warehouseName: _readString(inventoryMap['warehouse_name']),
-      moveType: InventoryMovementType.fromApi(_readString(json['move_type'])),
-      quantity: _readDouble(json['quantity']) ?? 0,
-      unitName: _readString(inventoryMap['unit_name']),
-      referenceType: _readString(json['reference_type']),
-      referenceId: _readString(json['reference_id']),
-      userName: _readUserLabel(json['user']),
-      createdAt: _readDate(json['created_at']),
+      warehouseName: readString(inventoryMap['warehouse_name']),
+      moveType: InventoryMovementType.fromApi(readString(json['move_type'])),
+      quantity: readDouble(json['quantity']) ?? 0,
+      unitName: readString(inventoryMap['unit_name']),
+      referenceType: readString(json['reference_type']),
+      referenceId: readString(json['reference_id']),
+      userName: readUserLabel(json['user']),
+      createdAt: readDate(json['created_at']),
     );
   }
 }
@@ -235,12 +236,12 @@ class ProductionStockReceiveCandidateModel
     Map<String, dynamic> json,
   ) {
     return ProductionStockReceiveCandidateModel(
-      qualityCheckId: _readInt(json['id']) ?? 0,
-      sampleId: _readInt(json['received_product']) ?? 0,
+      qualityCheckId: readInt(json['id']) ?? 0,
+      sampleId: readInt(json['received_product']) ?? 0,
       productionOrderCode:
-          _readString(json['production_order_code']) ?? 'Production order',
-      status: _readString(json['status']) ?? 'accepted',
-      createdAt: _readDate(json['created_at']),
+          readString(json['production_order_code']) ?? 'Production order',
+      status: readString(json['status']) ?? 'accepted',
+      createdAt: readDate(json['created_at']),
     );
   }
 }
@@ -293,12 +294,12 @@ class ProductionStockReceiveDetailModel extends ProductionStockReceiveDetail {
     required Map<String, dynamic> orderJson,
   }) {
     final orderId =
-        _readInt(sampleJson['production_order']) ??
-        _readInt(orderJson['id']) ??
+        readInt(sampleJson['production_order']) ??
+        readInt(orderJson['id']) ??
         0;
     final orderCode =
-        _readString(orderJson['order_no']) ??
-        _readString(sampleJson['production_order_no']) ??
+        readString(orderJson['order_no']) ??
+        readString(sampleJson['production_order_no']) ??
         candidate.productionOrderCode;
     return ProductionStockReceiveDetailModel(
       qualityCheckId: candidate.qualityCheckId,
@@ -306,16 +307,16 @@ class ProductionStockReceiveDetailModel extends ProductionStockReceiveDetail {
       productionOrderId: orderId,
       productionOrderCode: orderCode,
       productName:
-          _readString(orderJson['product_display_name']) ??
-          _readString(orderJson['product_name_name']) ??
-          _readString(orderJson['product_name']) ??
+          readString(orderJson['product_display_name']) ??
+          readString(orderJson['product_name_name']) ??
+          readString(orderJson['product_name']) ??
           'Product',
-      totalQuantity: _readDouble(orderJson['total_tons']) ?? 0,
-      acceptedQuantity: _readDouble(orderJson['accepted_quantity']) ?? 0,
-      rejectedQuantity: _readDouble(orderJson['rejected_quantity']) ?? 0,
-      quarantineQuantity: _readDouble(orderJson['quarantine_quantity']) ?? 0,
-      warehouseId: _readInt(orderJson['warehouse_finished_goods']),
-      warehouseName: _readString(orderJson['warehouse_finished_goods_name']),
+      totalQuantity: readDouble(orderJson['total_tons']) ?? 0,
+      acceptedQuantity: readDouble(orderJson['accepted_quantity']) ?? 0,
+      rejectedQuantity: readDouble(orderJson['rejected_quantity']) ?? 0,
+      quarantineQuantity: readDouble(orderJson['quarantine_quantity']) ?? 0,
+      warehouseId: readInt(orderJson['warehouse_finished_goods']),
+      warehouseName: readString(orderJson['warehouse_finished_goods_name']),
     );
   }
 }
@@ -335,47 +336,13 @@ List<dynamic> _listFromPayload(Object? payload) {
 
 int _totalCount(Object? payload, List<dynamic> values) {
   return payload is Map<String, dynamic>
-      ? _readInt(payload['count']) ?? values.length
+      ? readInt(payload['count']) ?? values.length
       : values.length;
 }
 
 bool _hasNextPage(Object? payload) {
   return payload is Map<String, dynamic> &&
-      _readString(payload['next']) != null;
+      readString(payload['next']) != null;
 }
 
-int? _readInt(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  return int.tryParse(value?.toString() ?? '');
-}
 
-double? _readDouble(Object? value) {
-  if (value is num) {
-    return value.toDouble();
-  }
-  return double.tryParse(value?.toString() ?? '');
-}
-
-String? _readString(Object? value) {
-  final normalized = value?.toString().trim();
-  if (normalized == null || normalized.isEmpty || normalized == 'null') {
-    return null;
-  }
-  return normalized;
-}
-
-DateTime? _readDate(Object? value) {
-  final text = _readString(value);
-  return text == null ? null : DateTime.tryParse(text);
-}
-
-String? _readUserLabel(Object? value) {
-  if (value is Map<String, dynamic>) {
-    return _readString(value['username']) ??
-        _readString(value['name']) ??
-        _readString(value['id']);
-  }
-  return _readString(value);
-}
