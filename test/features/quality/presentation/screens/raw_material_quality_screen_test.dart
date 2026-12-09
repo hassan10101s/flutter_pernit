@@ -56,6 +56,22 @@ void main() {
     expect(find.text('Complete sample analysis'), findsOneWidget);
   });
 
+  testWidgets('sample analysis picker displays the full sampler name', (
+    tester,
+  ) async {
+    final repository = _QualityRepository(
+      entry: _labEntry,
+      workflow: _workflow(laboratoryTestsComplete: false),
+      samples: const [_sample, _anotherSample],
+    );
+    await _pumpQualityScreen(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.biotech_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Amina Hassan'), findsOneWidget);
+  });
+
   testWidgets('decision circle opens the decision sheet in quality', (
     tester,
   ) async {
@@ -138,9 +154,14 @@ class _QualityRepository
     implements RawMaterialEntryRepository, RawMaterialReceivingRepository {
   final RawMaterialEntry entry;
   final WorkflowInfo workflow;
+  final List<RawMaterialSample> samples;
   var sampleCreationCount = 0;
 
-  _QualityRepository({required this.entry, required this.workflow});
+  _QualityRepository({
+    required this.entry,
+    required this.workflow,
+    this.samples = const [_sample],
+  });
 
   @override
   Future<ApiResult<RawMaterialEntryPage>> fetchWorkflowEntries({
@@ -163,13 +184,13 @@ class _QualityRepository
     int? batchId,
     required int page,
   }) async {
-    final samples = batchId == null || batchId == _sample.batchId
-        ? const [_sample]
-        : const <RawMaterialSample>[];
+    final pageSamples = batchId == null
+        ? samples
+        : samples.where((sample) => sample.batchId == batchId).toList();
     return ApiSuccess(
       RawMaterialSamplePage(
-        samples: samples,
-        totalCount: samples.length,
+        samples: pageSamples,
+        totalCount: pageSamples.length,
         page: page,
         hasNextPage: false,
       ),
@@ -230,6 +251,16 @@ const _sample = RawMaterialSample(
   batchId: 8,
   rawMaterialName: 'Corn',
   sampleNumber: 'SMPL-8',
+  status: 'completed',
+  createdAt: null,
+  takenByName: 'Amina Hassan',
+);
+
+const _anotherSample = RawMaterialSample(
+  id: 16,
+  batchId: 8,
+  rawMaterialName: 'Corn',
+  sampleNumber: 'SMPL-9',
   status: 'completed',
   createdAt: null,
 );

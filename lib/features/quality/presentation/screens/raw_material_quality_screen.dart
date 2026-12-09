@@ -491,6 +491,7 @@ class _SampleAnalysisPicker extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final sample = samples[index];
                     final sampleNumber = sample.sampleNumber?.trim();
+                    final takenByName = sample.takenByName?.trim();
                     return ListTile(
                       title: Text(
                         l10n.rawAnalysisSampleNumber(
@@ -500,9 +501,13 @@ class _SampleAnalysisPicker extends StatelessWidget {
                         ),
                       ),
                       subtitle: Text(
-                        sample.isCompleted
-                            ? l10n.rawQualityEditAnalysis
-                            : l10n.rawQualityAnalysisTab,
+                        [
+                          sample.isCompleted
+                              ? l10n.rawQualityEditAnalysis
+                              : l10n.rawQualityAnalysisTab,
+                          if (takenByName != null && takenByName.isNotEmpty)
+                            l10n.cardStepperBy(takenByName),
+                        ].join(' • '),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).pop(sample),

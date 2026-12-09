@@ -12,22 +12,25 @@ class SalesInvoiceRepositoryImpl implements SalesInvoiceRepository {
   SalesInvoiceRepositoryImpl(this._dataSource, this._errorHandler);
 
   @override
-  Future<ApiResult<List<SalesInvoice>>> fetchSalesInvoices({
+  Future<ApiResult<SalesInvoicePage>> fetchSalesInvoices({
     int page = 1,
     String? search,
-    SalesInvoiceStatus? status,
-    SalesInvoiceSyncStatus? syncStatus,
   }) async {
     try {
       final result = await _dataSource.fetchSalesInvoices(
         page: page,
         search: search,
-        status: status?.name,
-        syncStatus: syncStatus?.name,
       );
-      final invoices =
-          result.items.map(SalesInvoiceModel.fromJson).toList(growable: false);
-      return ApiSuccess(invoices);
+      final invoices = result.items
+          .map(SalesInvoiceModel.fromJson)
+          .toList(growable: false);
+      return ApiSuccess(
+        SalesInvoicePage(
+          items: invoices,
+          totalCount: result.totalCount,
+          hasMore: result.hasMore,
+        ),
+      );
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
@@ -44,26 +47,12 @@ class SalesInvoiceRepositoryImpl implements SalesInvoiceRepository {
   }
 
   @override
-  Future<ApiResult<SalesInvoice>> createSalesInvoice(
-    SalesInvoiceDraft draft,
-  ) async {
-    try {
-      final model = SalesInvoiceModel.fromDraft(draft);
-      final result = await _dataSource.createSalesInvoice(model);
-      return ApiSuccess(result);
-    } catch (e) {
-      return ApiFailure(_errorHandler.handle(e));
-    }
-  }
-
-  @override
-  Future<ApiResult<SalesInvoice>> updateSalesInvoice(
+  Future<ApiResult<SalesInvoice>> priceSalesInvoice(
     int id,
-    SalesInvoiceDraft draft,
+    SalesInvoicePricing pricing,
   ) async {
     try {
-      final model = SalesInvoiceModel.fromDraft(draft);
-      final result = await _dataSource.updateSalesInvoice(id, model);
+      final result = await _dataSource.priceSalesInvoice(id, pricing);
       return ApiSuccess(result);
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
@@ -71,10 +60,10 @@ class SalesInvoiceRepositoryImpl implements SalesInvoiceRepository {
   }
 
   @override
-  Future<ApiResult<void>> deleteSalesInvoice(int id) async {
+  Future<ApiResult<SalesInvoice>> postSalesInvoice(int id) async {
     try {
-      await _dataSource.deleteSalesInvoice(id);
-      return const ApiSuccess(null);
+      final result = await _dataSource.postSalesInvoice(id);
+      return ApiSuccess(result);
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }

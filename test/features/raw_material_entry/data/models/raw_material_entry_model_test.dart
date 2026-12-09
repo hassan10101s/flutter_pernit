@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_pernit/features/raw_material_entry/data/models/raw_material_entry_lookup_model.dart';
 import 'package:flutter_pernit/features/raw_material_entry/data/models/raw_material_entry_model.dart';
+import 'package:flutter_pernit/features/raw_material_entry/data/models/raw_material_workflow_model.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry.dart';
 
 void main() {
@@ -66,7 +67,8 @@ void main() {
         'sampling_history': [
           {
             'id': 1,
-            'taken_by': 'Sampled By',
+            'taken_by': 9,
+            'taken_by_name': 'Sampled By',
             'created_at': '2026-07-14T08:00:00Z',
             'sample_no': 'S-1',
           },
@@ -85,6 +87,7 @@ void main() {
     final metadata = model.toEntity().metadata!;
 
     expect(metadata.samplingHistory.single.takenBy, 'Sampled By');
+    expect(metadata.samplingHistory.single.takenById, 9);
     expect(
       metadata.samplingHistory.single.takenAt,
       DateTime.parse('2026-07-14T08:00:00Z'),
@@ -96,6 +99,46 @@ void main() {
       DateTime.parse('2026-07-14T10:00:00Z'),
     );
   });
+
+  test('does not display legacy sampling username without full-name field', () {
+    final model = RawMaterialEntryModel.fromJson(const {
+      'id': 7,
+      'metadata': {
+        'sampling_history': [
+          {
+            'id': 1,
+            'taken_by': 'legacy_username',
+            'created_at': '2026-07-14T08:00:00Z',
+            'sample_no': 'S-1',
+          },
+        ],
+      },
+    });
+
+    final sample = model.toEntity().metadata!.samplingHistory.single;
+
+    expect(sample.takenBy, '-');
+    expect(sample.takenById, isNull);
+  });
+
+  test(
+    'maps raw sample actor id and full name without using legacy username',
+    () {
+      final sample = RawMaterialSampleModel.fromJson(const {
+        'id': 5,
+        'received_raw_material': 7,
+        'sampled_by': 14,
+        'sampled_by_name': 'Amina Hassan',
+        'taken_by': 'legacy_username',
+        'sample_no': 'S-5',
+        'status': 'pending',
+        'created_at': '2026-07-14T08:00:00Z',
+      });
+
+      expect(sample.takenById, 14);
+      expect(sample.takenByName, 'Amina Hassan');
+    },
+  );
 
   test('maps purchase order detail lookup with supplier and availability', () {
     final option = LookupOptionModel.purchaseOrderDetail(const {

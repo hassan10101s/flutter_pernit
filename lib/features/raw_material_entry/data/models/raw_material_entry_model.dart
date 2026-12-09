@@ -152,10 +152,20 @@ EntryMetadata? _parseMetadata(Map<String, dynamic>? json) {
           readDate(item['created_at']) ??
           readDate(item['updated_at']);
       if (takenAt == null) continue;
+      final actor = item['sampled_by'] ?? item['taken_by'];
+      final actorId = switch (actor) {
+        num value => value.toInt(),
+        Map<String, dynamic> value => readInt(value['id']),
+        _ => null,
+      };
       samplingHistory.add(
         SamplingRecord(
           id: readInt(item['id']) ?? 0,
-          takenBy: readString(item['taken_by']) ?? '-',
+          takenById: actorId,
+          takenBy:
+              readString(item['sampled_by_name']) ??
+              readString(item['taken_by_name']) ??
+              '-',
           takenAt: takenAt,
           sampleNo: readString(item['sample_no']) ?? '-',
         ),

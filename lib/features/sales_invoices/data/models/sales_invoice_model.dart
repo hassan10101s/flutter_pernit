@@ -5,90 +5,115 @@ class SalesInvoiceModel extends SalesInvoice {
   const SalesInvoiceModel({
     required super.id,
     required super.invoiceNo,
+    super.sourceType,
+    super.sourceLoadingId,
+    super.rawMaterialSaleId,
     super.salesOrder,
     required super.customer,
     required super.customerName,
-    required super.invoiceDate,
+    super.invoiceDate,
+    required super.currencyCode,
+    super.exchangeRate,
     required super.totalAmount,
+    required super.discountPercentage,
+    required super.discountAmount,
+    required super.taxPercentage,
     required super.taxAmount,
     required super.netAmount,
-    super.status,
-    super.notes,
-    super.syncStatus,
-    super.syncError,
-    super.lastSyncAt,
-    super.createdAt,
-    super.updatedAt,
+    required super.baseTotalAmount,
+    required super.baseDiscountAmount,
+    required super.baseTaxAmount,
+    required super.baseNetAmount,
+    required super.status,
+    super.lines,
   });
 
   factory SalesInvoiceModel.fromJson(Map<String, dynamic> json) {
+    final rawLines = json['lines'];
+    if (rawLines is! List<dynamic>) {
+      throw const FormatException('Expected sales invoice lines list.');
+    }
+    final lines = <SalesInvoiceLine>[];
+    for (final line in rawLines) {
+      if (line is! Map<String, dynamic>) {
+        throw const FormatException('Expected sales invoice line object.');
+      }
+      lines.add(SalesInvoiceLineModel.fromJson(line));
+    }
+
     return SalesInvoiceModel(
-      id: readInt(json['id']) ?? 0,
-      invoiceNo: readString(json['invoice_no']) ?? '',
+      id: _requiredInt(json, 'id'),
+      invoiceNo: _requiredString(json, 'invoice_no'),
+      sourceType: _requiredString(json, 'source_type'),
+      sourceLoadingId: readInt(json['source_loading']),
+      rawMaterialSaleId: readInt(json['raw_material_sale']),
       salesOrder: readInt(json['sales_order']),
-      customer: readInt(json['customer']) ?? 0,
-      customerName: readString(json['customer_name']) ?? '',
-      invoiceDate: readDate(json['invoice_date']) ?? DateTime.now(),
-      totalAmount: readString(json['total_amount']) ?? '0',
-      taxAmount: readString(json['tax_amount']) ?? '0',
-      netAmount: readString(json['net_amount']) ?? '0',
-      status: _parseSalesInvoiceStatus(readString(json['status'])),
-      notes: readString(json['notes']),
-      syncStatus: _parseSyncStatus(readString(json['sync_status'])),
-      syncError: readString(json['sync_error']),
-      lastSyncAt: readDate(json['last_sync_at']),
-      createdAt: readDate(json['created_at']),
-      updatedAt: readDate(json['updated_at']),
+      customer: _requiredInt(json, 'customer'),
+      customerName: _requiredString(json, 'customer_name'),
+      invoiceDate: _requiredDate(json, 'invoice_date'),
+      currencyCode: _requiredString(json, 'currency_code'),
+      exchangeRate: _requiredString(json, 'exchange_rate'),
+      totalAmount: _requiredString(json, 'total_amount'),
+      discountPercentage: _requiredString(json, 'discount_percentage'),
+      discountAmount: _requiredString(json, 'discount_amount'),
+      taxPercentage: _requiredString(json, 'tax_percentage'),
+      taxAmount: _requiredString(json, 'tax_amount'),
+      netAmount: _requiredString(json, 'net_amount'),
+      baseTotalAmount: _requiredString(json, 'base_total_amount'),
+      baseDiscountAmount: _requiredString(json, 'base_discount_amount'),
+      baseTaxAmount: _requiredString(json, 'base_tax_amount'),
+      baseNetAmount: _requiredString(json, 'base_net_amount'),
+      status: _requiredString(json, 'status'),
+      lines: lines,
     );
   }
+}
 
-  factory SalesInvoiceModel.fromDraft(SalesInvoiceDraft draft) {
-    return SalesInvoiceModel(
-      id: 0,
-      invoiceNo: draft.invoiceNo,
-      salesOrder: draft.salesOrder,
-      customer: draft.customer,
-      customerName: '',
-      invoiceDate: draft.invoiceDate,
-      totalAmount: draft.totalAmount,
-      taxAmount: draft.taxAmount,
-      netAmount: draft.netAmount,
-      status: draft.status,
-      notes: draft.notes,
+class SalesInvoiceLineModel extends SalesInvoiceLine {
+  const SalesInvoiceLineModel({
+    required super.id,
+    required super.lineNumber,
+    required super.itemType,
+    super.productId,
+    super.rawMaterialId,
+    required super.description,
+    required super.quantityTons,
+    super.unitPrice,
+    required super.totalAmount,
+    required super.discountAmount,
+    required super.taxAmount,
+    required super.netAmount,
+  });
+
+  factory SalesInvoiceLineModel.fromJson(Map<String, dynamic> json) {
+    return SalesInvoiceLineModel(
+      id: _requiredInt(json, 'id'),
+      lineNumber: _requiredInt(json, 'line_number'),
+      itemType: _requiredString(json, 'item_type'),
+      productId: readInt(json['product']),
+      rawMaterialId: readInt(json['raw_material']),
+      description: _requiredString(json, 'description'),
+      quantityTons: _requiredString(json, 'quantity_tons'),
+      unitPrice: readString(json['unit_price']),
+      totalAmount: _requiredString(json, 'total_amount'),
+      discountAmount: _requiredString(json, 'discount_amount'),
+      taxAmount: _requiredString(json, 'tax_amount'),
+      netAmount: _requiredString(json, 'net_amount'),
     );
   }
+}
 
-  Map<String, dynamic> toJson() => {
-    'invoice_no': invoiceNo,
-    if (salesOrder != null) 'sales_order': salesOrder,
-    'customer': customer,
-    'invoice_date':
-        '${invoiceDate.year.toString().padLeft(4, '0')}-'
-        '${invoiceDate.month.toString().padLeft(2, '0')}-'
-        '${invoiceDate.day.toString().padLeft(2, '0')}',
-    'total_amount': totalAmount,
-    'tax_amount': taxAmount,
-    'net_amount': netAmount,
-    if (status != null) 'status': status!.name,
-    if (notes != null) 'notes': notes,
-  };
+String _requiredString(Map<String, dynamic> json, String key) {
+  return readString(json[key]) ??
+      (throw FormatException('Missing or invalid sales invoice field: $key'));
+}
 
-  static SalesInvoiceStatus? _parseSalesInvoiceStatus(String? value) {
-    return switch (value) {
-      'draft' => SalesInvoiceStatus.draft,
-      'posted' => SalesInvoiceStatus.posted,
-      'cancelled' => SalesInvoiceStatus.cancelled,
-      _ => null,
-    };
-  }
+int _requiredInt(Map<String, dynamic> json, String key) {
+  return readInt(json[key]) ??
+      (throw FormatException('Missing or invalid sales invoice field: $key'));
+}
 
-  static SalesInvoiceSyncStatus? _parseSyncStatus(String? value) {
-    return switch (value) {
-      'not_ready' => SalesInvoiceSyncStatus.notReady,
-      'pending' => SalesInvoiceSyncStatus.pending,
-      'synced' => SalesInvoiceSyncStatus.synced,
-      'failed' => SalesInvoiceSyncStatus.failed,
-      _ => null,
-    };
-  }
+DateTime _requiredDate(Map<String, dynamic> json, String key) {
+  return readDate(json[key]) ??
+      (throw FormatException('Missing or invalid sales invoice field: $key'));
 }

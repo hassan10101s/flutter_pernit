@@ -1,30 +1,21 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_constants.dart';
-import '../../../../core/network/idempotency_interceptor.dart';
 import '../../../../core/pagination/page_payload.dart';
+import '../../domain/entities/sales_invoice.dart';
 import '../models/sales_invoice_model.dart';
 
 abstract class SalesInvoiceRemoteDataSource {
-  Future<PagePayload> fetchSalesInvoices({
-    required int page,
-    String? search,
-    String? status,
-    String? syncStatus,
-  });
+  Future<PagePayload> fetchSalesInvoices({required int page, String? search});
 
   Future<SalesInvoiceModel> fetchSalesInvoice(int id);
 
-  Future<SalesInvoiceModel> createSalesInvoice(
-    SalesInvoiceModel model,
-  );
-
-  Future<SalesInvoiceModel> updateSalesInvoice(
+  Future<SalesInvoiceModel> priceSalesInvoice(
     int id,
-    SalesInvoiceModel model,
+    SalesInvoicePricing pricing,
   );
 
-  Future<void> deleteSalesInvoice(int id);
+  Future<SalesInvoiceModel> postSalesInvoice(int id);
 }
 
 class DioSalesInvoiceRemoteDataSource implements SalesInvoiceRemoteDataSource {
@@ -37,8 +28,6 @@ class DioSalesInvoiceRemoteDataSource implements SalesInvoiceRemoteDataSource {
   Future<PagePayload> fetchSalesInvoices({
     required int page,
     String? search,
-    String? status,
-    String? syncStatus,
   }) async {
     _listToken?.cancel();
     _listToken = CancelToken();
@@ -48,19 +37,34 @@ class DioSalesInvoiceRemoteDataSource implements SalesInvoiceRemoteDataSource {
         'page': page,
         'ordering': '-created_at',
         if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
-        if (status != null) 'status': status,
-        if (syncStatus != null) 'sync_status': syncStatus,
       },
       cancelToken: _listToken,
     );
     final payload = response.data;
-    final data = payload is Map<String, dynamic> ? payload : <String, dynamic>{};
-    final results = data['results'];
-    final items = results is List<dynamic>
-        ? results.whereType<Map<String, dynamic>>().toList(growable: false)
-        : <Map<String, dynamic>>[];
-    final count = (data['count'] as num?)?.toInt() ?? items.length;
-    final next = data['next'];
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('Expected paginated sales invoices object.');
+    }
+    final results = payload['results'];
+    if (results is! List<dynamic>) {
+      throw const FormatException('Expected sales invoice results list.');
+    }
+    final items = <Map<String, dynamic>>[];
+    for (final item in results) {
+      if (item is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Expected sales invoice object in results.',
+        );
+      }
+      items.add(item);
+    }
+    final count = payload['count'];
+    if (count is! int) {
+      throw const FormatException('Expected sales invoice result count.');
+    }
+    final next = payload['next'];
+    if (next != null && next is! String) {
+      throw const FormatException('Expected sales invoice next-page URL.');
+    }
     return PagePayload(
       items: items,
       totalCount: count,
@@ -70,48 +74,37 @@ class DioSalesInvoiceRemoteDataSource implements SalesInvoiceRemoteDataSource {
 
   @override
   Future<SalesInvoiceModel> fetchSalesInvoice(int id) async {
-    final response =
-        await _dio.get<dynamic>('${ApiConstants.salesInvoices}$id/');
-    return SalesInvoiceModel.fromJson(
-      response.data as Map<String, dynamic>,
-    );
+    final response = await _dio.get<dynamic>(ApiConstants.salesInvoice(id));
+    return SalesInvoiceModel.fromJson(response.data as Map<String, dynamic>);
   }
 
   @override
-  Future<SalesInvoiceModel> createSalesInvoice(
-    SalesInvoiceModel model,
+  Future<SalesInvoiceModel> priceSalesInvoice(
+    int id,
+    SalesInvoicePricing pricing,
   ) async {
     final response = await _dio.post<dynamic>(
-      ApiConstants.salesInvoices,
-      data: model.toJson(),
-      options: Options(
-        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
-      ),
+      ApiConstants.salesInvoiceAction(id, 'price'),
+      data: {
+        'currency_code': pricing.currencyCode,
+        if (pricing.currencyCode != 'EGP' && pricing.exchangeRate != null)
+          'exchange_rate': pricing.exchangeRate,
+        'discount_percentage': pricing.discountPercentage,
+        'tax_percentage': pricing.taxPercentage,
+        'line_prices': [
+          for (final linePrice in pricing.linePrices)
+            {'line_id': linePrice.lineId, 'unit_price': linePrice.unitPrice},
+        ],
+      },
     );
-    return SalesInvoiceModel.fromJson(
-      response.data as Map<String, dynamic>,
-    );
+    return SalesInvoiceModel.fromJson(response.data as Map<String, dynamic>);
   }
 
   @override
-  Future<SalesInvoiceModel> updateSalesInvoice(
-    int id,
-    SalesInvoiceModel model,
-  ) async {
-    final response = await _dio.put<dynamic>(
-      '${ApiConstants.salesInvoices}$id/',
-      data: model.toJson(),
-      options: Options(
-        extra: const {IdempotencyInterceptor.requiredExtraKey: true},
-      ),
+  Future<SalesInvoiceModel> postSalesInvoice(int id) async {
+    final response = await _dio.post<dynamic>(
+      ApiConstants.salesInvoiceAction(id, 'post'),
     );
-    return SalesInvoiceModel.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<void> deleteSalesInvoice(int id) async {
-    await _dio.delete<dynamic>('${ApiConstants.salesInvoices}$id/');
+    return SalesInvoiceModel.fromJson(response.data as Map<String, dynamic>);
   }
 }

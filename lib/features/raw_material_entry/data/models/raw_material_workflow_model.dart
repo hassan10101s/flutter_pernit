@@ -68,9 +68,17 @@ class RawMaterialSampleModel extends RawMaterialSample {
     required super.sampleNumber,
     required super.status,
     required super.createdAt,
+    super.takenById,
+    super.takenByName,
   });
 
   factory RawMaterialSampleModel.fromJson(Map<String, dynamic> json) {
+    final actor = json['sampled_by'] ?? json['taken_by'];
+    final actorId = switch (actor) {
+      num value => value.toInt(),
+      Map<String, dynamic> value => readInt(value['id']),
+      _ => null,
+    };
     return RawMaterialSampleModel(
       id: readInt(json['id']) ?? 0,
       batchId: readInt(json['received_raw_material']) ?? 0,
@@ -79,6 +87,10 @@ class RawMaterialSampleModel extends RawMaterialSample {
       sampleNumber: readString(json['sample_no']),
       status: readString(json['status']) ?? 'pending',
       createdAt: DateTime.tryParse(readString(json['created_at']) ?? ''),
+      takenById: actorId,
+      takenByName:
+          readString(json['sampled_by_name']) ??
+          readString(json['taken_by_name']),
     );
   }
 }
@@ -202,9 +214,6 @@ List<RawMaterialEntryModel> _entryModels(List<dynamic> values) {
   ];
 }
 
-
 List<dynamic> readList(Object? value) {
   return value is List<dynamic> ? value : const [];
 }
-
-

@@ -10,9 +10,12 @@ import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_empty_state.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/widgets/pernit_error_view.dart';
+import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../domain/entities/sales_invoice.dart';
 import '../bloc/sales_invoice_cubit.dart';
 import '../bloc/sales_invoice_state.dart';
+import '../bloc/sales_invoice_detail_cubit.dart';
+import 'sales_invoice_detail_screen.dart';
 
 class SalesInvoiceListScreen extends StatelessWidget {
   const SalesInvoiceListScreen({super.key});
@@ -106,7 +109,11 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
         itemCount: state.items.length + (state.hasMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index < state.items.length) {
-            return _SalesInvoiceTile(invoice: state.items[index]);
+            final invoice = state.items[index];
+            return _SalesInvoiceTile(
+              invoice: invoice,
+              onTap: () => _openInvoice(context, invoice),
+            );
           }
           return Padding(
             padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -124,11 +131,27 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
       ),
     );
   }
+
+  Future<void> _openInvoice(BuildContext context, SalesInvoice invoice) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => sl<SalesInvoiceDetailCubit>()..load(invoice.id),
+          child: SalesInvoiceDetailScreen(invoiceId: invoice.id),
+        ),
+      ),
+    );
+    if (context.mounted) {
+      await context.read<SalesInvoiceCubit>().load();
+    }
+  }
 }
 
 class _SalesInvoiceTile extends StatelessWidget {
   final SalesInvoice invoice;
-  const _SalesInvoiceTile({required this.invoice});
+  final VoidCallback onTap;
+
+  const _SalesInvoiceTile({required this.invoice, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -136,15 +159,46 @@ class _SalesInvoiceTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.only(bottom: 8.h),
       child: ListTile(
+        onTap: onTap,
         title: Text(invoice.invoiceNo),
         subtitle: Text(
-          '${l10n.salesInvoiceCustomer}: ${invoice.customerName} | ${l10n.salesInvoiceAmount}: ${invoice.totalAmount}',
+          '${l10n.salesInvoiceCustomer}: ${invoice.customerName} | '
+          '${l10n.salesInvoiceAmount}: ${invoice.totalAmount} '
+          '${invoice.currencyCode}',
         ),
-        trailing: Text(
-          '${invoice.invoiceDate.day}/${invoice.invoiceDate.month}/${invoice.invoiceDate.year}',
-          style: const TextStyle(color: PernitColors.textMuted, fontSize: 12),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            PernitStatusBadge(
+              label: _statusLabel(l10n, invoice.status),
+              tone: invoice.status == 'posted'
+                  ? PernitStatusBadgeTone.success
+                  : PernitStatusBadgeTone.pending,
+            ),
+            if (invoice.invoiceDate != null)
+              Padding(
+                padding: EdgeInsets.only(top: 4.h),
+                child: Text(
+                  '${invoice.invoiceDate!.day}/${invoice.invoiceDate!.month}/'
+                  '${invoice.invoiceDate!.year}',
+                  style: const TextStyle(
+                    color: PernitColors.textMuted,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
+  }
+
+  String _statusLabel(AppLocalizations l10n, String status) {
+    return switch (status) {
+      'posted' => l10n.invoiceStatusPosted,
+      'cancelled' => l10n.invoiceStatusCancelled,
+      _ => l10n.invoiceStatusDraft,
+    };
   }
 }

@@ -98,10 +98,11 @@ import '../../features/sales_invoices/data/datasources/sales_invoice_remote_data
 import '../../features/sales_invoices/data/repos/sales_invoice_repository_impl.dart';
 import '../../features/sales_invoices/domain/repos/sales_invoice_repository.dart';
 import '../../features/sales_invoices/domain/usecases/load_sales_invoices_use_case.dart';
-import '../../features/sales_invoices/domain/usecases/create_sales_invoice_use_case.dart';
-import '../../features/sales_invoices/domain/usecases/update_sales_invoice_use_case.dart';
-import '../../features/sales_invoices/domain/usecases/delete_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/load_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/price_sales_invoice_use_case.dart';
+import '../../features/sales_invoices/domain/usecases/post_sales_invoice_use_case.dart';
 import '../../features/sales_invoices/presentation/bloc/sales_invoice_cubit.dart';
+import '../../features/sales_invoices/presentation/bloc/sales_invoice_detail_cubit.dart';
 import '../../features/production_lines/data/datasources/production_line_remote_data_source.dart';
 import '../../features/production_lines/data/repos/production_line_repository_impl.dart';
 import '../../features/production_lines/domain/repos/production_line_repository.dart';
@@ -236,17 +237,20 @@ void configureDependencies() {
   ..registerLazySingleton<LoadSalesInvoicesUseCase>(
     () => LoadSalesInvoicesUseCase(sl()),
   )
-  ..registerLazySingleton<CreateSalesInvoiceUseCase>(
-    () => CreateSalesInvoiceUseCase(sl()),
+  ..registerLazySingleton<LoadSalesInvoiceUseCase>(
+    () => LoadSalesInvoiceUseCase(sl()),
   )
-  ..registerLazySingleton<UpdateSalesInvoiceUseCase>(
-    () => UpdateSalesInvoiceUseCase(sl()),
+  ..registerLazySingleton<PriceSalesInvoiceUseCase>(
+    () => PriceSalesInvoiceUseCase(sl()),
   )
-  ..registerLazySingleton<DeleteSalesInvoiceUseCase>(
-    () => DeleteSalesInvoiceUseCase(sl()),
+  ..registerLazySingleton<PostSalesInvoiceUseCase>(
+    () => PostSalesInvoiceUseCase(sl()),
   )
   ..registerFactory<SalesInvoiceCubit>(
-    () => SalesInvoiceCubit(sl(), sl(), sl(), sl()),
+    () => SalesInvoiceCubit(sl()),
+  )
+  ..registerFactory<SalesInvoiceDetailCubit>(
+    () => SalesInvoiceDetailCubit(sl(), sl(), sl()),
   )
   ..registerLazySingleton<ScreenRecordRemoteDataSource>(
       () => DioScreenRecordRemoteDataSource(sl()),

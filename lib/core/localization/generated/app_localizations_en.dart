@@ -2426,10 +2426,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get salesInvoiceAmount => 'Total';
 
   @override
-  String get salesInvoiceCreate => 'Add Invoice';
+  String get salesInvoiceDetails => 'Invoice details';
 
   @override
-  String get salesInvoiceDeleteConfirm => 'Delete this invoice?';
+  String get salesInvoiceLines => 'Invoice lines';
+
+  @override
+  String get salesInvoiceNoLines => 'This invoice has no lines.';
+
+  @override
+  String get salesInvoiceSource => 'Source';
+
+  @override
+  String get salesInvoicePricing => 'Set invoice prices';
+
+  @override
+  String get salesInvoiceCurrency => 'Currency code';
+
+  @override
+  String get salesInvoiceExchangeRate => 'Exchange rate to EGP';
+
+  @override
+  String get salesInvoiceCurrencyInvalid =>
+      'Enter a three-letter currency code.';
+
+  @override
+  String get salesInvoiceExchangeRateInvalid =>
+      'Enter a positive exchange rate.';
+
+  @override
+  String get salesInvoiceDiscountPercentage => 'Discount percentage';
+
+  @override
+  String get salesInvoiceTaxPercentage => 'Tax percentage';
+
+  @override
+  String get salesInvoiceNumberInvalid => 'Enter a valid non-negative number.';
+
+  @override
+  String salesInvoicePriceForLine(int lineNumber, String description) {
+    return 'Unit price per ton — line $lineNumber: $description';
+  }
+
+  @override
+  String get salesInvoiceLinePriceRequired =>
+      'Enter a unit price for every invoice line.';
+
+  @override
+  String get salesInvoiceSavePrices => 'Save prices';
+
+  @override
+  String get salesInvoicePriceSaved => 'Invoice prices saved.';
+
+  @override
+  String get salesInvoicePost => 'Post invoice';
+
+  @override
+  String get salesInvoicePostConfirm =>
+      'Post this invoice? A posted invoice cannot be repriced.';
+
+  @override
+  String get salesInvoicePosted => 'Invoice posted successfully.';
+
+  @override
+  String get salesInvoiceTotals => 'Totals';
+
+  @override
+  String get salesInvoiceSubtotal => 'Subtotal';
+
+  @override
+  String get salesInvoiceDiscount => 'Discount';
+
+  @override
+  String get salesInvoiceTax => 'Tax';
+
+  @override
+  String get salesInvoiceNet => 'Net amount';
+
+  @override
+  String get salesInvoiceBaseNet => 'Net amount in EGP';
+
+  @override
+  String get salesInvoiceQuantityTons => 'Quantity (metric tons)';
+
+  @override
+  String get salesInvoiceUnitPrice => 'Unit price per metric ton';
+
+  @override
+  String get salesInvoiceLineNet => 'Line net amount';
+
+  @override
+  String get salesInvoiceLineDiscount => 'Line discount';
+
+  @override
+  String get salesInvoiceLineTax => 'Line tax';
+
+  @override
+  String get salesInvoiceSubtotalEgp => 'Subtotal in EGP';
+
+  @override
+  String get salesInvoiceDiscountEgp => 'Discount in EGP';
+
+  @override
+  String get salesInvoiceTaxEgp => 'Tax in EGP';
+
+  @override
+  String get salesInvoiceNotPriced => 'Not priced';
 
   @override
   String get invoiceStatusPosted => 'Posted';

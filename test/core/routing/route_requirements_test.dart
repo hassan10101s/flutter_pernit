@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_pernit/core/constants/permissions.dart';
 import 'package:flutter_pernit/core/routing/route_requirements.dart';
 import 'package:flutter_pernit/core/routing/routes.dart';
 
@@ -47,4 +48,15 @@ void main() {
       expect(entry.value.routeName, entry.key);
     }
   });
+
+  test(
+    'sales invoices require invoice read permission, not an accounting group',
+    () {
+      final requirement = routeRequirements[Routes.salesInvoices]!;
+
+      expect(requirement.requiresLogin, isTrue);
+      expect(requirement.requiredPermissions, [Permissions.viewSalesInvoice]);
+      expect(requirement.requiredGroups, isEmpty);
+    },
+  );
 }

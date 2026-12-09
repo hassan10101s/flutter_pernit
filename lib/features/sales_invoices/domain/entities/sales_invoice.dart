@@ -1,87 +1,176 @@
 import 'package:equatable/equatable.dart';
 
-enum SalesInvoiceStatus { draft, posted, cancelled }
-
-enum SalesInvoiceSyncStatus { notReady, pending, synced, failed }
-
 class SalesInvoice extends Equatable {
   final int id;
   final String invoiceNo;
+  final String? sourceType;
+  final int? sourceLoadingId;
+  final int? rawMaterialSaleId;
   final int? salesOrder;
   final int customer;
   final String customerName;
-  final DateTime invoiceDate;
+  final DateTime? invoiceDate;
+  final String currencyCode;
+  final String? exchangeRate;
   final String totalAmount;
+  final String discountPercentage;
+  final String discountAmount;
+  final String taxPercentage;
   final String taxAmount;
   final String netAmount;
-  final SalesInvoiceStatus? status;
-  final String? notes;
-  final SalesInvoiceSyncStatus? syncStatus;
-  final String? syncError;
-  final DateTime? lastSyncAt;
-  final DateTime? createdAt;
-  final DateTime? updatedAt;
+  final String baseTotalAmount;
+  final String baseDiscountAmount;
+  final String baseTaxAmount;
+  final String baseNetAmount;
+  final String status;
+  final List<SalesInvoiceLine> lines;
 
   const SalesInvoice({
     required this.id,
     required this.invoiceNo,
+    this.sourceType,
+    this.sourceLoadingId,
+    this.rawMaterialSaleId,
     this.salesOrder,
     required this.customer,
     required this.customerName,
-    required this.invoiceDate,
+    this.invoiceDate,
+    required this.currencyCode,
+    this.exchangeRate,
     required this.totalAmount,
+    required this.discountPercentage,
+    required this.discountAmount,
+    required this.taxPercentage,
     required this.taxAmount,
     required this.netAmount,
-    this.status,
-    this.notes,
-    this.syncStatus,
-    this.syncError,
-    this.lastSyncAt,
-    this.createdAt,
-    this.updatedAt,
+    required this.baseTotalAmount,
+    required this.baseDiscountAmount,
+    required this.baseTaxAmount,
+    required this.baseNetAmount,
+    required this.status,
+    this.lines = const [],
   });
 
   @override
   List<Object?> get props => [
     id,
     invoiceNo,
+    sourceType,
+    sourceLoadingId,
+    rawMaterialSaleId,
     salesOrder,
     customer,
     customerName,
     invoiceDate,
+    currencyCode,
+    exchangeRate,
     totalAmount,
+    discountPercentage,
+    discountAmount,
+    taxPercentage,
     taxAmount,
     netAmount,
+    baseTotalAmount,
+    baseDiscountAmount,
+    baseTaxAmount,
+    baseNetAmount,
     status,
-    notes,
-    syncStatus,
-    syncError,
-    lastSyncAt,
-    createdAt,
-    updatedAt,
+    lines,
   ];
 }
 
-class SalesInvoiceDraft {
-  final String invoiceNo;
-  final int? salesOrder;
-  final int customer;
-  final DateTime invoiceDate;
+class SalesInvoiceLine extends Equatable {
+  final int id;
+  final int lineNumber;
+  final String itemType;
+  final int? productId;
+  final int? rawMaterialId;
+  final String description;
+  final String quantityTons;
+  final String? unitPrice;
   final String totalAmount;
+  final String discountAmount;
   final String taxAmount;
   final String netAmount;
-  final SalesInvoiceStatus? status;
-  final String? notes;
 
-  const SalesInvoiceDraft({
-    required this.invoiceNo,
-    this.salesOrder,
-    required this.customer,
-    required this.invoiceDate,
+  const SalesInvoiceLine({
+    required this.id,
+    required this.lineNumber,
+    required this.itemType,
+    this.productId,
+    this.rawMaterialId,
+    required this.description,
+    required this.quantityTons,
+    this.unitPrice,
     required this.totalAmount,
+    required this.discountAmount,
     required this.taxAmount,
     required this.netAmount,
-    this.status,
-    this.notes,
   });
+
+  @override
+  List<Object?> get props => [
+    id,
+    lineNumber,
+    itemType,
+    productId,
+    rawMaterialId,
+    description,
+    quantityTons,
+    unitPrice,
+    totalAmount,
+    discountAmount,
+    taxAmount,
+    netAmount,
+  ];
+}
+
+class SalesInvoicePage extends Equatable {
+  final List<SalesInvoice> items;
+  final int totalCount;
+  final bool hasMore;
+
+  const SalesInvoicePage({
+    required this.items,
+    required this.totalCount,
+    required this.hasMore,
+  });
+
+  @override
+  List<Object?> get props => [items, totalCount, hasMore];
+}
+
+class SalesInvoiceLinePrice extends Equatable {
+  final int lineId;
+  final String unitPrice;
+
+  const SalesInvoiceLinePrice({required this.lineId, required this.unitPrice});
+
+  @override
+  List<Object?> get props => [lineId, unitPrice];
+}
+
+class SalesInvoicePricing extends Equatable {
+  final String currencyCode;
+  final String? exchangeRate;
+  final String discountPercentage;
+  final String taxPercentage;
+  final List<SalesInvoiceLinePrice> linePrices;
+
+  const SalesInvoicePricing({
+    required this.currencyCode,
+    this.exchangeRate,
+    required this.discountPercentage,
+    required this.taxPercentage,
+    required this.linePrices,
+  });
+
+  @override
+  List<Object?> get props => [
+    currencyCode,
+    exchangeRate,
+    discountPercentage,
+    taxPercentage,
+    linePrices,
+  ];
 }

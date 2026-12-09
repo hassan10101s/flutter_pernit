@@ -7,17 +7,7 @@ class LoadSalesInvoicesUseCase {
 
   LoadSalesInvoicesUseCase(this._repository);
 
-  Future<ApiResult<List<SalesInvoice>>> call({
-    int page = 1,
-    String? search,
-    SalesInvoiceStatus? status,
-    SalesInvoiceSyncStatus? syncStatus,
-  }) {
-    return _repository.fetchSalesInvoices(
-      page: page,
-      search: search,
-      status: status,
-      syncStatus: syncStatus,
-    );
+  Future<ApiResult<SalesInvoicePage>> call({int page = 1, String? search}) {
+    return _repository.fetchSalesInvoices(page: page, search: search);
   }
 }

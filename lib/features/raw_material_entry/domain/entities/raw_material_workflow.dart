@@ -21,19 +21,21 @@ class RawMaterialEntryPage extends Equatable {
 
 class SamplingRecord extends Equatable {
   final int id;
+  final int? takenById;
   final String takenBy;
   final DateTime takenAt;
   final String sampleNo;
 
   const SamplingRecord({
     required this.id,
+    this.takenById,
     required this.takenBy,
     required this.takenAt,
     required this.sampleNo,
   });
 
   @override
-  List<Object?> get props => [id, takenBy, takenAt, sampleNo];
+  List<Object?> get props => [id, takenById, takenBy, takenAt, sampleNo];
 }
 
 class QcRecord extends Equatable {
@@ -78,6 +80,8 @@ class RawMaterialSample extends Equatable {
   final String? sampleNumber;
   final String status;
   final DateTime? createdAt;
+  final int? takenById;
+  final String? takenByName;
 
   const RawMaterialSample({
     required this.id,
@@ -86,6 +90,8 @@ class RawMaterialSample extends Equatable {
     required this.sampleNumber,
     required this.status,
     required this.createdAt,
+    this.takenById,
+    this.takenByName,
   });
 
   bool get isCompleted => status == 'completed';
@@ -98,6 +104,8 @@ class RawMaterialSample extends Equatable {
     sampleNumber,
     status,
     createdAt,
+    takenById,
+    takenByName,
   ];
 }
 

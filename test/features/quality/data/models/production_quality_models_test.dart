@@ -109,6 +109,33 @@ void main() {
       },
     );
 
+    test('prefers full sampled-by names and preserves actor id', () {
+      final model = ProductionLabSampleModel.fromJson({
+        'id': 1,
+        'production_order': 100,
+        'sampled_by': 24,
+        'sampled_by_name': 'Amina Hassan',
+        'taken_by_name': 'Legacy Full Name',
+        'created_at': '2026-07-01T14:30:00Z',
+      });
+
+      expect(model.takenById, 24);
+      expect(model.takenByName, 'Amina Hassan');
+    });
+
+    test('reads taken_by_name when sampled_by_name is absent', () {
+      final model = ProductionLabSampleModel.fromJson({
+        'id': 1,
+        'production_order': 100,
+        'taken_by': 24,
+        'taken_by_name': 'Amina Hassan',
+        'created_at': '2026-07-01T14:30:00Z',
+      });
+
+      expect(model.takenById, 24);
+      expect(model.takenByName, 'Amina Hassan');
+    });
+
     test('toJson sends production_order only', () {
       final model = ProductionLabSampleModel(
         id: 1,

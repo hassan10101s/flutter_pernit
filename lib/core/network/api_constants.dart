@@ -125,6 +125,14 @@ class ApiConstants {
     return '$receivedRawMaterials$batchId/$action/';
   }
 
+  static String salesInvoice(int invoiceId) {
+    return '$salesInvoices$invoiceId/';
+  }
+
+  static String salesInvoiceAction(int invoiceId, String action) {
+    return '$salesInvoices$invoiceId/$action/';
+  }
+
   static const addProductStock = '${erpBasePath}inventory-products/add-stock/';
 
   // Notifications

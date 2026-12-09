@@ -4537,17 +4537,209 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get salesInvoiceAmount;
 
-  /// No description provided for @salesInvoiceCreate.
+  /// No description provided for @salesInvoiceDetails.
   ///
   /// In en, this message translates to:
-  /// **'Add Invoice'**
-  String get salesInvoiceCreate;
+  /// **'Invoice details'**
+  String get salesInvoiceDetails;
 
-  /// No description provided for @salesInvoiceDeleteConfirm.
+  /// No description provided for @salesInvoiceLines.
   ///
   /// In en, this message translates to:
-  /// **'Delete this invoice?'**
-  String get salesInvoiceDeleteConfirm;
+  /// **'Invoice lines'**
+  String get salesInvoiceLines;
+
+  /// No description provided for @salesInvoiceNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice has no lines.'**
+  String get salesInvoiceNoLines;
+
+  /// No description provided for @salesInvoiceSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get salesInvoiceSource;
+
+  /// No description provided for @salesInvoicePricing.
+  ///
+  /// In en, this message translates to:
+  /// **'Set invoice prices'**
+  String get salesInvoicePricing;
+
+  /// No description provided for @salesInvoiceCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency code'**
+  String get salesInvoiceCurrency;
+
+  /// No description provided for @salesInvoiceExchangeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rate to EGP'**
+  String get salesInvoiceExchangeRate;
+
+  /// No description provided for @salesInvoiceCurrencyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a three-letter currency code.'**
+  String get salesInvoiceCurrencyInvalid;
+
+  /// No description provided for @salesInvoiceExchangeRateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive exchange rate.'**
+  String get salesInvoiceExchangeRateInvalid;
+
+  /// No description provided for @salesInvoiceDiscountPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount percentage'**
+  String get salesInvoiceDiscountPercentage;
+
+  /// No description provided for @salesInvoiceTaxPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax percentage'**
+  String get salesInvoiceTaxPercentage;
+
+  /// No description provided for @salesInvoiceNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid non-negative number.'**
+  String get salesInvoiceNumberInvalid;
+
+  /// No description provided for @salesInvoicePriceForLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price per ton — line {lineNumber}: {description}'**
+  String salesInvoicePriceForLine(int lineNumber, String description);
+
+  /// No description provided for @salesInvoiceLinePriceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unit price for every invoice line.'**
+  String get salesInvoiceLinePriceRequired;
+
+  /// No description provided for @salesInvoiceSavePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Save prices'**
+  String get salesInvoiceSavePrices;
+
+  /// No description provided for @salesInvoicePriceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice prices saved.'**
+  String get salesInvoicePriceSaved;
+
+  /// No description provided for @salesInvoicePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post invoice'**
+  String get salesInvoicePost;
+
+  /// No description provided for @salesInvoicePostConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Post this invoice? A posted invoice cannot be repriced.'**
+  String get salesInvoicePostConfirm;
+
+  /// No description provided for @salesInvoicePosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice posted successfully.'**
+  String get salesInvoicePosted;
+
+  /// No description provided for @salesInvoiceTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals'**
+  String get salesInvoiceTotals;
+
+  /// No description provided for @salesInvoiceSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get salesInvoiceSubtotal;
+
+  /// No description provided for @salesInvoiceDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get salesInvoiceDiscount;
+
+  /// No description provided for @salesInvoiceTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get salesInvoiceTax;
+
+  /// No description provided for @salesInvoiceNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net amount'**
+  String get salesInvoiceNet;
+
+  /// No description provided for @salesInvoiceBaseNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net amount in EGP'**
+  String get salesInvoiceBaseNet;
+
+  /// No description provided for @salesInvoiceQuantityTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity (metric tons)'**
+  String get salesInvoiceQuantityTons;
+
+  /// No description provided for @salesInvoiceUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price per metric ton'**
+  String get salesInvoiceUnitPrice;
+
+  /// No description provided for @salesInvoiceLineNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Line net amount'**
+  String get salesInvoiceLineNet;
+
+  /// No description provided for @salesInvoiceLineDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Line discount'**
+  String get salesInvoiceLineDiscount;
+
+  /// No description provided for @salesInvoiceLineTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Line tax'**
+  String get salesInvoiceLineTax;
+
+  /// No description provided for @salesInvoiceSubtotalEgp.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal in EGP'**
+  String get salesInvoiceSubtotalEgp;
+
+  /// No description provided for @salesInvoiceDiscountEgp.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount in EGP'**
+  String get salesInvoiceDiscountEgp;
+
+  /// No description provided for @salesInvoiceTaxEgp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax in EGP'**
+  String get salesInvoiceTaxEgp;
+
+  /// No description provided for @salesInvoiceNotPriced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not priced'**
+  String get salesInvoiceNotPriced;
 
   /// No description provided for @invoiceStatusPosted.
   ///

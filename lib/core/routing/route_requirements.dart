@@ -172,7 +172,7 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.salesInvoices: RouteRequirement(
     routeName: Routes.salesInvoices,
     requiresLogin: true,
-    requiredGroups: UserGroups.accountingRoles,
+    requiredPermissions: [Permissions.viewSalesInvoice],
   ),
 };
 

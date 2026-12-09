@@ -56,7 +56,10 @@ class ProductionLabSampleModel {
       quantityTaken: json['quantity_taken'] as String?,
       status: json['status'] as String? ?? 'pending',
       takenById: takenById,
-      takenByName: json['sampled_by_name'] as String? ?? takenByName,
+      takenByName:
+          json['sampled_by_name'] as String? ??
+          json['taken_by_name'] as String? ??
+          takenByName,
       takenAtRaw: json['sampled_at'] as String? ?? json['taken_at'] as String?,
       createdAtRaw: json['created_at'] as String? ?? '',
     );

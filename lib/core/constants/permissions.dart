@@ -40,6 +40,9 @@ class Permissions {
   static const addSalesOrderDetail = 'erpsystem.add_salesorderdetail';
   static const changeSalesOrderDetail = 'erpsystem.change_salesorderdetail';
   static const deleteSalesOrderDetail = 'erpsystem.delete_salesorderdetail';
+  static const viewSalesInvoice = 'erpsystem.view_salesinvoice';
+  static const changeSalesInvoice = 'erpsystem.change_salesinvoice';
+  static const postSalesInvoice = 'erpsystem.post_salesinvoice';
 
   // Products
   static const viewProduct = 'erpsystem.view_product';

@@ -2404,10 +2404,110 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salesInvoiceAmount => 'الإجمالي';
 
   @override
-  String get salesInvoiceCreate => 'إضافة فاتورة';
+  String get salesInvoiceDetails => 'تفاصيل الفاتورة';
 
   @override
-  String get salesInvoiceDeleteConfirm => 'حذف هذه الفاتورة؟';
+  String get salesInvoiceLines => 'بنود الفاتورة';
+
+  @override
+  String get salesInvoiceNoLines => 'لا تحتوي هذه الفاتورة على بنود.';
+
+  @override
+  String get salesInvoiceSource => 'المصدر';
+
+  @override
+  String get salesInvoicePricing => 'تحديد أسعار الفاتورة';
+
+  @override
+  String get salesInvoiceCurrency => 'رمز العملة';
+
+  @override
+  String get salesInvoiceExchangeRate => 'سعر الصرف إلى الجنيه المصري';
+
+  @override
+  String get salesInvoiceCurrencyInvalid => 'أدخل رمز عملة من ثلاثة أحرف.';
+
+  @override
+  String get salesInvoiceExchangeRateInvalid => 'أدخل سعر صرف موجبًا.';
+
+  @override
+  String get salesInvoiceDiscountPercentage => 'نسبة الخصم';
+
+  @override
+  String get salesInvoiceTaxPercentage => 'نسبة الضريبة';
+
+  @override
+  String get salesInvoiceNumberInvalid => 'أدخل رقمًا صالحًا غير سالب.';
+
+  @override
+  String salesInvoicePriceForLine(int lineNumber, String description) {
+    return 'سعر الطن — البند $lineNumber: $description';
+  }
+
+  @override
+  String get salesInvoiceLinePriceRequired =>
+      'أدخل سعر الوحدة لكل بند في الفاتورة.';
+
+  @override
+  String get salesInvoiceSavePrices => 'حفظ الأسعار';
+
+  @override
+  String get salesInvoicePriceSaved => 'تم حفظ أسعار الفاتورة.';
+
+  @override
+  String get salesInvoicePost => 'ترحيل الفاتورة';
+
+  @override
+  String get salesInvoicePostConfirm =>
+      'هل تريد ترحيل الفاتورة؟ لا يمكن إعادة تسعير الفاتورة بعد ترحيلها.';
+
+  @override
+  String get salesInvoicePosted => 'تم ترحيل الفاتورة بنجاح.';
+
+  @override
+  String get salesInvoiceTotals => 'الإجماليات';
+
+  @override
+  String get salesInvoiceSubtotal => 'الإجمالي قبل الخصم والضريبة';
+
+  @override
+  String get salesInvoiceDiscount => 'الخصم';
+
+  @override
+  String get salesInvoiceTax => 'الضريبة';
+
+  @override
+  String get salesInvoiceNet => 'الصافي';
+
+  @override
+  String get salesInvoiceBaseNet => 'الصافي بالجنيه المصري';
+
+  @override
+  String get salesInvoiceQuantityTons => 'الكمية (طن متري)';
+
+  @override
+  String get salesInvoiceUnitPrice => 'سعر الطن المتري';
+
+  @override
+  String get salesInvoiceLineNet => 'صافي البند';
+
+  @override
+  String get salesInvoiceLineDiscount => 'خصم البند';
+
+  @override
+  String get salesInvoiceLineTax => 'ضريبة البند';
+
+  @override
+  String get salesInvoiceSubtotalEgp => 'الإجمالي بالجنيه المصري';
+
+  @override
+  String get salesInvoiceDiscountEgp => 'الخصم بالجنيه المصري';
+
+  @override
+  String get salesInvoiceTaxEgp => 'الضريبة بالجنيه المصري';
+
+  @override
+  String get salesInvoiceNotPriced => 'غير مسعّر';
 
   @override
   String get invoiceStatusPosted => 'مرسلة';
