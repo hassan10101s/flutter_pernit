@@ -1220,6 +1220,18 @@ abstract class AppLocalizations {
   /// **'{count} samples taken'**
   String rawQualitySampleCount(int count);
 
+  /// No description provided for @rawQualitySampleCountConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Current sample count: {count}'**
+  String rawQualitySampleCountConfirmation(int count);
+
+  /// No description provided for @rawQualityTakeAnotherSamplePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like to take another sample?'**
+  String get rawQualityTakeAnotherSamplePrompt;
+
   /// No description provided for @rawQualityTakeAnotherSample.
   ///
   /// In en, this message translates to:
@@ -1478,11 +1490,11 @@ abstract class AppLocalizations {
   /// **'Waiting for the previous required step'**
   String get rawReceivingWaitingPrevious;
 
-  /// No description provided for @rawWorkflowActorId.
+  /// No description provided for @rawWorkflowActor.
   ///
   /// In en, this message translates to:
-  /// **'User #{actorId}'**
-  String rawWorkflowActorId(int actorId);
+  /// **'User'**
+  String get rawWorkflowActor;
 
   /// No description provided for @rawReceivingAwaitingRelease.
   ///
@@ -2096,6 +2108,12 @@ abstract class AppLocalizations {
   /// **'Decision'**
   String get cardStepperDecision;
 
+  /// No description provided for @cardStepperVehicleExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle exit'**
+  String get cardStepperVehicleExit;
+
   /// No description provided for @cardStepperRejected.
   ///
   /// In en, this message translates to:
@@ -2107,6 +2125,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approved'**
   String get cardStepperApproved;
+
+  /// No description provided for @cardStepperCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get cardStepperCompleted;
 
   /// No description provided for @cardStepperPending.
   ///

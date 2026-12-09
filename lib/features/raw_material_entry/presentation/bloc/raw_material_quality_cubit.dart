@@ -161,6 +161,22 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState>
     }
   }
 
+  Future<List<RawMaterialSample>?> loadSamplesForBatch(int batchId) async {
+    _emitWorking(
+      RawMaterialQualityAction.loadingAnalysis,
+      activeBatchId: batchId,
+    );
+    final result = await _loadEverySampleForBatch(batchId);
+    switch (result) {
+      case ApiSuccess<List<RawMaterialSample>>(data: final samples):
+        _emitLoaded();
+        return samples;
+      case ApiFailure<List<RawMaterialSample>>(failure: final failure):
+        _emitError(failure, activeBatchId: batchId);
+        return null;
+    }
+  }
+
   @override
   Future<void> reload() => load(keepCurrentData: false);
 

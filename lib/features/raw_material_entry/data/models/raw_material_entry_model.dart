@@ -147,7 +147,10 @@ EntryMetadata? _parseMetadata(Map<String, dynamic>? json) {
   final samplingJson = readList(json['sampling_history']);
   for (final item in samplingJson) {
     if (item is Map<String, dynamic>) {
-      final takenAt = DateTime.tryParse(readString(item['taken_at']) ?? '');
+      final takenAt =
+          readDate(item['taken_at']) ??
+          readDate(item['created_at']) ??
+          readDate(item['updated_at']);
       if (takenAt == null) continue;
       samplingHistory.add(
         SamplingRecord(
@@ -164,13 +167,17 @@ EntryMetadata? _parseMetadata(Map<String, dynamic>? json) {
   final qcJson = readList(json['qc_history']);
   for (final item in qcJson) {
     if (item is Map<String, dynamic>) {
-      final timestamp = DateTime.tryParse(readString(item['timestamp']) ?? '');
+      final timestamp =
+          readDate(item['timestamp']) ??
+          readDate(item['checked_at']) ??
+          readDate(item['created_at']) ??
+          readDate(item['updated_at']);
       if (timestamp == null) continue;
       qcHistory.add(
         QcRecord(
           qcId: readInt(item['qc_id']) ?? 0,
           checkedByName: readString(item['checked_by_name']) ?? '-',
-          qcStatus: readString(item['qc_status']) ?? '-',
+          qcStatus: readString(item['qc_status'] ?? item['status']) ?? '-',
           timestamp: timestamp,
           comments: readString(item['comments']),
         ),
@@ -182,5 +189,3 @@ EntryMetadata? _parseMetadata(Map<String, dynamic>? json) {
 
   return EntryMetadata(samplingHistory: samplingHistory, qcHistory: qcHistory);
 }
-
-

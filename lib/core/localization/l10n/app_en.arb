@@ -309,6 +309,15 @@
       }
     }
   },
+  "rawQualitySampleCountConfirmation": "Current sample count: {count}",
+  "@rawQualitySampleCountConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rawQualityTakeAnotherSamplePrompt": "Would you like to take another sample?",
   "rawQualityTakeAnotherSample": "Take sample",
   "rawQualityEditAnalysis": "Edit analysis",
   "rawAnalysisTitle": "Complete sample analysis",
@@ -404,14 +413,7 @@
   "rawReceivingAwaitingWeight": "Awaiting weight",
   "rawReceivingAwaitingStorage": "Accepted — awaiting storage data",
   "rawReceivingWaitingPrevious": "Waiting for the previous required step",
-  "rawWorkflowActorId": "User #{actorId}",
-  "@rawWorkflowActorId": {
-    "placeholders": {
-      "actorId": {
-        "type": "int"
-      }
-    }
-  },
+  "rawWorkflowActor": "User",
   "rawReceivingAwaitingRelease": "Awaiting vehicle release",
   "rawReceivingComplete": "Receiving complete",
   "rawReceivingRecordWeight": "Record scale weight",
@@ -567,8 +569,10 @@
   "cardStepperLab": "Lab",
   "cardStepperQc": "QC",
   "cardStepperDecision": "Decision",
+  "cardStepperVehicleExit": "Vehicle exit",
   "cardStepperRejected": "Rejected",
   "cardStepperApproved": "Approved",
+  "cardStepperCompleted": "Completed",
   "cardStepperPending": "Pending",
   "cardStepperProcessing": "Processing",
   "cardStepperBy": "By: {name}",

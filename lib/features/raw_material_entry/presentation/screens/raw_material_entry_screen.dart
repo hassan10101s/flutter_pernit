@@ -7,8 +7,7 @@ import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
-import '../../../../design_system/widgets/pernit_button.dart';
-import '../../../../design_system/widgets/pernit_panel_header.dart';
+import '../../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../bloc/raw_material_entry_cubit.dart';
 import '../bloc/raw_material_entry_state.dart';
@@ -54,58 +53,58 @@ class _RawMaterialEntryView extends StatelessWidget {
 
         return ColoredBox(
           color: PernitColors.background,
-          child: RefreshIndicator(
-            onRefresh: cubit.load,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.all(20.r),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 1100.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PernitPanelHeader(
-                        icon: Icons.move_to_inbox_outlined,
-                        title: l10n.entryTitle,
-                        subtitle: l10n.entrySubtitle,
-                      ),
-                      SizedBox(height: 14.h),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: PernitButton(
-                          label: l10n.entrySubmit,
-                          icon: Icons.add_rounded,
-                          fullWidth: false,
-                          onPressed: () => _openEntrySheet(
-                            context,
-                            state: state,
-                            isSubmitting: isSubmitting,
-                            isRefreshing: isRefreshing,
-                            onRefresh: cubit.refreshLookups,
-                            onSubmit: cubit.submit,
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                onRefresh: cubit.load,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(20.r, 20.r, 20.r, 96.r),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 1100.w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RawMaterialEntryStatusFilterBar(
+                            selectedStatus: state.selectedStatus,
+                            selectedDatePreset: cubit.datePreset,
+                            onStatusSelected: cubit.selectStatus,
+                            onDatePresetSelected: cubit.selectDatePreset,
+                            onCustomDateSelected: () =>
+                                _selectCustomDate(context, cubit),
                           ),
-                        ),
+                          SizedBox(height: 12.h),
+                          RawMaterialEntryContent(
+                            state: state,
+                            onRetry: cubit.load,
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 14.h),
-                      RawMaterialEntryStatusFilterBar(
-                        selectedStatus: state.selectedStatus,
-                        selectedDatePreset: cubit.datePreset,
-                        onStatusSelected: cubit.selectStatus,
-                        onDatePresetSelected: cubit.selectDatePreset,
-                        onCustomDateSelected: () =>
-                            _selectCustomDate(context, cubit),
-                      ),
-                      SizedBox(height: 12.h),
-                      RawMaterialEntryContent(
-                        state: state,
-                        onRetry: cubit.load,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+              PositionedDirectional(
+                end: 16.w,
+                bottom: 16.h,
+                child: PernitFloatingActionButton(
+                  icon: Icons.add_rounded,
+                  tooltip: l10n.entrySubmit,
+                  heroTag: 'raw-material-entry-add',
+                  onPressed: isSubmitting
+                      ? null
+                      : () => _openEntrySheet(
+                          context,
+                          state: state,
+                          isSubmitting: isSubmitting,
+                          isRefreshing: isRefreshing,
+                          onRefresh: cubit.refreshLookups,
+                          onSubmit: cubit.submit,
+                        ),
+                ),
+              ),
+            ],
           ),
         );
       },

@@ -19,6 +19,8 @@ class RawMaterialWorkflowCard extends StatelessWidget {
   final VoidCallback? onAction;
   final List<String> blockers;
   final WorkflowInfo? workflow;
+  final Set<String> tappableStepCodes;
+  final ValueChanged<String>? onStepTap;
 
   const RawMaterialWorkflowCard({
     super.key,
@@ -31,6 +33,8 @@ class RawMaterialWorkflowCard extends StatelessWidget {
     this.onAction,
     this.blockers = const [],
     this.workflow,
+    this.tappableStepCodes = const {},
+    this.onStepTap,
   });
 
   @override
@@ -123,7 +127,11 @@ class RawMaterialWorkflowCard extends StatelessWidget {
           ),
           if (workflow != null && workflow!.steps.isNotEmpty) ...[
             SizedBox(height: 14.h),
-            _WorkflowSteps(workflow: workflow!),
+            _WorkflowSteps(
+              workflow: workflow!,
+              tappableStepCodes: tappableStepCodes,
+              onStepTap: onStepTap,
+            ),
           ],
           if (actionLabel != null) ...[
             SizedBox(height: 14.h),
@@ -184,18 +192,25 @@ class _WorkflowSteps extends StatelessWidget {
   ];
 
   final WorkflowInfo workflow;
+  final Set<String> tappableStepCodes;
+  final ValueChanged<String>? onStepTap;
 
-  const _WorkflowSteps({required this.workflow});
+  const _WorkflowSteps({
+    required this.workflow,
+    required this.tappableStepCodes,
+    this.onStepTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final nextStep = workflow.nextIncompleteStep;
+    final nextVisibleStep = _order.indexOf(nextStep ?? '');
     final visibleOrder = workflow.status == 'rejected'
         ? _order.take(4).toList(growable: false)
-        : nextStep == null
+        : nextVisibleStep == -1
         ? _order
-        : _order.take(_order.indexOf(nextStep) + 1).toList(growable: false);
+        : _order.take(nextVisibleStep + 1).toList(growable: false);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -203,15 +218,29 @@ class _WorkflowSteps extends StatelessWidget {
         children: [
           for (var index = 0; index < visibleOrder.length; index++) ...[
             _WorkflowStepTile(
+              icon: _icon(visibleOrder[index]),
               label: _label(l10n, visibleOrder[index]),
+              detail: _detail(
+                l10n,
+                visibleOrder[index],
+                workflow.step(visibleOrder[index]),
+              ),
               step: workflow.step(visibleOrder[index]),
+              isRejected: workflow.status == 'rejected',
+              onTap:
+                  onStepTap == null ||
+                      !tappableStepCodes.contains(visibleOrder[index])
+                  ? null
+                  : () => onStepTap!(visibleOrder[index]),
             ),
             if (index != visibleOrder.length - 1)
               Container(
                 width: 18.w,
                 height: 2,
                 margin: EdgeInsets.only(top: 15.h),
-                color: workflow.step(visibleOrder[index])?.completed == true
+                color: workflow.status == 'rejected'
+                    ? PernitColors.danger
+                    : workflow.step(visibleOrder[index])?.completed == true
                     ? PernitColors.success
                     : PernitColors.borderMuted,
               ),
@@ -228,16 +257,59 @@ class _WorkflowSteps extends StatelessWidget {
     'quality_acceptance' => l10n.cardStepperDecision,
     'storage' => l10n.rawReceivingRecordStorage,
     'weight' => l10n.rawReceivingRecordWeight,
-    'vehicle_release' => l10n.rawReceivingReleaseVehicle,
+    'vehicle_release' => l10n.cardStepperVehicleExit,
     _ => code,
   };
+
+  IconData _icon(String code) => switch (code) {
+    'basic_information' => Icons.local_shipping_outlined,
+    'sample' => Icons.science_outlined,
+    'laboratory_tests' => Icons.biotech_outlined,
+    'quality_acceptance' => Icons.gavel_outlined,
+    'storage' => Icons.warehouse_outlined,
+    'weight' => Icons.scale_outlined,
+    'vehicle_release' => Icons.exit_to_app_rounded,
+    _ => Icons.more_horiz_rounded,
+  };
+
+  String _detail(AppLocalizations l10n, String code, WorkflowStep? step) {
+    if (workflow.status == 'rejected' && code == 'quality_acceptance') {
+      return l10n.rawQualityRejected;
+    }
+    if (step?.completed == true) {
+      return switch (code) {
+        'quality_acceptance' => l10n.cardStepperApproved,
+        'storage' => l10n.rawReceivingStorageSuccess,
+        'weight' => l10n.rawWorkflowInventoryReceived,
+        'vehicle_release' => l10n.rawReceivingComplete,
+        _ => l10n.cardStepperCompleted,
+      };
+    }
+    return switch (code) {
+      'storage' => l10n.rawReceivingAwaitingStorage,
+      'weight' => l10n.rawWorkflowAwaitingWeight,
+      'vehicle_release' => l10n.rawReceivingAwaitingRelease,
+      _ => l10n.cardStepperPending,
+    };
+  }
 }
 
 class _WorkflowStepTile extends StatelessWidget {
+  final IconData icon;
   final String label;
+  final String detail;
   final WorkflowStep? step;
+  final bool isRejected;
+  final VoidCallback? onTap;
 
-  const _WorkflowStepTile({required this.label, required this.step});
+  const _WorkflowStepTile({
+    required this.icon,
+    required this.label,
+    required this.detail,
+    required this.step,
+    required this.isRejected,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -245,28 +317,35 @@ class _WorkflowStepTile extends StatelessWidget {
     final timestamp = step?.at?.toLocal();
     final actorId = step?.actorId;
     final l10n = AppLocalizations.of(context)!;
+    final circleColor = isRejected
+        ? PernitColors.danger
+        : completed
+        ? PernitColors.success
+        : PernitColors.borderMuted;
     return SizedBox(
       width: 94.w,
       child: Column(
         children: [
-          Container(
-            width: 32.r,
-            height: 32.r,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: completed ? PernitColors.success : PernitColors.surface,
-              border: Border.all(
-                color: completed
-                    ? PernitColors.success
-                    : PernitColors.borderMuted,
+          Material(
+            color: isRejected || completed ? circleColor : PernitColors.surface,
+            shape: CircleBorder(side: BorderSide(color: circleColor)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              splashColor: circleColor.withValues(alpha: 0.22),
+              highlightColor: circleColor.withValues(alpha: 0.12),
+              child: SizedBox(
+                width: 32.r,
+                height: 32.r,
+                child: Icon(
+                  icon,
+                  size: 18.r,
+                  color: isRejected || completed
+                      ? PernitColors.textInverse
+                      : PernitColors.textSubtle,
+                ),
               ),
-            ),
-            child: Icon(
-              completed ? Icons.check_rounded : Icons.more_horiz_rounded,
-              size: 18.r,
-              color: completed
-                  ? PernitColors.textInverse
-                  : PernitColors.textSubtle,
             ),
           ),
           SizedBox(height: 4.h),
@@ -276,7 +355,25 @@ class _WorkflowStepTile extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: completed ? PernitColors.success : PernitColors.textSubtle,
+              color: isRejected
+                  ? PernitColors.danger
+                  : completed
+                  ? PernitColors.success
+                  : PernitColors.textSubtle,
+            ),
+          ),
+          Text(
+            detail,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 9.sp,
+              color: isRejected
+                  ? PernitColors.danger
+                  : completed
+                  ? PernitColors.textMuted
+                  : PernitColors.textSubtle,
             ),
           ),
           if (timestamp != null)
@@ -296,15 +393,12 @@ class _WorkflowStepTile extends StatelessWidget {
               ),
             ),
           if (actorId != null)
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                l10n.rawWorkflowActorId(actorId),
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 9.sp,
-                  color: PernitColors.textMuted,
-                ),
+            Text(
+              l10n.rawWorkflowActor,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontSize: 9.sp,
+                color: PernitColors.textMuted,
               ),
             ),
         ],

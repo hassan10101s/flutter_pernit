@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_pernit/core/localization/generated/app_localizations.dart';
+import 'package:flutter_pernit/design_system/tokens/pernit_colors.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry.dart';
+import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_workflow.dart';
 import 'package:flutter_pernit/features/raw_material_entry/presentation/widgets/raw_material_entry_card.dart';
 
 void main() {
@@ -12,7 +15,9 @@ void main() {
     expect(find.text('RECORD WAREHOUSE AND LOT'), findsOneWidget);
     expect(find.text('Accepted — awaiting storage data'), findsOneWidget);
     expect(find.text('INVENTORY'), findsOneWidget);
-    expect(find.text('RELEASE VEHICLE'), findsOneWidget);
+    expect(find.text('VEHICLE EXIT'), findsOneWidget);
+    expect(find.text('RELEASE VEHICLE'), findsNothing);
+    expect(find.text('Completed'), findsNWidgets(2));
     expect(find.text('Pending'), findsWidgets);
 
     await tester.pumpWidget(
@@ -29,6 +34,73 @@ void main() {
 
     expect(find.text('Received into inventory'), findsOneWidget);
     expect(find.text('Awaiting vehicle release'), findsOneWidget);
+  });
+
+  testWidgets('rejected entry marks every progress circle red', (tester) async {
+    await tester.pumpWidget(
+      _app(_entry.copyWith(status: RawMaterialEntryStatus.rejected)),
+    );
+    await tester.pumpAndSettle();
+
+    final circles = tester.widgetList<Container>(find.byType(Container)).where((
+      container,
+    ) {
+      final decoration = container.decoration;
+      return decoration is BoxDecoration &&
+          decoration.shape == BoxShape.circle &&
+          container.constraints?.maxWidth == 40;
+    }).toList();
+
+    expect(circles, hasLength(7));
+    for (final circle in circles) {
+      expect((circle.decoration! as BoxDecoration).color, PernitColors.danger);
+    }
+    expect(find.text('Pending'), findsNothing);
+  });
+
+  testWidgets('shows a generic user label without exposing the user id', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_entry.copyWith(receivedById: 42)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('User'), findsWidgets);
+    expect(find.text('User #42'), findsNothing);
+  });
+
+  testWidgets('shows sampler and decision names with their timestamps', (
+    tester,
+  ) async {
+    final sampleTime = DateTime.utc(2026, 7, 14, 8);
+    final decisionTime = DateTime.utc(2026, 7, 14, 10);
+    final entry = _entry.copyWith(
+      status: RawMaterialEntryStatus.rejected,
+      metadata: EntryMetadata(
+        samplingHistory: [
+          SamplingRecord(
+            id: 1,
+            takenBy: 'Sam Rivera',
+            takenAt: sampleTime,
+            sampleNo: 'S-1',
+          ),
+        ],
+        qcHistory: [
+          QcRecord(
+            qcId: 1,
+            checkedByName: 'QA Reviewer',
+            qcStatus: 'rejected',
+            timestamp: decisionTime,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_app(entry));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('By: Sam Rivera'), findsOneWidget);
+    expect(find.textContaining('Rejected - By: QA Reviewer'), findsOneWidget);
+    expect(find.text(DateFormat.j().format(sampleTime)), findsOneWidget);
+    expect(find.text(DateFormat.j().format(decisionTime)), findsOneWidget);
   });
 }
 
@@ -69,10 +141,13 @@ const _entry = RawMaterialEntry(
 
 extension on RawMaterialEntry {
   RawMaterialEntry copyWith({
+    RawMaterialEntryStatus? status,
+    int? receivedById,
     bool? isInStock,
     double? measuredQuantity,
     DateTime? measuredAt,
     DateTime? warehouseEnteredAt,
+    EntryMetadata? metadata,
   }) {
     return RawMaterialEntry(
       id: id,
@@ -84,7 +159,7 @@ extension on RawMaterialEntry {
       quantityFromSupplier: quantityFromSupplier,
       unitName: unitName,
       warehouseName: warehouseName,
-      status: status,
+      status: status ?? this.status,
       isSampled: isSampled,
       isLabDone: isLabDone,
       isQcDone: isQcDone,
@@ -98,8 +173,10 @@ extension on RawMaterialEntry {
       lotNo: lotNo,
       expiryDate: expiryDate,
       createdAt: createdAt,
+      receivedById: receivedById ?? this.receivedById,
       measuredAt: measuredAt ?? this.measuredAt,
       warehouseEnteredAt: warehouseEnteredAt ?? this.warehouseEnteredAt,
+      metadata: metadata ?? this.metadata,
     );
   }
 }

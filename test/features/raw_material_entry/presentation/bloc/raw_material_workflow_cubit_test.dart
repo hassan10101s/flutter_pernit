@@ -14,7 +14,7 @@ import 'package:flutter_pernit/features/raw_material_entry/presentation/bloc/raw
 import 'package:flutter_pernit/features/raw_material_entry/presentation/bloc/raw_material_quality_state.dart';
 
 void main() {
-  test('quality workflow takes another sample then reloads data', () async {
+  test('quality workflow allows repeated sample creation', () async {
     final repository = _WorkflowRepository();
     final cubit = _qualityCubit(repository);
     await cubit.load();
@@ -29,12 +29,29 @@ void main() {
         ),
         isA<RawMaterialQualityLoading>(),
         isA<RawMaterialQualityLoaded>(),
+        isA<RawMaterialQualityWorking>().having(
+          (state) => state.action,
+          'action',
+          RawMaterialQualityAction.takingSample,
+        ),
+        isA<RawMaterialQualityLoading>(),
+        isA<RawMaterialQualityLoaded>(),
       ]),
     );
 
     expect(await cubit.takeSample(_arrivedEntry.id), isTrue);
+    expect(await cubit.takeSample(_arrivedEntry.id), isTrue);
     await expectation;
     expect(repository.sampledBatchId, _arrivedEntry.id);
+    expect(repository.sampleCreationCount, 2);
+    await cubit.close();
+  });
+
+  test('quality workflow loads every sample for a batch', () async {
+    final cubit = _qualityCubit(_WorkflowRepository());
+    await cubit.load();
+
+    expect(await cubit.loadSamplesForBatch(_sample.batchId), [_sample]);
     await cubit.close();
   });
 
@@ -235,6 +252,7 @@ class _WorkflowRepository
     implements RawMaterialEntryRepository, RawMaterialReceivingRepository {
   RawMaterialEntry pageEntry;
   int? sampledBatchId;
+  var sampleCreationCount = 0;
   int? recordedBatchId;
   double? recordedWeight;
   String? recordedImagePath;
@@ -280,6 +298,7 @@ class _WorkflowRepository
   @override
   Future<ApiResult<RawMaterialSample>> takeSample(int batchId) async {
     sampledBatchId = batchId;
+    sampleCreationCount += 1;
     return const ApiSuccess(_sample);
   }
 

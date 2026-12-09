@@ -237,10 +237,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsProductionRules => 'قواعد الإنتاج';
 
   @override
-  String get settingsLabParameters => 'معاملات المختبر';
+  String get settingsLabParameters => 'معاملات المعمل';
 
   @override
-  String get settingsPhysicalLabs => 'المختبرات الفيزيائية';
+  String get settingsPhysicalLabs => 'المعامل الفيزيائية';
 
   @override
   String get settingsAnalysisParameters => 'معاملات التحليل';
@@ -273,7 +273,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsUnitsSectionSubtitle =>
-      'وحدات القياس المستخدمة في المنتجات والمواد الخام ونطاقات المختبر والتركيبات.';
+      'وحدات القياس المستخدمة في المنتجات والمواد الخام ونطاقات المعمل والتركيبات.';
 
   @override
   String get screenRecordsTitle => 'السجلات الحالية';
@@ -339,14 +339,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'شاشات الجودة مفصولة لمراجعة كل تدفق فحص وعينة ونتيجة على حدة.';
 
   @override
-  String get qualityLabSamplesRawMaterials => 'عينات مختبر المواد الخام';
+  String get qualityLabSamplesRawMaterials => 'عينات المعمل للمواد الخام';
 
   @override
-  String get qualityLabResultsRawMaterials => 'نتائج مختبر المواد الخام';
+  String get qualityLabResultsRawMaterials => 'نتائج المعمل للمواد الخام';
 
   @override
   String get qualityPhysicalLabResultsRawMaterials =>
-      'نتائج المختبر الفيزيائي للمواد الخام';
+      'نتائج المعمل الفيزيائي للمواد الخام';
 
   @override
   String get qualityChecksRawMaterials => 'قرارات جودة المواد الخام';
@@ -369,7 +369,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityProductionSubtitle =>
-      'إدارة عينات الإنتاج ونتائج المختبر وقرارات الجودة.';
+      'إدارة عينات الإنتاج ونتائج المعمل وقرارات الجودة.';
 
   @override
   String get prodQualitySamplesTab => 'العينات';
@@ -390,7 +390,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prodQualitySamplesEmpty => 'لا توجد عينات إنتاج متاحة.';
 
   @override
-  String get prodQualityResultsEmpty => 'لا توجد نتائج مختبر إنتاج متاحة.';
+  String get prodQualityResultsEmpty => 'لا توجد نتائج معمل إنتاج متاحة.';
 
   @override
   String get prodQualityChecksEmpty => 'لا توجد قرارات جودة إنتاج متاحة.';
@@ -500,7 +500,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get productionScreensSubtitle =>
-      'شاشات الإنتاج مفصولة لبقاء الأوامر والتفاصيل ومتابعة المختبر واضحة.';
+      'شاشات الإنتاج مفصولة لبقاء الأوامر والتفاصيل ومتابعة المعمل واضحة.';
 
   @override
   String get productionOrders => 'أوامر الإنتاج';
@@ -509,10 +509,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productionOrderDetails => 'تفاصيل أوامر الإنتاج';
 
   @override
-  String get productionLabSamples => 'عينات مختبر الإنتاج';
+  String get productionLabSamples => 'عينات معمل الإنتاج';
 
   @override
-  String get productionLabResults => 'نتائج مختبر الإنتاج';
+  String get productionLabResults => 'نتائج معمل الإنتاج';
 
   @override
   String get productionReserveMaterials => 'حجز المواد';
@@ -626,6 +626,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String rawQualitySampleCount(int count) {
     return 'تم أخذ $count عينة';
   }
+
+  @override
+  String rawQualitySampleCountConfirmation(int count) {
+    return 'عدد العينات الحالية: $count';
+  }
+
+  @override
+  String get rawQualityTakeAnotherSamplePrompt => 'هل تريد أخذ عينة أخرى؟';
 
   @override
   String get rawQualityTakeAnotherSample => 'أخذ عينة';
@@ -779,9 +787,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'بانتظار اكتمال الخطوة الإلزامية السابقة';
 
   @override
-  String rawWorkflowActorId(int actorId) {
-    return 'المستخدم #$actorId';
-  }
+  String get rawWorkflowActor => 'المستخدم';
 
   @override
   String get rawReceivingAwaitingRelease => 'بانتظار تحرير المركبة';
@@ -1069,7 +1075,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get entrySampled => 'عينة';
 
   @override
-  String get entryLabDone => 'مختبر';
+  String get entryLabDone => 'المعمل';
 
   @override
   String get entryQcDone => 'جودة';
@@ -1107,7 +1113,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cardStepperSampled => 'تم أخذ عينة';
 
   @override
-  String get cardStepperLab => 'مختبر';
+  String get cardStepperLab => 'المعمل';
 
   @override
   String get cardStepperQc => 'جودة';
@@ -1116,10 +1122,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cardStepperDecision => 'القرار';
 
   @override
+  String get cardStepperVehicleExit => 'خروج السيارة';
+
+  @override
   String get cardStepperRejected => 'مرفوضة';
 
   @override
   String get cardStepperApproved => 'معتمدة';
+
+  @override
+  String get cardStepperCompleted => 'تمت';
 
   @override
   String get cardStepperPending => 'قيد الانتظار';
@@ -2152,14 +2164,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get qualityWorkspaceBatches => 'دفعات المنتج تحت حجز الجودة';
 
   @override
-  String get qualityWorkspaceSamples => 'أدلة الاختبارات المعملية';
+  String get qualityWorkspaceSamples => 'أدلة اختبارات المعمل';
 
   @override
   String get qualityWorkspaceHistory => 'مراجعات قرار الجودة';
 
   @override
   String get qualitySamplesSubtitle =>
-      'النتائج المعملية المستخدمة لتقييم هذا الطلب';
+      'نتائج المعمل المستخدمة لتقييم هذا الطلب';
 
   @override
   String get qualityBatchesSubtitle => 'الدفعات بانتظار قرار الجودة';
@@ -2304,7 +2316,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityBlockerSampleRequired =>
-      'يلزم وجود عينة معملية مكتملة واحدة على الأقل.';
+      'يلزم وجود عينة مكتملة من المعمل واحدة على الأقل.';
 
   @override
   String get qualityBlockerSalesLock => 'يوجد تخصيص مبيعات يمنع مراجعة القرار.';

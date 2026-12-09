@@ -271,42 +271,61 @@ class _ProgressStepper extends StatelessWidget {
     final activeIndex = _activeStepIndex(entry);
     final isRejected = entry.status == RawMaterialEntryStatus.rejected;
     final metadata = entry.metadata;
-    final firstSample = metadata?.samplingHistory.firstOrNull;
+    final lastSample = metadata?.samplingHistory.lastOrNull;
     final lastQc = metadata?.qcHistory.lastOrNull;
     final sampleCount = metadata?.samplingHistory.length ?? 0;
-
+    final qcStatus = lastQc?.qcStatus.trim();
+    final decisionStatus =
+        qcStatus == null || qcStatus.isEmpty || qcStatus == '-'
+        ? isRejected
+              ? 'rejected'
+              : 'accepted'
+        : qcStatus;
+    final decisionTime =
+        lastQc?.timestamp ??
+        (entry.isQcDone || isRejected ? entry.updatedAt : null);
     final steps = [
       _StepInfo(
         label: l10n.cardStepperArrived,
         icon: Icons.local_shipping_outlined,
         detail: _arrivedDetail(l10n, entry),
         time: _figmaTime(entry.createdAt),
+        actorLabel: entry.receivedById != null ? l10n.rawWorkflowActor : null,
       ),
       _StepInfo(
         label: l10n.cardStepperSampled,
         icon: Icons.science_outlined,
-        detail: firstSample != null
-            ? '${l10n.cardStepperBy(firstSample.takenBy)} - $sampleCount ${l10n.rawQualitySamplesCount(sampleCount)}'
+        detail: lastSample != null
+            ? '${l10n.cardStepperBy(lastSample.takenBy)} - $sampleCount ${l10n.rawQualitySamplesCount(sampleCount)}'
+            : entry.isSampled
+            ? l10n.cardStepperCompleted
             : l10n.cardStepperPending,
-        time: firstSample != null ? _figmaTime(firstSample.takenAt) : '',
+        time: lastSample != null ? _figmaTime(lastSample.takenAt) : '',
+        actorLabel: lastSample == null && entry.isSampled
+            ? l10n.rawWorkflowActor
+            : null,
       ),
       _StepInfo(
         label: l10n.cardStepperLab,
         icon: Icons.biotech_outlined,
         detail: entry.isLabDone
-            ? l10n.cardStepperProcessing
+            ? l10n.cardStepperCompleted
             : l10n.cardStepperPending,
-        time: entry.isLabDone && entry.updatedAt != null
-            ? _figmaTime(entry.updatedAt!)
-            : '',
+        time: entry.isLabDone ? _figmaTime(entry.updatedAt) : '',
+        actorLabel: entry.isLabDone ? l10n.rawWorkflowActor : null,
       ),
       _StepInfo(
         label: l10n.cardStepperDecision,
         icon: Icons.gavel_outlined,
         detail: lastQc != null
-            ? _qcStatusLabel(l10n, lastQc.qcStatus)
+            ? '${_qcStatusLabel(l10n, decisionStatus)} - ${l10n.cardStepperBy(lastQc.checkedByName)}'
+            : entry.isQcDone || isRejected
+            ? _qcStatusLabel(l10n, decisionStatus)
             : l10n.cardStepperPending,
-        time: lastQc != null ? _figmaTime(lastQc.timestamp) : '',
+        time: _figmaTime(decisionTime),
+        actorLabel: lastQc == null && (entry.isQcDone || isRejected)
+            ? l10n.rawWorkflowActor
+            : null,
       ),
       _StepInfo(
         label: l10n.rawReceivingRecordStorage,
@@ -319,6 +338,9 @@ class _ProgressStepper extends StatelessWidget {
             ? l10n.rawReceivingAwaitingStorage
             : l10n.cardStepperPending,
         time: _figmaTime(entry.warehouseEnteredAt),
+        actorLabel: entry.storageRecordedById != null
+            ? l10n.rawWorkflowActor
+            : null,
       ),
       _StepInfo(
         label: l10n.rawWorkflowInventoryReceipt,
@@ -331,9 +353,10 @@ class _ProgressStepper extends StatelessWidget {
             ? l10n.rawWorkflowAwaitingWeight
             : l10n.cardStepperPending,
         time: _figmaTime(entry.measuredAt),
+        actorLabel: entry.measuredById != null ? l10n.rawWorkflowActor : null,
       ),
       _StepInfo(
-        label: l10n.rawReceivingReleaseVehicle,
+        label: l10n.cardStepperVehicleExit,
         icon: Icons.exit_to_app_rounded,
         detail: entry.vehicleExitedAt != null
             ? l10n.rawReceivingComplete
@@ -343,11 +366,15 @@ class _ProgressStepper extends StatelessWidget {
             ? l10n.rawReceivingAwaitingRelease
             : l10n.cardStepperPending,
         time: _figmaTime(entry.vehicleExitedAt),
+        actorLabel: entry.vehicleReleasedById != null
+            ? l10n.rawWorkflowActor
+            : null,
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final lastStepIndex = steps.length - 1;
         final contentWidth = constraints.maxWidth < 620
             ? 620.0
             : constraints.maxWidth;
@@ -367,18 +394,24 @@ class _ProgressStepper extends StatelessWidget {
                     children: [
                       if (activeIndex > 0)
                         Expanded(
-                          flex: activeIndex.clamp(1, 6),
+                          flex: activeIndex.clamp(1, lastStepIndex),
                           child: Container(
                             height: 2,
-                            color: PernitColors.success,
+                            color: isRejected
+                                ? PernitColors.danger
+                                : PernitColors.success,
                           ),
                         ),
-                      if (activeIndex < 6)
+                      if (activeIndex < lastStepIndex)
                         Expanded(
-                          flex: 6 - activeIndex.clamp(0, 5),
+                          flex:
+                              lastStepIndex -
+                              activeIndex.clamp(0, lastStepIndex - 1),
                           child: Container(
                             height: 2,
-                            color: PernitColors.borderMuted,
+                            color: isRejected
+                                ? PernitColors.danger
+                                : PernitColors.borderMuted,
                           ),
                         ),
                     ],
@@ -489,6 +522,19 @@ class _StepperStep extends StatelessWidget {
             letterSpacing: 0,
           ),
         ),
+        if (info.actorLabel != null)
+          Text(
+            info.actorLabel!,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: PernitColors.textSubtle,
+              fontSize: 8,
+              height: 9 / 8,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         if (info.time.isNotEmpty)
           Text(
             info.time,
@@ -513,12 +559,14 @@ class _StepInfo {
   final IconData icon;
   final String detail;
   final String time;
+  final String? actorLabel;
 
   const _StepInfo({
     required this.label,
     required this.icon,
     required this.detail,
     required this.time,
+    this.actorLabel,
   });
 }
 
@@ -547,7 +595,7 @@ _StepVisualState _stepVisualState(
   int activeIndex,
   RawMaterialEntry entry,
 ) {
-  if (entry.status == RawMaterialEntryStatus.rejected && index == 3) {
+  if (entry.status == RawMaterialEntryStatus.rejected) {
     return _StepVisualState.rejected;
   }
   if (entry.status == RawMaterialEntryStatus.approved && index == 3) {

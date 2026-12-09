@@ -192,13 +192,15 @@ class _StrictQualityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final hasSample = samples.isNotEmpty;
+    final hasSample = samples.isNotEmpty || entry.isSampled;
     final testsComplete = entry.isLabDone;
     final workflow = cubit.workflowFor(entry.id);
+    final sampleAction = workflow?.action('create_lab_sample');
+    final decisionAction = workflow?.action('issue_quality_decision');
     final workflowAction = !hasSample
-        ? workflow?.action('create_lab_sample')
+        ? sampleAction
         : testsComplete
-        ? workflow?.action('issue_quality_decision')
+        ? decisionAction
         : null;
     final workflowAllowsAction = workflowAction?.allowed == true;
     final actionLabel = !hasSample
@@ -211,11 +213,8 @@ class _StrictQualityCard extends StatelessWidget {
         : testsComplete
         ? l10n.rawQualityReviewAnalysis
         : l10n.rawQualitySampleCount(samples.length);
-    final action = !hasSample
-        ? RawMaterialQualityAction.takingSample
-        : testsComplete
-        ? RawMaterialQualityAction.loadingDecision
-        : RawMaterialQualityAction.loadingAnalysis;
+    final isWorking =
+        state is RawMaterialQualityWorking && state.activeBatchId == entry.id;
     return RawMaterialWorkflowCard(
       entry: entry,
       workflow: workflow,
@@ -227,10 +226,7 @@ class _StrictQualityCard extends StatelessWidget {
           : testsComplete
           ? Icons.fact_check_outlined
           : Icons.science_outlined,
-      isWorking:
-          state is RawMaterialQualityWorking &&
-          state.activeBatchId == entry.id &&
-          state.action == action,
+      isWorking: isWorking,
       blockers: workflowAction?.allowed == false
           ? workflowAction!.blockers
                 .map(
@@ -243,14 +239,21 @@ class _StrictQualityCard extends StatelessWidget {
                 )
                 .toList(growable: false)
           : const [],
-      onAction: (!hasSample || testsComplete) && !workflowAllowsAction
+      tappableStepCodes: {
+        if (!isWorking && (hasSample || sampleAction?.allowed == true))
+          'sample',
+        if (!isWorking && hasSample) 'laboratory_tests',
+        if (!isWorking &&
+            testsComplete &&
+            decisionAction?.allowed == true)
+          'quality_acceptance',
+      },
+      onAction:
+          isWorking || ((!hasSample || testsComplete) && !workflowAllowsAction)
           ? null
           : () async {
               if (!hasSample) {
-                final succeeded = await cubit.takeSample(entry.id);
-                if (succeeded && context.mounted) {
-                  PernitFeedback.success(context, l10n.rawQualitySampleSuccess);
-                }
+                await _takeSample(context);
                 return;
               }
               if (!testsComplete) {
@@ -263,7 +266,90 @@ class _StrictQualityCard extends StatelessWidget {
               }
               await _openStrictDecision(context);
             },
+      onStepTap: isWorking
+          ? null
+          : (stepCode) async {
+              switch (stepCode) {
+                case 'sample':
+                  if (hasSample) {
+                    await _confirmAdditionalSample(context);
+                  } else if (sampleAction?.allowed == true) {
+                    await _takeSample(context);
+                  } else {
+                    final blockerMessages = [
+                      for (final blocker in sampleAction?.blockers ?? const [])
+                        FailureMessageLocalizer.messageForServerCode(
+                              l10n,
+                              blocker.code,
+                            ) ??
+                            blocker.message,
+                    ].where((message) => message.trim().isNotEmpty);
+                    PernitFeedback.error(
+                      context,
+                      blockerMessages.isEmpty
+                          ? l10n.failureForbidden
+                          : blockerMessages.join('\n'),
+                    );
+                  }
+                case 'laboratory_tests':
+                  if (hasSample) {
+                    await _openSampleAnalysisPicker(context);
+                  }
+                case 'quality_acceptance':
+                  if (testsComplete && decisionAction?.allowed == true) {
+                    await _openStrictDecision(context);
+                  }
+              }
+            },
     );
+  }
+
+  Future<void> _takeSample(BuildContext context) async {
+    final succeeded = await cubit.takeSample(entry.id);
+    if (succeeded && context.mounted) {
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.rawQualitySampleSuccess,
+      );
+    }
+  }
+
+  Future<void> _confirmAdditionalSample(BuildContext context) async {
+    final batchSamples = await cubit.loadSamplesForBatch(entry.id);
+    if (batchSamples == null || !context.mounted) return;
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => _AdditionalSampleConfirmationSheet(
+        sampleCount: batchSamples.length,
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await _takeSample(context);
+    }
+  }
+
+  Future<void> _openSampleAnalysisPicker(BuildContext context) async {
+    final availableSamples = await cubit.loadSamplesForBatch(entry.id);
+    if (availableSamples == null ||
+        availableSamples.isEmpty ||
+        !context.mounted) {
+      return;
+    }
+    final selectedSample = availableSamples.length == 1
+        ? availableSamples.single
+        : await showModalBottomSheet<RawMaterialSample>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            backgroundColor: PernitColors.surface,
+            builder: (_) => _SampleAnalysisPicker(samples: availableSamples),
+          );
+    if (selectedSample != null && context.mounted) {
+      await _openStrictAnalysis(context, selectedSample);
+    }
   }
 
   Future<void> _openStrictAnalysis(
@@ -329,6 +415,106 @@ class _StrictQualityCard extends StatelessWidget {
         AppLocalizations.of(context)!.rawQualityDecisionSuccess,
       );
     }
+  }
+}
+
+class _AdditionalSampleConfirmationSheet extends StatelessWidget {
+  final int sampleCount;
+
+  const _AdditionalSampleConfirmationSheet({required this.sampleCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PernitSheetHeader(title: l10n.rawQualityTakeAnotherSamplePrompt),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              child: Text(
+                l10n.rawQualitySampleCountConfirmation(sampleCount),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: PernitColors.textMuted,
+                ),
+              ),
+            ),
+            PernitButton(
+              label: l10n.rawQualityTakeAnotherSample,
+              icon: Icons.science_outlined,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            SizedBox(height: 8.h),
+            PernitButton(
+              label: l10n.screenCancelAction,
+              variant: PernitButtonVariant.outlined,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SampleAnalysisPicker extends StatelessWidget {
+  final List<RawMaterialSample> samples;
+
+  const _SampleAnalysisPicker({required this.samples});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PernitSheetHeader(title: l10n.rawQualityAnalysisTab),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: samples.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final sample = samples[index];
+                    final sampleNumber = sample.sampleNumber?.trim();
+                    return ListTile(
+                      title: Text(
+                        l10n.rawAnalysisSampleNumber(
+                          sampleNumber == null || sampleNumber.isEmpty
+                              ? l10n.rawWorkflowBatch(sample.id)
+                              : sampleNumber,
+                        ),
+                      ),
+                      subtitle: Text(
+                        sample.isCompleted
+                            ? l10n.rawQualityEditAnalysis
+                            : l10n.rawQualityAnalysisTab,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).pop(sample),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -656,5 +842,3 @@ class _QualityLoadingList extends StatelessWidget {
     );
   }
 }
-
-

@@ -59,6 +59,44 @@ void main() {
     expect(entry.expiryDate, DateTime(2026, 10, 12));
   });
 
+  test('maps sample and decision history using API timestamps', () {
+    final model = RawMaterialEntryModel.fromJson(const {
+      'id': 7,
+      'metadata': {
+        'sampling_history': [
+          {
+            'id': 1,
+            'taken_by': 'Sampled By',
+            'created_at': '2026-07-14T08:00:00Z',
+            'sample_no': 'S-1',
+          },
+        ],
+        'qc_history': [
+          {
+            'qc_id': 2,
+            'checked_by_name': 'Quality Reviewer',
+            'status': 'rejected',
+            'checked_at': '2026-07-14T10:00:00Z',
+          },
+        ],
+      },
+    });
+
+    final metadata = model.toEntity().metadata!;
+
+    expect(metadata.samplingHistory.single.takenBy, 'Sampled By');
+    expect(
+      metadata.samplingHistory.single.takenAt,
+      DateTime.parse('2026-07-14T08:00:00Z'),
+    );
+    expect(metadata.qcHistory.single.checkedByName, 'Quality Reviewer');
+    expect(metadata.qcHistory.single.qcStatus, 'rejected');
+    expect(
+      metadata.qcHistory.single.timestamp,
+      DateTime.parse('2026-07-14T10:00:00Z'),
+    );
+  });
+
   test('maps purchase order detail lookup with supplier and availability', () {
     final option = LookupOptionModel.purchaseOrderDetail(const {
       'id': 22,

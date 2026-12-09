@@ -634,6 +634,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String rawQualitySampleCountConfirmation(int count) {
+    return 'Current sample count: $count';
+  }
+
+  @override
+  String get rawQualityTakeAnotherSamplePrompt =>
+      'Would you like to take another sample?';
+
+  @override
   String get rawQualityTakeAnotherSample => 'Take sample';
 
   @override
@@ -789,9 +798,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Waiting for the previous required step';
 
   @override
-  String rawWorkflowActorId(int actorId) {
-    return 'User #$actorId';
-  }
+  String get rawWorkflowActor => 'User';
 
   @override
   String get rawReceivingAwaitingRelease => 'Awaiting vehicle release';
@@ -1127,10 +1134,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardStepperDecision => 'Decision';
 
   @override
+  String get cardStepperVehicleExit => 'Vehicle exit';
+
+  @override
   String get cardStepperRejected => 'Rejected';
 
   @override
   String get cardStepperApproved => 'Approved';
+
+  @override
+  String get cardStepperCompleted => 'Completed';
 
   @override
   String get cardStepperPending => 'Pending';

@@ -35,7 +35,8 @@ void main() {
 
     expect(repository.entryCalls, 1);
     expect(repository.lookupCalls, 1);
-    expect(find.text('Raw material entry'), findsOneWidget);
+    expect(find.text('Raw material entry'), findsNothing);
+    expect(find.text('All'), findsOneWidget);
     expect(find.text('Yellow Corn'), findsWidgets);
     expect(find.textContaining('Delta Supply'), findsOneWidget);
 
