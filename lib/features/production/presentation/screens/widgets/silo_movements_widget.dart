@@ -60,6 +60,8 @@ class _MovementTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final time = DateTime.tryParse(movement.recordedAt ?? '')?.toLocal();
+    final material = MaterialLocalizations.of(context);
     final (icon, color, label) = _movementInfo(movement.movementType, l10n);
     return Card(
       margin: EdgeInsets.only(bottom: 6.h),
@@ -74,26 +76,36 @@ class _MovementTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${movement.quantityKg.toStringAsFixed(2)} kg',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13.sp,
-              ),
+              '${movement.quantityKg.toStringAsFixed(3)} ${l10n.siloKg}',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.sp),
             ),
             if (movement.relatedSilo != null)
               Text(
-                'Silo #${movement.relatedSilo}',
-                style: TextStyle(fontSize: 11.sp, color: PernitColors.textMuted),
+                '${l10n.siloName} #${movement.relatedSilo}',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: PernitColors.textMuted,
+                ),
               ),
+            if (movement.productionOrder case final id?)
+              Text('${l10n.productionOrdersTitle} #$id'),
+            if (movement.recordedByName case final name?)
+              if (name.isNotEmpty) Text(name),
             if (movement.reason != null && movement.reason!.isNotEmpty)
               Text(
                 movement.reason!,
-                style: TextStyle(fontSize: 11.sp, color: PernitColors.textMuted),
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  color: PernitColors.textMuted,
+                ),
               ),
-            if (movement.recordedAt != null)
+            if (time != null)
               Text(
-                movement.recordedAt!,
-                style: TextStyle(fontSize: 10.sp, color: PernitColors.textMuted),
+                '${material.formatShortDate(time)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(time))}',
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  color: PernitColors.textMuted,
+                ),
               ),
           ],
         ),
@@ -102,7 +114,10 @@ class _MovementTile extends StatelessWidget {
   }
 }
 
-(IconData, Color, String) _movementInfo(MovementType type, AppLocalizations l10n) {
+(IconData, Color, String) _movementInfo(
+  MovementType type,
+  AppLocalizations l10n,
+) {
   return switch (type) {
     MovementType.warehouseReceipt => (
       Icons.arrow_downward_rounded,

@@ -21,6 +21,8 @@ import '../../../raw_material_entry/presentation/screens/product_inventory_scree
 import '../../../raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
 import '../../../raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
+import '../../../purchase_invoices/presentation/screens/purchase_invoice_list_screen.dart';
+import '../../../sales_invoices/presentation/screens/sales_invoice_list_screen.dart';
 import '../../domain/entities/home_menu_section.dart';
 
 class HomeSectionBody extends StatelessWidget {
@@ -49,6 +51,14 @@ class HomeSectionBody extends StatelessWidget {
         create: (_) => sl<SalesListCubit>()..load(),
         child: const SalesListPanel(),
       );
+    }
+
+    if (section == HomeMenuSection.purchaseInvoices) {
+      return const PurchaseInvoiceListScreen(embedded: true);
+    }
+
+    if (section == HomeMenuSection.salesInvoices) {
+      return const SalesInvoiceListScreen(embedded: true);
     }
 
     if (section == HomeMenuSection.rawInventory) {
@@ -98,6 +108,8 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.rawMaterialEntry => Icons.move_to_inbox_outlined,
       HomeMenuSection.purchaseOrders => Icons.shopping_cart_outlined,
       HomeMenuSection.salesOrders => Icons.point_of_sale_outlined,
+      HomeMenuSection.purchaseInvoices => Icons.receipt_long_outlined,
+      HomeMenuSection.salesInvoices => Icons.request_quote_outlined,
       HomeMenuSection.overview ||
       HomeMenuSection.settings => Icons.apps_outlined,
     };
@@ -114,6 +126,8 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.rawMaterialEntry => l10n.rawMaterialEntryTitle,
       HomeMenuSection.purchaseOrders => l10n.purchaseOrdersTitle,
       HomeMenuSection.salesOrders => l10n.salesOrdersTitle,
+      HomeMenuSection.purchaseInvoices => l10n.purchaseInvoicesTitle,
+      HomeMenuSection.salesInvoices => l10n.salesInvoicesTitle,
       HomeMenuSection.settings => l10n.menuSettings,
     };
   }

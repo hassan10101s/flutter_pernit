@@ -288,17 +288,18 @@ class AppRouter {
       Routes.productionOrders => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) =>
-            _withBottomMenu(settings.name, const ProductionListScreen()),
+            _withBottomMenu(settings.name, ProductionListScreen(siloTarget: arguments is SiloOrderTarget ? arguments : null)),
       ),
       Routes.productionOrderDetail => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
-          final orderId = arguments is int ? arguments : null;
+          final target = arguments is (int, SiloOrderTarget) ? arguments : null;
+          final orderId = arguments is int ? arguments : target?.$1;
           return _withBottomMenu(
             settings.name,
             orderId == null
                 ? const ProductionCreateWorkflowScreen()
-                : ProductionWorkflowScreen(orderId: orderId),
+                : ProductionWorkflowScreen(orderId: orderId, siloTarget: target?.$2),
           );
         },
       ),
@@ -309,8 +310,8 @@ class AppRouter {
           return _withBottomMenu(
             settings.name,
             orderId == null
-                ? const ProductionListScreen()
-                : ProductionWorkflowScreen(orderId: orderId),
+                ? const ProductionMaterialsScreen()
+                : ProductionMaterialsScreen(orderId: orderId),
           );
         },
       ),
@@ -340,8 +341,8 @@ class AppRouter {
           return _withBottomMenu(
             settings.name,
             orderId == null
-                ? const ProductionListScreen()
-                : ProductionWorkflowScreen(orderId: orderId),
+                ? const ProductionStatusScreen()
+                : ProductionStatusScreen(orderId: orderId),
           );
         },
       ),
@@ -459,12 +460,12 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.purchaseOrderForm ||
       Routes.purchaseOrderDetail ||
       Routes.payments ||
-      Routes.purchaseInvoices => HomeMenuSection.purchaseOrders,
+      Routes.purchaseInvoices => HomeMenuSection.purchaseInvoices,
       Routes.salesOrders ||
       Routes.salesOrderForm ||
       Routes.salesOrderDetail ||
       Routes.salesOrderStatus ||
-      Routes.salesInvoices => HomeMenuSection.salesOrders,
+      Routes.salesInvoices => HomeMenuSection.salesInvoices,
       Routes.settings ||
       Routes.products ||
       Routes.productForm ||

@@ -1,4 +1,5 @@
 import '../../../../core/errors/api_error_handler.dart';
+import '../../../../core/pagination/paginated_page.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../domain/entities/production_silo.dart';
 import '../../domain/repos/production_silo_repository.dart';
@@ -12,7 +13,7 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   ProductionSiloRepositoryImpl(this._dataSource, this._errorHandler);
 
   @override
-  Future<ApiResult<List<ProductionSilo>>> fetchSilos({
+  Future<ApiResult<PaginatedPage<ProductionSilo>>> fetchSilos({
     int page = 1,
     String? search,
     int? productionLine,
@@ -23,8 +24,17 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
         search: search,
         productionLine: productionLine,
       );
-      final silos = result.items.map(ProductionSiloModel.fromJson).toList(growable: false);
-      return ApiSuccess(silos);
+      final silos = result.items
+          .map(ProductionSiloModel.fromJson)
+          .toList(growable: false);
+      return ApiSuccess(
+        PaginatedPage(
+          items: silos,
+          page: page,
+          totalCount: result.totalCount,
+          hasMore: result.hasMore,
+        ),
+      );
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }
@@ -41,7 +51,9 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<ProductionSilo>> createSilo(ProductionSiloDraft draft) async {
+  Future<ApiResult<ProductionSilo>> createSilo(
+    ProductionSiloDraft draft,
+  ) async {
     try {
       final model = ProductionSiloModel.fromDraft(draft);
       final result = await _dataSource.createSilo(model);
@@ -52,7 +64,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<ProductionSilo>> updateSilo(int id, ProductionSiloDraft draft) async {
+  Future<ApiResult<ProductionSilo>> updateSilo(
+    int id,
+    ProductionSiloDraft draft,
+  ) async {
     try {
       final model = ProductionSiloModel.fromDraft(draft);
       final result = await _dataSource.updateSilo(id, model);
@@ -73,7 +88,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<List<SiloMovement>>> fetchMovements(int siloId, {int page = 1}) async {
+  Future<ApiResult<List<SiloMovement>>> fetchMovements(
+    int siloId, {
+    int page = 1,
+  }) async {
     try {
       final result = await _dataSource.fetchMovements(siloId, page: page);
       final movements = result.items
@@ -86,7 +104,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<List<SiloStockLayer>>> fetchStockLayers(int siloId, {int page = 1}) async {
+  Future<ApiResult<List<SiloStockLayer>>> fetchStockLayers(
+    int siloId, {
+    int page = 1,
+  }) async {
     try {
       final result = await _dataSource.fetchStockLayers(siloId, page: page);
       final layers = result.items
@@ -99,7 +120,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<ProductionSilo>> transferSilo(int id, SiloTransferDraft draft) async {
+  Future<ApiResult<ProductionSilo>> transferSilo(
+    int id,
+    SiloTransferDraft draft,
+  ) async {
     try {
       final data = <String, dynamic>{
         'destination_silo': draft.destinationSilo,
@@ -115,7 +139,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<SiloMovement>> returnToWarehouse(int id, SiloWarehouseReturnDraft draft) async {
+  Future<ApiResult<SiloMovement>> returnToWarehouse(
+    int id,
+    SiloWarehouseReturnDraft draft,
+  ) async {
     try {
       final data = <String, dynamic>{
         'warehouse': draft.warehouse,
@@ -123,7 +150,11 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
         'unit': draft.unit.name,
         if (draft.reason != null) 'reason': draft.reason,
       };
-      final result = await _dataSource.returnToWarehouse(id, data);
+      final result = await _dataSource.returnToWarehouse(
+        id,
+        data,
+        draft.weightImagePath,
+      );
       return ApiSuccess(result);
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
@@ -131,7 +162,10 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
   }
 
   @override
-  Future<ApiResult<SiloMovement>> adjustStock(int id, SiloAdjustmentDraft draft) async {
+  Future<ApiResult<SiloMovement>> adjustStock(
+    int id,
+    SiloAdjustmentDraft draft,
+  ) async {
     try {
       final data = <String, dynamic>{
         'type': draft.type.name,

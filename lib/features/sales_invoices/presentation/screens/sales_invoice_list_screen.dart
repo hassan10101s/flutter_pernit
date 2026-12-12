@@ -18,19 +18,23 @@ import '../bloc/sales_invoice_detail_cubit.dart';
 import 'sales_invoice_detail_screen.dart';
 
 class SalesInvoiceListScreen extends StatelessWidget {
-  const SalesInvoiceListScreen({super.key});
+  final bool embedded;
+
+  const SalesInvoiceListScreen({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<SalesInvoiceCubit>()..load(),
-      child: const _SalesInvoiceListView(),
+      child: _SalesInvoiceListView(embedded: embedded),
     );
   }
 }
 
 class _SalesInvoiceListView extends StatefulWidget {
-  const _SalesInvoiceListView();
+  final bool embedded;
+
+  const _SalesInvoiceListView({required this.embedded});
 
   @override
   State<_SalesInvoiceListView> createState() => _SalesInvoiceListViewState();
@@ -61,30 +65,41 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.salesInvoicesTitle)),
-      body: BlocConsumer<SalesInvoiceCubit, SalesInvoiceState>(
-        listener: (context, state) {
-          if (state.failure != null) showFailure(context, state.failure!);
-        },
-        builder: (context, state) {
-          return switch (state) {
-            SalesInvoiceInitial() || SalesInvoiceLoading(items: []) =>
-              const Center(child: CircularProgressIndicator()),
-            SalesInvoiceFailure(:final items) when items.isEmpty =>
-              PernitErrorView(
-                message: FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
-                actionLabel: l10n.failureRetry,
-                onRetry: () => context.read<SalesInvoiceCubit>().load(),
+    final body = BlocConsumer<SalesInvoiceCubit, SalesInvoiceState>(
+      listener: (context, state) {
+        if (state.failure != null) showFailure(context, state.failure!);
+      },
+      builder: (context, state) {
+        return switch (state) {
+          SalesInvoiceInitial() || SalesInvoiceLoading(items: []) =>
+            const Center(child: CircularProgressIndicator()),
+          SalesInvoiceFailure(:final items) when items.isEmpty =>
+            PernitErrorView(
+              message: FailureMessageLocalizer.messageForFailure(
+                l10n,
+                state.failure!,
               ),
-            _ => _buildBody(context, l10n, state),
-          };
-        },
-      ),
+              actionLabel: l10n.failureRetry,
+              onRetry: () => context.read<SalesInvoiceCubit>().load(),
+            ),
+          _ => _buildBody(context, l10n, state),
+        };
+      },
     );
+
+    return widget.embedded
+        ? body
+        : Scaffold(
+            appBar: AppBar(title: Text(l10n.salesInvoicesTitle)),
+            body: body,
+          );
   }
 
-  Widget _buildBody(BuildContext context, AppLocalizations l10n, SalesInvoiceState state) {
+  Widget _buildBody(
+    BuildContext context,
+    AppLocalizations l10n,
+    SalesInvoiceState state,
+  ) {
     if (state.items.isEmpty) {
       return RefreshIndicator(
         onRefresh: () async => context.read<SalesInvoiceCubit>().load(),
@@ -123,7 +138,9 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
                 icon: Icons.expand_more_rounded,
                 fullWidth: false,
                 isLoading: isLoadingMore,
-                onPressed: isLoadingMore ? null : () => context.read<SalesInvoiceCubit>().loadMore(),
+                onPressed: isLoadingMore
+                    ? null
+                    : () => context.read<SalesInvoiceCubit>().loadMore(),
               ),
             ),
           );

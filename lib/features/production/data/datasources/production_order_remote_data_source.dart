@@ -16,10 +16,7 @@ abstract class ProductionOrderRemoteDataSource {
 
   Future<void> deleteOrder(int id);
 
-  Future<PagePayload> fetchMaterials({
-    required int orderId,
-    required int page,
-  });
+  Future<PagePayload> fetchMaterials({required int orderId, required int page});
 
   Future<Map<String, dynamic>> createMaterial(Map<String, dynamic> data);
 
@@ -55,6 +52,8 @@ class DioProductionOrderRemoteDataSource
       ApiConstants.productionOrders,
       queryParameters: {
         'page': query.page,
+        if (query.productionLine != null)
+          'production_line': query.productionLine,
         'ordering': '-created_at',
         if (query.search != null && query.search!.trim().isNotEmpty)
           'search': query.search!.trim(),
@@ -117,11 +116,7 @@ class DioProductionOrderRemoteDataSource
     );
     final order = response.data;
     if (order is! Map<String, dynamic>) {
-      return const PagePayload(
-        items: [],
-        totalCount: 0,
-        hasMore: false,
-      );
+      return const PagePayload(items: [], totalCount: 0, hasMore: false);
     }
     final items = <Map<String, dynamic>>[];
     for (final phase in maps(order['phases'])) {
@@ -133,11 +128,7 @@ class DioProductionOrderRemoteDataSource
         });
       }
     }
-    return PagePayload(
-      items: items,
-      totalCount: items.length,
-      hasMore: false,
-    );
+    return PagePayload(items: items, totalCount: items.length, hasMore: false);
   }
 
   @override

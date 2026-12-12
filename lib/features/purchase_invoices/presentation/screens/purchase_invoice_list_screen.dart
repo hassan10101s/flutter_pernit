@@ -15,22 +15,27 @@ import '../bloc/purchase_invoice_cubit.dart';
 import '../bloc/purchase_invoice_state.dart';
 
 class PurchaseInvoiceListScreen extends StatelessWidget {
-  const PurchaseInvoiceListScreen({super.key});
+  final bool embedded;
+
+  const PurchaseInvoiceListScreen({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<PurchaseInvoiceCubit>()..load(),
-      child: const _PurchaseInvoiceListView(),
+      child: _PurchaseInvoiceListView(embedded: embedded),
     );
   }
 }
 
 class _PurchaseInvoiceListView extends StatefulWidget {
-  const _PurchaseInvoiceListView();
+  final bool embedded;
+
+  const _PurchaseInvoiceListView({required this.embedded});
 
   @override
-  State<_PurchaseInvoiceListView> createState() => _PurchaseInvoiceListViewState();
+  State<_PurchaseInvoiceListView> createState() =>
+      _PurchaseInvoiceListViewState();
 }
 
 class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
@@ -58,30 +63,41 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.purchaseInvoicesTitle)),
-      body: BlocConsumer<PurchaseInvoiceCubit, PurchaseInvoiceState>(
-        listener: (context, state) {
-          if (state.failure != null) showFailure(context, state.failure!);
-        },
-        builder: (context, state) {
-          return switch (state) {
-            PurchaseInvoiceInitial() || PurchaseInvoiceLoading(items: []) =>
-              const Center(child: CircularProgressIndicator()),
-            PurchaseInvoiceFailure(:final items) when items.isEmpty =>
-              PernitErrorView(
-                message: FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
-                actionLabel: l10n.failureRetry,
-                onRetry: () => context.read<PurchaseInvoiceCubit>().load(),
+    final body = BlocConsumer<PurchaseInvoiceCubit, PurchaseInvoiceState>(
+      listener: (context, state) {
+        if (state.failure != null) showFailure(context, state.failure!);
+      },
+      builder: (context, state) {
+        return switch (state) {
+          PurchaseInvoiceInitial() || PurchaseInvoiceLoading(items: []) =>
+            const Center(child: CircularProgressIndicator()),
+          PurchaseInvoiceFailure(:final items) when items.isEmpty =>
+            PernitErrorView(
+              message: FailureMessageLocalizer.messageForFailure(
+                l10n,
+                state.failure!,
               ),
-            _ => _buildBody(context, l10n, state),
-          };
-        },
-      ),
+              actionLabel: l10n.failureRetry,
+              onRetry: () => context.read<PurchaseInvoiceCubit>().load(),
+            ),
+          _ => _buildBody(context, l10n, state),
+        };
+      },
     );
+
+    return widget.embedded
+        ? body
+        : Scaffold(
+            appBar: AppBar(title: Text(l10n.purchaseInvoicesTitle)),
+            body: body,
+          );
   }
 
-  Widget _buildBody(BuildContext context, AppLocalizations l10n, PurchaseInvoiceState state) {
+  Widget _buildBody(
+    BuildContext context,
+    AppLocalizations l10n,
+    PurchaseInvoiceState state,
+  ) {
     if (state.items.isEmpty) {
       return RefreshIndicator(
         onRefresh: () async => context.read<PurchaseInvoiceCubit>().load(),
@@ -116,7 +132,9 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
                 icon: Icons.expand_more_rounded,
                 fullWidth: false,
                 isLoading: isLoadingMore,
-                onPressed: isLoadingMore ? null : () => context.read<PurchaseInvoiceCubit>().loadMore(),
+                onPressed: isLoadingMore
+                    ? null
+                    : () => context.read<PurchaseInvoiceCubit>().loadMore(),
               ),
             ),
           );

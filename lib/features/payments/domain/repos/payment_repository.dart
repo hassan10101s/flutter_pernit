@@ -17,5 +17,7 @@ abstract class PaymentRepository {
 
   Future<ApiResult<Payment>> updatePayment(int id, PaymentDraft draft);
 
+  Future<ApiResult<Payment>> postPayment(int id);
+
   Future<ApiResult<void>> deletePayment(int id);
 }

@@ -21,6 +21,11 @@ class ProductionSilo extends Equatable {
   final int productionLine;
   final int productionWipWarehouse;
   final int? currentRawMaterial;
+  final String? rawMaterialName;
+  final String? productionLineName;
+  final String? warehouseName;
+  final double? maxCapacityKg;
+  final List<SiloStockLayer> stockLayers;
   final double? totalQuantityKg;
   final double? totalQuantityTon;
   final String? createdAt;
@@ -33,6 +38,11 @@ class ProductionSilo extends Equatable {
     required this.productionLine,
     required this.productionWipWarehouse,
     this.currentRawMaterial,
+    this.rawMaterialName,
+    this.productionLineName,
+    this.warehouseName,
+    this.maxCapacityKg,
+    this.stockLayers = const [],
     this.totalQuantityKg,
     this.totalQuantityTon,
     this.createdAt,
@@ -47,6 +57,11 @@ class ProductionSilo extends Equatable {
     productionLine,
     productionWipWarehouse,
     currentRawMaterial,
+    rawMaterialName,
+    productionLineName,
+    warehouseName,
+    maxCapacityKg,
+    stockLayers,
     totalQuantityKg,
     totalQuantityTon,
     createdAt,
@@ -75,6 +90,7 @@ class SiloMovement extends Equatable {
   final int? relatedSilo;
   final int? productionOrder;
   final double quantityKg;
+  final String? recordedByName;
   final String? recordedAt;
   final String? reason;
 
@@ -85,6 +101,7 @@ class SiloMovement extends Equatable {
     this.relatedSilo,
     this.productionOrder,
     required this.quantityKg,
+    this.recordedByName,
     this.recordedAt,
     this.reason,
   });
@@ -97,6 +114,7 @@ class SiloMovement extends Equatable {
     relatedSilo,
     productionOrder,
     quantityKg,
+    recordedByName,
     recordedAt,
     reason,
   ];
@@ -114,6 +132,11 @@ class SiloStockLayer extends Equatable {
   final double availableQuantityKg;
   final String? receivedAt;
   final bool isLegacy;
+
+  String get recordReference {
+    final batch = receiptBatchCode ?? supplierLotNo;
+    return batch == null || batch.trim().isEmpty ? '#$id' : '$batch · #$id';
+  }
 
   const SiloStockLayer({
     required this.id,
@@ -160,6 +183,7 @@ class SiloTransferDraft {
 }
 
 class SiloWarehouseReturnDraft {
+  final String weightImagePath;
   final int warehouse;
   final double quantity;
   final MassUnit unit;
@@ -167,6 +191,7 @@ class SiloWarehouseReturnDraft {
 
   const SiloWarehouseReturnDraft({
     required this.warehouse,
+    required this.weightImagePath,
     required this.quantity,
     required this.unit,
     this.reason,

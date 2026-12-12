@@ -1,5 +1,6 @@
 import '../../domain/production_domain.dart';
 import '../../domain/production_workflow_domain.dart';
+import 'production_mappers.dart' show productionOrderDisplayNo;
 
 // --- Public mapper entry points ---
 
@@ -8,6 +9,7 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
   return ProductionWorkflowOrder(
     id: parseInt(json['id']) ?? 0,
     orderNo: _text(json['order_no']),
+    displayOrderNo: productionOrderDisplayNo(json),
     productId: parseInt(json['product']) ?? 0,
     productName: _text(json['product_name_display']),
     formulaId: parseInt(json['formula']) ?? 0,
@@ -35,41 +37,41 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
           ),
         )
         .toList(growable: false),
-    deliveries: _maps(json['material_deliveries'])
-        .map(parseDelivery)
-        .toList(growable: false),
-    consumptions: _maps(json['material_consumptions'])
-        .map(parseConsumption)
-        .toList(growable: false),
-    batches: _maps(json['finished_goods_batches'])
-        .map(parseBatchSummary)
-        .toList(growable: false),
-    downtimes: _maps(json['downtime_records'])
-        .map(parseDowntime)
-        .toList(growable: false),
+    deliveries: _maps(
+      json['material_deliveries'],
+    ).map(parseDelivery).toList(growable: false),
+    consumptions: _maps(
+      json['material_consumptions'],
+    ).map(parseConsumption).toList(growable: false),
+    batches: _maps(
+      json['finished_goods_batches'],
+    ).map(parseBatchSummary).toList(growable: false),
+    downtimes: _maps(
+      json['downtime_records'],
+    ).map(parseDowntime).toList(growable: false),
   );
 }
 
 ProductionPhase parsePhase(Map<String, dynamic> json) => ProductionPhase(
-      id: parseInt(json['id']) ?? 0,
-      sequence: parseInt(json['sequence']) ?? 0,
-      formulaId: parseInt(json['formula']) ?? 0,
-      formulaCode: _text(json['formula_code']),
-      formulaVersion: parseInt(json['formula_version']) ?? 0,
-      plannedInputKg: _text(json['planned_material_input_kg']),
-      startedAt: _date(json['started_at']),
-      endedAt: _date(json['ended_at']),
-      requirements: _maps(json['material_requirements'])
-          .map(
-            (item) => ProductionRequirement(
-              id: parseInt(item['id']) ?? 0,
-              rawMaterialId: parseInt(item['raw_material']) ?? 0,
-              rawMaterialName: _text(item['raw_material_name']),
-              requiredQuantityKg: _text(item['required_quantity_kg']),
-            ),
-          )
-          .toList(growable: false),
-    );
+  id: parseInt(json['id']) ?? 0,
+  sequence: parseInt(json['sequence']) ?? 0,
+  formulaId: parseInt(json['formula']) ?? 0,
+  formulaCode: _text(json['formula_code']),
+  formulaVersion: parseInt(json['formula_version']) ?? 0,
+  plannedInputKg: _text(json['planned_material_input_kg']),
+  startedAt: _date(json['started_at']),
+  endedAt: _date(json['ended_at']),
+  requirements: _maps(json['material_requirements'])
+      .map(
+        (item) => ProductionRequirement(
+          id: parseInt(item['id']) ?? 0,
+          rawMaterialId: parseInt(item['raw_material']) ?? 0,
+          rawMaterialName: _text(item['raw_material_name']),
+          requiredQuantityKg: _text(item['required_quantity_kg']),
+        ),
+      )
+      .toList(growable: false),
+);
 
 ProductionDelivery parseDelivery(Map<String, dynamic> json) =>
     ProductionDelivery(
@@ -111,13 +113,13 @@ ProductionBatchSummary parseBatchSummary(Map<String, dynamic> json) =>
     );
 
 DowntimeRecord parseDowntime(Map<String, dynamic> json) => DowntimeRecord(
-      id: parseInt(json['id']) ?? 0,
-      category: _text(json['category']),
-      reason: _text(json['reason']),
-      startedAt: _date(json['started_at']) ?? DateTime(0),
-      endedAt: _date(json['ended_at']),
-      durationSeconds: parseInt(json['duration_seconds']),
-    );
+  id: parseInt(json['id']) ?? 0,
+  category: _text(json['category']),
+  reason: _text(json['reason']),
+  startedAt: _date(json['started_at']) ?? DateTime(0),
+  endedAt: _date(json['ended_at']),
+  durationSeconds: parseInt(json['duration_seconds']),
+);
 
 EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) =>
     EligibleMaterialSource(
@@ -129,6 +131,8 @@ EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) =>
       supplierLotNo: _text(json['supplier_lot_no']),
       availableQuantityKg: _text(json['available_quantity_kg']),
       availableBags: parseInt(json['available_bags']),
+      sourceWarehouseId: parseInt(json['source_warehouse']),
+      sourceStorageSiloId: parseInt(json['source_storage_silo']),
       handlingMode: _text(json['handling_mode']),
     );
 

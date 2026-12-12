@@ -11,6 +11,8 @@ enum HomeMenuSection {
   rawMaterialEntry,
   purchaseOrders,
   salesOrders,
+  purchaseInvoices,
+  salesInvoices,
   settings,
 }
 
@@ -35,19 +37,34 @@ class HomeMenuPolicy extends Equatable {
         HomeMenuSection.rawMaterialEntry,
         HomeMenuSection.purchaseOrders,
         HomeMenuSection.salesOrders,
+        HomeMenuSection.purchaseInvoices,
+        HomeMenuSection.salesInvoices,
         HomeMenuSection.settings,
       ]);
       return sections.toList(growable: false);
     }
 
-    final hasInventory = UserGroups.inventoryRoles
-        .any((r) => groups.contains(r.toLowerCase()));
-    final hasQuality = UserGroups.qualityRoles
-        .any((r) => groups.contains(r.toLowerCase()));
-    final hasProduction = UserGroups.productionRoles
-        .any((r) => groups.contains(r.toLowerCase()));
-    final hasCommercial = UserGroups.commercialRoles
-        .any((r) => groups.contains(r.toLowerCase()));
+    final hasInventory = UserGroups.inventoryRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasQuality = UserGroups.qualityRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasProduction = UserGroups.productionRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasCommercial = UserGroups.commercialRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasPurchases = UserGroups.purchasesRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasSales = UserGroups.salesRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
+    final hasAccounting = UserGroups.accountingRoles.any(
+      (r) => groups.contains(r.toLowerCase()),
+    );
 
     if (hasInventory) {
       sections.addAll(const [
@@ -62,6 +79,14 @@ class HomeMenuPolicy extends Equatable {
         HomeMenuSection.purchaseOrders,
         HomeMenuSection.salesOrders,
       ]);
+    }
+
+    if (hasPurchases || hasAccounting) {
+      sections.add(HomeMenuSection.purchaseInvoices);
+    }
+
+    if (hasSales || hasAccounting) {
+      sections.add(HomeMenuSection.salesInvoices);
     }
 
     if (hasQuality) {

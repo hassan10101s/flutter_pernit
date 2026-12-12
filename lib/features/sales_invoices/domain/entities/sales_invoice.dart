@@ -23,6 +23,9 @@ class SalesInvoice extends Equatable {
   final String baseTaxAmount;
   final String baseNetAmount;
   final String status;
+  final String? paidAmount;
+  final String? creditedAmount;
+  final String? outstandingAmount;
   final List<SalesInvoiceLine> lines;
 
   const SalesInvoice({
@@ -48,6 +51,9 @@ class SalesInvoice extends Equatable {
     required this.baseTaxAmount,
     required this.baseNetAmount,
     required this.status,
+    this.paidAmount,
+    this.creditedAmount,
+    this.outstandingAmount,
     this.lines = const [],
   });
 
@@ -75,6 +81,9 @@ class SalesInvoice extends Equatable {
     baseTaxAmount,
     baseNetAmount,
     status,
+    paidAmount,
+    creditedAmount,
+    outstandingAmount,
     lines,
   ];
 }

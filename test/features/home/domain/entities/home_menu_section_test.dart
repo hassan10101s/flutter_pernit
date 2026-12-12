@@ -14,6 +14,8 @@ void main() {
     expect(sections, contains(HomeMenuSection.rawMaterialEntry));
     expect(sections, contains(HomeMenuSection.purchaseOrders));
     expect(sections, contains(HomeMenuSection.salesOrders));
+    expect(sections, contains(HomeMenuSection.purchaseInvoices));
+    expect(sections, contains(HomeMenuSection.salesInvoices));
     expect(sections, contains(HomeMenuSection.settings));
   });
 
@@ -34,7 +36,9 @@ void main() {
   );
 
   test('specific business groups see only their matching menu', () {
-    final sections = HomeMenuPolicy(const ['Quality Manager']).visibleSections();
+    final sections = HomeMenuPolicy(const [
+      'Quality Manager',
+    ]).visibleSections();
 
     expect(sections, contains(HomeMenuSection.overview));
     expect(sections, contains(HomeMenuSection.rawQuality));
@@ -45,7 +49,9 @@ void main() {
   });
 
   test('inventory group can access raw material entry and both warehouses', () {
-    final sections = HomeMenuPolicy(const ['Inventory Manager']).visibleSections();
+    final sections = HomeMenuPolicy(const [
+      'Inventory Manager',
+    ]).visibleSections();
 
     expect(sections, contains(HomeMenuSection.rawMaterialEntry));
     expect(sections, contains(HomeMenuSection.purchaseOrders));
@@ -55,14 +61,30 @@ void main() {
   });
 
   test('commercial group can access commercial sections', () {
-    final sections = HomeMenuPolicy(
-      const ['Purchases Manager'],
-    ).visibleSections();
+    final sections = HomeMenuPolicy(const [
+      'Purchases Manager',
+    ]).visibleSections();
 
     expect(sections, contains(HomeMenuSection.rawMaterialEntry));
     expect(sections, contains(HomeMenuSection.purchaseOrders));
     expect(sections, contains(HomeMenuSection.salesOrders));
+    expect(sections, contains(HomeMenuSection.purchaseInvoices));
+    expect(sections, isNot(contains(HomeMenuSection.salesInvoices)));
     expect(sections, isNot(contains(HomeMenuSection.rawInventory)));
     expect(sections, isNot(contains(HomeMenuSection.productInventory)));
+  });
+
+  test('sales and accounting groups see sales invoices', () {
+    final salesSections = HomeMenuPolicy(const [
+      'Sales Manager',
+    ]).visibleSections();
+    final accountingSections = HomeMenuPolicy(const [
+      'Accounting Manager',
+    ]).visibleSections();
+
+    expect(salesSections, contains(HomeMenuSection.salesInvoices));
+    expect(salesSections, isNot(contains(HomeMenuSection.purchaseInvoices)));
+    expect(accountingSections, contains(HomeMenuSection.purchaseInvoices));
+    expect(accountingSections, contains(HomeMenuSection.salesInvoices));
   });
 }

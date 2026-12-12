@@ -44,36 +44,34 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
 
   @override
   Future<ApiResult<WorkflowInfo>> loadWorkflow(int id) => _validated(
-        id > 0,
-        () async =>
-            WorkflowInfoModel.fromJson(await _remote.getWorkflow(id))
-                .toEntity(),
-      );
+    id > 0,
+    () async =>
+        WorkflowInfoModel.fromJson(await _remote.getWorkflow(id)).toEntity(),
+  );
 
   @override
   Future<ApiResult<ProductionWorkflowOrder>> createOrder(
     ProductionCreateDraft draft,
-  ) =>
-      _validated(
-        draft.isValid,
-        () async => parseOrder(
-          await _remote.createOrder({
-            'product': draft.productId,
-            'formula': draft.formulaId,
-            'planned_quantity': draft.plannedQuantity.trim(),
-            'planned_unit': draft.plannedUnit,
-            'output_mode': draft.outputMode,
-            'production_line': draft.productionLineId,
-            'warehouse': draft.warehouseId,
-            if (draft.scheduledStart != null)
-              'scheduled_start': draft.scheduledStart!.toIso8601String(),
-            if (draft.sourceSalesOrderId != null)
-              'source_sales_order': draft.sourceSalesOrderId,
-            if (draft.notes?.trim().isNotEmpty ?? false)
-              'notes': draft.notes!.trim(),
-          }),
-        ),
-      );
+  ) => _validated(
+    draft.isValid,
+    () async => parseOrder(
+      await _remote.createOrder({
+        'product': draft.productId,
+        'formula': draft.formulaId,
+        'planned_quantity': draft.plannedQuantity.trim(),
+        'planned_unit': draft.plannedUnit,
+        'output_mode': draft.outputMode,
+        'production_line': draft.productionLineId,
+        'warehouse': draft.warehouseId,
+        if (draft.scheduledStart != null)
+          'scheduled_start': draft.scheduledStart!.toIso8601String(),
+        if (draft.sourceSalesOrderId != null)
+          'source_sales_order': draft.sourceSalesOrderId,
+        if (draft.notes?.trim().isNotEmpty ?? false)
+          'notes': draft.notes!.trim(),
+      }),
+    ),
+  );
 
   @override
   Future<ApiResult<List<ProductionLookup>>> searchLookups(
@@ -81,71 +79,67 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
     String? search,
     int? productId,
     String? warehouseType,
-  }) =>
-      _execute(() async {
-        final values = await _remote.searchLookups(
-          type,
-          search: search,
-          productId: productId,
-          warehouseType: warehouseType,
-        );
-        return values
-            .map((json) => parseLookup(json, type))
-            .where((item) => item.id > 0 && item.label.isNotEmpty)
-            .toList(growable: false);
-      });
+  }) => _execute(() async {
+    final values = await _remote.searchLookups(
+      type,
+      search: search,
+      productId: productId,
+      warehouseType: warehouseType,
+    );
+    return values
+        .map((json) => parseLookup(json, type))
+        .where((item) => item.id > 0 && item.label.isNotEmpty)
+        .toList(growable: false);
+  });
 
   @override
   Future<ApiResult<PaginatedPage<EligibleMaterialSource>>> loadEligibleSources(
     int orderId,
     int requirementId, {
     int page = 1,
-  }) =>
-      _validated(orderId > 0 && requirementId > 0, () async {
-        final payload = await _remote.getEligibleSources(
-          orderId,
-          requirementId,
-          page,
-        );
-        final values = parseItems(payload);
-        return PaginatedPage(
-          items: values.map(parseEligibleSource).toList(growable: false),
-          page: page,
-          totalCount: parseInt(payload['count']) ?? values.length,
-          hasMore: payload['next'] != null,
-        );
-      });
+  }) => _validated(orderId > 0 && requirementId > 0, () async {
+    final payload = await _remote.getEligibleSources(
+      orderId,
+      requirementId,
+      page,
+    );
+    final values = parseItems(payload);
+    return PaginatedPage(
+      items: values.map(parseEligibleSource).toList(growable: false),
+      page: page,
+      totalCount: parseInt(payload['count']) ?? values.length,
+      hasMore: payload['next'] != null,
+    );
+  });
 
   @override
   Future<ApiResult<bool>> reserve(
     int orderId,
     List<MaterialReservationDraft> items,
-  ) =>
-      _validated(
-        orderId > 0 && items.isNotEmpty && items.every((item) => item.isValid),
-        () async {
-          await _remote.reserve(orderId, {
-            'items': items
-                .map(
-                  (item) => {
-                    'material_requirement': item.requirementId,
-                    if (item.source.sourceType == 'received_raw_material')
-                      'received_raw_material': item.source.id,
-                    if (item.source.sourceType == 'rework_lot')
-                      'rework_lot': item.source.id,
-                    'quantity': item.quantity.trim(),
-                    'unit': item.unit,
-                  },
-                )
-                .toList(growable: false),
-          });
-          return true;
-        },
-      );
+  ) => _validated(
+    orderId > 0 && items.isNotEmpty && items.every((item) => item.isValid),
+    () async {
+      await _remote.reserve(orderId, {
+        'items': items
+            .map(
+              (item) => {
+                'material_requirement': item.requirementId,
+                if (item.source.sourceType == 'received_raw_material')
+                  'received_raw_material': item.source.id,
+                if (item.source.sourceType == 'rework_lot')
+                  'rework_lot': item.source.id,
+                'quantity': item.quantity.trim(),
+                'unit': item.unit,
+              },
+            )
+            .toList(growable: false),
+      });
+      return true;
+    },
+  );
 
   @override
-  Future<ApiResult<bool>> deliver(
-          int orderId, MaterialDeliveryDraft draft) =>
+  Future<ApiResult<bool>> deliver(int orderId, MaterialDeliveryDraft draft) =>
       _validated(orderId > 0 && draft.isValid, () async {
         final values = <String, dynamic>{
           'material_requirement': draft.requirementId,
@@ -157,8 +151,12 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
         if (draft.source.sourceType == 'received_raw_material') {
           values['received_raw_material'] = draft.source.id;
           values['quantity'] = draft.quantity.trim();
-        } else if (draft.source.sourceType == 'bulk_warehouse') {
-          values['source_warehouse'] = draft.source.id;
+        } else if (draft.isBulk) {
+          values['source_warehouse'] =
+              draft.source.sourceWarehouseId ?? draft.source.id;
+          if (draft.source.sourceStorageSiloId case final sourceSilo?) {
+            values['source_storage_silo'] = sourceSilo;
+          }
           values['quantity'] = draft.quantity.trim();
         } else {
           values['rework_lot'] = draft.source.id;
@@ -178,18 +176,16 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
   Future<ApiResult<bool>> consume(
     int orderId,
     MaterialConsumptionDraft draft,
-  ) =>
-      _validated(orderId > 0 && draft.isValid, () async {
-        await _remote.consume(orderId, {
-          'material_requirement': draft.requirementId,
-          'silo': draft.siloId,
-          'quantity': draft.quantity.trim(),
-          'unit': draft.unit,
-          if (draft.notes?.trim().isNotEmpty ?? false)
-            'notes': draft.notes!.trim(),
-        });
-        return true;
-      });
+  ) => _validated(orderId > 0 && draft.isValid, () async {
+    await _remote.consume(orderId, {
+      'material_requirement': draft.requirementId,
+      'silo': draft.siloId,
+      'quantity': draft.quantity.trim(),
+      'unit': draft.unit,
+      if (draft.notes?.trim().isNotEmpty ?? false) 'notes': draft.notes!.trim(),
+    });
+    return true;
+  });
 
   @override
   Future<ApiResult<bool>> reverseConsumption(
@@ -198,49 +194,45 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
     required String quantity,
     required String unit,
     required String reason,
-  }) =>
-      _validated(
-        orderId > 0 &&
-            consumptionId > 0 &&
-            (double.tryParse(quantity) ?? 0) > 0 &&
-            (unit == 'kg' || unit == 'ton') &&
-            reason.trim().isNotEmpty,
-        () async {
-          await _remote.reverseConsumption(orderId, consumptionId, {
-            'quantity': quantity.trim(),
-            'unit': unit,
-            'reason': reason.trim(),
-          });
-          return true;
-        },
-      );
+  }) => _validated(
+    orderId > 0 &&
+        consumptionId > 0 &&
+        (double.tryParse(quantity) ?? 0) > 0 &&
+        (unit == 'kg' || unit == 'ton') &&
+        reason.trim().isNotEmpty,
+    () async {
+      await _remote.reverseConsumption(orderId, consumptionId, {
+        'quantity': quantity.trim(),
+        'unit': unit,
+        'reason': reason.trim(),
+      });
+      return true;
+    },
+  );
 
   @override
   Future<ApiResult<bool>> executeAction(
     int orderId,
     String action, {
     Map<String, dynamic>? data,
-  }) =>
-      _validated(
-          orderId > 0 && _allowedActions.contains(action), () async {
-        await _remote.executeAction(orderId, action, data ?? const {});
-        return true;
-      });
+  }) => _validated(orderId > 0 && _allowedActions.contains(action), () async {
+    await _remote.executeAction(orderId, action, data ?? const {});
+    return true;
+  });
 
   Future<ApiResult<T>> _validated<T>(
     bool valid,
     Future<T> Function() request,
-  ) =>
-      valid
-          ? _execute(request)
-          : Future.value(
-              const ApiFailure(
-                Failure(
-                  code: FailureCode.validation,
-                  messageKey: 'failureValidation',
-                ),
-              ),
-            );
+  ) => valid
+      ? _execute(request)
+      : Future.value(
+          const ApiFailure(
+            Failure(
+              code: FailureCode.validation,
+              messageKey: 'failureValidation',
+            ),
+          ),
+        );
 
   Future<ApiResult<T>> _execute<T>(Future<T> Function() request) async {
     if (!_env.hasApiBaseUrl) {

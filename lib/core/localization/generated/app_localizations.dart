@@ -656,6 +656,18 @@ abstract class AppLocalizations {
   /// **'No records are available yet.'**
   String get screenNoRecords;
 
+  /// No description provided for @screenSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search records...'**
+  String get screenSearchHint;
+
+  /// No description provided for @screenSearchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No records match your search.'**
+  String get screenSearchNoResults;
+
   /// No description provided for @screenDialogSubtitle.
   ///
   /// In en, this message translates to:
@@ -4690,13 +4702,13 @@ abstract class AppLocalizations {
   /// No description provided for @salesInvoiceQuantityTons.
   ///
   /// In en, this message translates to:
-  /// **'Quantity (metric tons)'**
+  /// **'Quantity (tons)'**
   String get salesInvoiceQuantityTons;
 
   /// No description provided for @salesInvoiceUnitPrice.
   ///
   /// In en, this message translates to:
-  /// **'Unit price per metric ton'**
+  /// **'Unit price per ton'**
   String get salesInvoiceUnitPrice;
 
   /// No description provided for @salesInvoiceLineNet.
@@ -5118,6 +5130,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No downtime has been recorded yet.'**
   String get productionNoDowntimes;
+
+  /// No description provided for @siloFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get siloFill;
+
+  /// No description provided for @siloWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get siloWithdraw;
+
+  /// No description provided for @siloHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get siloHistory;
+
+  /// No description provided for @siloSelectOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a production order'**
+  String get siloSelectOrder;
+
+  /// No description provided for @siloKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get siloKg;
+
+  /// No description provided for @siloCapacityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity unspecified'**
+  String get siloCapacityUnknown;
+
+  /// No description provided for @siloReceiptLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw receipt'**
+  String get siloReceiptLayer;
+
+  /// No description provided for @siloReworkLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework'**
+  String get siloReworkLayer;
+
+  /// No description provided for @salesInvoicePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get salesInvoicePaid;
+
+  /// No description provided for @salesInvoiceOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get salesInvoiceOutstanding;
+
+  /// No description provided for @salesInvoiceCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit notes'**
+  String get salesInvoiceCredits;
+
+  /// No description provided for @salesInvoiceSharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invoice PDF'**
+  String get salesInvoiceSharePdf;
+
+  /// No description provided for @salesInvoicePdfError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the invoice.'**
+  String get salesInvoicePdfError;
+
+  /// No description provided for @siloReturnWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to warehouse'**
+  String get siloReturnWarehouse;
+
+  /// No description provided for @paymentCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Record collection'**
+  String get paymentCollect;
+
+  /// No description provided for @paymentSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft payment'**
+  String get paymentSaveDraft;
+
+  /// No description provided for @paymentPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post payment'**
+  String get paymentPost;
+
+  /// No description provided for @paymentPostConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Post this payment to the invoice?'**
+  String get paymentPostConfirm;
+
+  /// No description provided for @paymentDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft payment saved.'**
+  String get paymentDraftSaved;
+
+  /// No description provided for @paymentPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment posted.'**
+  String get paymentPosted;
+
+  /// No description provided for @paymentCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get paymentCash;
+
+  /// No description provided for @paymentBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get paymentBank;
+
+  /// No description provided for @paymentCheque.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque'**
+  String get paymentCheque;
+
+  /// No description provided for @paymentPositiveAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive payment amount.'**
+  String get paymentPositiveAmount;
+
+  /// No description provided for @siloDeliverySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading source'**
+  String get siloDeliverySource;
+
+  /// No description provided for @siloAvailableTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Available {quantity} ton'**
+  String siloAvailableTons(String quantity);
+
+  /// No description provided for @siloStockTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock {quantity} ton'**
+  String siloStockTons(String quantity);
+
+  /// No description provided for @siloRequiredTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Required {quantity} ton'**
+  String siloRequiredTons(String quantity);
+
+  /// No description provided for @siloCapacityTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity {quantity} ton'**
+  String siloCapacityTons(String quantity);
+
+  /// No description provided for @siloVisualStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Current stock'**
+  String get siloVisualStock;
+
+  /// No description provided for @siloVisualCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get siloVisualCapacity;
 }
 
 class _AppLocalizationsDelegate

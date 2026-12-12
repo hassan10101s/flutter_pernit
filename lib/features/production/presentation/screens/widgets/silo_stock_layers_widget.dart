@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../core/localization/generated/app_localizations.dart';
 import '../../../../../design_system/tokens/pernit_colors.dart';
 import '../../../domain/entities/production_silo.dart';
+import '../../silo_mass_formatter.dart';
+import 'silo_visual.dart';
 
 class SiloStockLayersWidget extends StatelessWidget {
   final List<SiloStockLayer> layers;
@@ -48,7 +50,9 @@ class SiloStockLayersWidget extends StatelessWidget {
           );
         }
         final layer = layers[index];
-        final ratio = layer.availableQuantityKg / layer.receivedQuantityKg;
+        final ratio = layer.receivedQuantityKg > 0
+            ? layer.availableQuantityKg / layer.receivedQuantityKg
+            : 0.0;
         return Card(
           margin: EdgeInsets.only(bottom: 8.h),
           child: Padding(
@@ -58,11 +62,13 @@ class SiloStockLayersWidget extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _sourceBadge(layer.sourceType),
+                    _sourceBadge(context, layer),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        layer.receiptBatchCode ?? layer.supplierLotNo ?? '-',
+                        layer.recordReference,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.end,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -72,10 +78,14 @@ class SiloStockLayersWidget extends StatelessWidget {
                 LinearProgressIndicator(
                   value: ratio.clamp(0.0, 1.0),
                   backgroundColor: PernitColors.borderMuted,
+                  color: siloLayerColor(
+                    Theme.of(context).colorScheme,
+                    layer.id,
+                  ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  '${layer.availableQuantityKg.toStringAsFixed(1)} / ${layer.receivedQuantityKg.toStringAsFixed(1)} kg',
+                  '${formatSiloTons(layer.availableQuantityKg)} / ${formatSiloTons(layer.receivedQuantityKg)} ${l10n.ton}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -86,13 +96,15 @@ class SiloStockLayersWidget extends StatelessWidget {
     );
   }
 
-  Widget _sourceBadge(String sourceType) {
-    final (label, color) = switch (sourceType) {
-      'raw_material_receipt' => ('Receipt', PernitColors.primary),
-      'rework_lot' => ('Rework', PernitColors.warning),
-      'silo_transfer' => ('Transfer', PernitColors.success),
-      _ => (sourceType, PernitColors.textMuted),
+  Widget _sourceBadge(BuildContext context, SiloStockLayer layer) {
+    final l10n = AppLocalizations.of(context)!;
+    final label = switch (layer.sourceType) {
+      'received_raw_material' ||
+      'raw_material_receipt' => l10n.siloReceiptLayer,
+      'rework_lot' => l10n.siloReworkLayer,
+      _ => layer.sourceType,
     };
+    final color = siloLayerColor(Theme.of(context).colorScheme, layer.id);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: BoxDecoration(
@@ -101,7 +113,11 @@ class SiloStockLayersWidget extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11.sp, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          fontSize: 11.sp,
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

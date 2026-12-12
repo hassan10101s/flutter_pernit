@@ -314,6 +314,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenNoRecords => 'No records are available yet.';
 
   @override
+  String get screenSearchHint => 'Search records...';
+
+  @override
+  String get screenSearchNoResults => 'No records match your search.';
+
+  @override
   String screenDialogSubtitle(String screen) {
     return 'Review the current $screen records, then add, edit, or delete from the action column.';
   }
@@ -2507,10 +2513,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get salesInvoiceBaseNet => 'Net amount in EGP';
 
   @override
-  String get salesInvoiceQuantityTons => 'Quantity (metric tons)';
+  String get salesInvoiceQuantityTons => 'Quantity (tons)';
 
   @override
-  String get salesInvoiceUnitPrice => 'Unit price per metric ton';
+  String get salesInvoiceUnitPrice => 'Unit price per ton';
 
   @override
   String get salesInvoiceLineNet => 'Line net amount';
@@ -2729,4 +2735,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get productionNoDowntimes => 'No downtime has been recorded yet.';
+
+  @override
+  String get siloFill => 'Fill';
+
+  @override
+  String get siloWithdraw => 'Withdraw';
+
+  @override
+  String get siloHistory => 'History';
+
+  @override
+  String get siloSelectOrder => 'Choose a production order';
+
+  @override
+  String get siloKg => 'kg';
+
+  @override
+  String get siloCapacityUnknown => 'Capacity unspecified';
+
+  @override
+  String get siloReceiptLayer => 'Raw receipt';
+
+  @override
+  String get siloReworkLayer => 'Rework';
+
+  @override
+  String get salesInvoicePaid => 'Paid';
+
+  @override
+  String get salesInvoiceOutstanding => 'Outstanding';
+
+  @override
+  String get salesInvoiceCredits => 'Credit notes';
+
+  @override
+  String get salesInvoiceSharePdf => 'Share invoice PDF';
+
+  @override
+  String get salesInvoicePdfError => 'Could not export the invoice.';
+
+  @override
+  String get siloReturnWarehouse => 'Return to warehouse';
+
+  @override
+  String get paymentCollect => 'Record collection';
+
+  @override
+  String get paymentSaveDraft => 'Save draft payment';
+
+  @override
+  String get paymentPost => 'Post payment';
+
+  @override
+  String get paymentPostConfirm => 'Post this payment to the invoice?';
+
+  @override
+  String get paymentDraftSaved => 'Draft payment saved.';
+
+  @override
+  String get paymentPosted => 'Payment posted.';
+
+  @override
+  String get paymentCash => 'Cash';
+
+  @override
+  String get paymentBank => 'Bank';
+
+  @override
+  String get paymentCheque => 'Cheque';
+
+  @override
+  String get paymentPositiveAmount => 'Enter a positive payment amount.';
+
+  @override
+  String get siloDeliverySource => 'Loading source';
+
+  @override
+  String siloAvailableTons(String quantity) {
+    return 'Available $quantity ton';
+  }
+
+  @override
+  String siloStockTons(String quantity) {
+    return 'Stock $quantity ton';
+  }
+
+  @override
+  String siloRequiredTons(String quantity) {
+    return 'Required $quantity ton';
+  }
+
+  @override
+  String siloCapacityTons(String quantity) {
+    return 'Capacity $quantity ton';
+  }
+
+  @override
+  String get siloVisualStock => 'Current stock';
+
+  @override
+  String get siloVisualCapacity => 'Capacity';
 }

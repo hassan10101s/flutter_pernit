@@ -14,6 +14,8 @@ IconData homeMenuIconForSection(HomeMenuSection section) {
     HomeMenuSection.rawMaterialEntry => Icons.move_to_inbox_outlined,
     HomeMenuSection.purchaseOrders => Icons.shopping_cart_outlined,
     HomeMenuSection.salesOrders => Icons.point_of_sale_outlined,
+    HomeMenuSection.purchaseInvoices => Icons.receipt_long_outlined,
+    HomeMenuSection.salesInvoices => Icons.request_quote_outlined,
     HomeMenuSection.settings => Icons.settings_outlined,
   };
 }
@@ -29,6 +31,8 @@ String homeMenuLabelForSection(AppLocalizations l10n, HomeMenuSection section) {
     HomeMenuSection.rawMaterialEntry => l10n.rawMaterialEntryTitle,
     HomeMenuSection.purchaseOrders => l10n.purchaseOrdersTitle,
     HomeMenuSection.salesOrders => l10n.salesOrdersTitle,
+    HomeMenuSection.purchaseInvoices => l10n.purchaseInvoicesTitle,
+    HomeMenuSection.salesInvoices => l10n.salesInvoicesTitle,
     HomeMenuSection.settings => l10n.menuSettings,
   };
 }

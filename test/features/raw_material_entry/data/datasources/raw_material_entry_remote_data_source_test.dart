@@ -161,6 +161,41 @@ void main() {
     },
   );
 
+  test('sends a UUID idempotency key for raw material storage', () async {
+    final adapter = _RecordingAdapter(
+      payloads: {
+        ApiConstants.receivedRawMaterialAction(8, 'record-storage'): const {},
+      },
+    );
+    final dio = _dioWith(adapter)
+      ..interceptors.add(
+        IdempotencyInterceptor(IdempotencyKeyFactory()),
+      );
+    final dataSource = DioRawMaterialEntryRemoteDataSource(dio);
+
+    await dataSource.recordStorage(
+      const RawMaterialStorageDraft(
+        batchId: 8,
+        warehouseId: 4,
+        supplierLotNo: 'LOT-8',
+      ),
+    );
+
+    final request = adapter.requests.single;
+    expect(
+      request.path,
+      ApiConstants.receivedRawMaterialAction(8, 'record-storage'),
+    );
+    expect(
+      request.headers[IdempotencyInterceptor.headerName],
+      matches(
+        RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ),
+      ),
+    );
+  });
+
   test(
     'loads paginated quality workflow entries with server filters',
     () async {

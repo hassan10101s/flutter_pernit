@@ -9,6 +9,11 @@ class ProductionSiloModel extends ProductionSilo {
     required super.productionLine,
     required super.productionWipWarehouse,
     super.currentRawMaterial,
+    super.rawMaterialName,
+    super.productionLineName,
+    super.warehouseName,
+    super.maxCapacityKg,
+    super.stockLayers,
     super.totalQuantityKg,
     super.totalQuantityTon,
     super.createdAt,
@@ -23,6 +28,17 @@ class ProductionSiloModel extends ProductionSilo {
       productionLine: readInt(json['production_line']) ?? 0,
       productionWipWarehouse: readInt(json['production_wip_warehouse']) ?? 0,
       currentRawMaterial: readInt(json['current_raw_material']),
+      rawMaterialName: readString(
+        (json['current_raw_material_detail'] as Map?)?['name'],
+      ),
+      productionLineName: readString(
+        (json['production_line_detail'] as Map?)?['name'],
+      ),
+      warehouseName: readString((json['warehouse_detail'] as Map?)?['name']),
+      maxCapacityKg: readDouble(json['max_capacity_kg']),
+      stockLayers: List.unmodifiable(
+        listFromPayload(json['stock_layers']).map(SiloStockLayerModel.fromJson),
+      ),
       totalQuantityKg: readDouble(json['total_quantity_kg']),
       totalQuantityTon: readDouble(json['total_quantity_ton']),
       createdAt: readString(json['created_at']),
@@ -56,6 +72,7 @@ class SiloMovementModel extends SiloMovement {
     super.relatedSilo,
     super.productionOrder,
     required super.quantityKg,
+    super.recordedByName,
     super.recordedAt,
     super.reason,
   });
@@ -68,6 +85,7 @@ class SiloMovementModel extends SiloMovement {
       relatedSilo: readInt(json['related_silo']),
       productionOrder: readInt(json['production_order']),
       quantityKg: readDouble(json['quantity_kg']) ?? 0,
+      recordedByName: readString(json['recorded_by_name']),
       recordedAt: readString(json['recorded_at']),
       reason: readString(json['reason']),
     );

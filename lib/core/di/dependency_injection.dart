@@ -84,6 +84,7 @@ import '../../features/payments/data/repos/payment_repository_impl.dart';
 import '../../features/payments/domain/repos/payment_repository.dart';
 import '../../features/payments/domain/usecases/load_payments_use_case.dart';
 import '../../features/payments/domain/usecases/create_payment_use_case.dart';
+import '../../features/payments/domain/usecases/post_payment_use_case.dart';
 import '../../features/payments/domain/usecases/delete_payment_use_case.dart';
 import '../../features/payments/presentation/bloc/payment_cubit.dart';
 import '../../features/purchase_invoices/data/datasources/purchase_invoice_remote_data_source.dart';
@@ -202,8 +203,11 @@ void configureDependencies() {
   ..registerLazySingleton<DeletePaymentUseCase>(
     () => DeletePaymentUseCase(sl()),
   )
+  ..registerLazySingleton<PostPaymentUseCase>(
+    () => PostPaymentUseCase(sl()),
+  )
   ..registerFactory<PaymentCubit>(
-    () => PaymentCubit(sl(), sl(), sl()),
+    () => PaymentCubit(sl(), sl(), sl(), sl()),
   )
   // Purchase Invoices
   ..registerLazySingleton<PurchaseInvoiceRemoteDataSource>(

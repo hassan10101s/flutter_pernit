@@ -312,6 +312,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get screenNoRecords => 'لا توجد سجلات متاحة بعد.';
 
   @override
+  String get screenSearchHint => 'ابحث في السجلات...';
+
+  @override
+  String get screenSearchNoResults => 'لا توجد سجلات مطابقة لبحثك.';
+
+  @override
   String screenDialogSubtitle(String screen) {
     return 'راجع سجلات $screen الحالية ثم أضف أو عدل أو احذف من عمود الإجراءات.';
   }
@@ -2483,10 +2489,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salesInvoiceBaseNet => 'الصافي بالجنيه المصري';
 
   @override
-  String get salesInvoiceQuantityTons => 'الكمية (طن متري)';
+  String get salesInvoiceQuantityTons => 'الكمية (طن)';
 
   @override
-  String get salesInvoiceUnitPrice => 'سعر الطن المتري';
+  String get salesInvoiceUnitPrice => 'سعر الطن';
 
   @override
   String get salesInvoiceLineNet => 'صافي البند';
@@ -2701,4 +2707,105 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get productionNoDowntimes => 'لم يتم تسجيل أي توقف بعد.';
+
+  @override
+  String get siloFill => 'ملء';
+
+  @override
+  String get siloWithdraw => 'سحب';
+
+  @override
+  String get siloHistory => 'السجل';
+
+  @override
+  String get siloSelectOrder => 'اختر أمر الإنتاج';
+
+  @override
+  String get siloKg => 'كجم';
+
+  @override
+  String get siloCapacityUnknown => 'السعة غير محددة';
+
+  @override
+  String get siloReceiptLayer => 'استلام خام';
+
+  @override
+  String get siloReworkLayer => 'مرتجع تشغيل';
+
+  @override
+  String get salesInvoicePaid => 'المدفوع';
+
+  @override
+  String get salesInvoiceOutstanding => 'المتبقي';
+
+  @override
+  String get salesInvoiceCredits => 'الإشعارات الدائنة';
+
+  @override
+  String get salesInvoiceSharePdf => 'مشاركة الفاتورة PDF';
+
+  @override
+  String get salesInvoicePdfError => 'تعذر تصدير الفاتورة.';
+
+  @override
+  String get siloReturnWarehouse => 'إرجاع للمخزن';
+
+  @override
+  String get paymentCollect => 'تسجيل تحصيل';
+
+  @override
+  String get paymentSaveDraft => 'حفظ مسودة الدفعة';
+
+  @override
+  String get paymentPost => 'ترحيل الدفعة';
+
+  @override
+  String get paymentPostConfirm => 'هل تريد ترحيل هذه الدفعة على الفاتورة؟';
+
+  @override
+  String get paymentDraftSaved => 'تم حفظ مسودة الدفعة.';
+
+  @override
+  String get paymentPosted => 'تم ترحيل الدفعة.';
+
+  @override
+  String get paymentCash => 'نقدي';
+
+  @override
+  String get paymentBank => 'بنك';
+
+  @override
+  String get paymentCheque => 'شيك';
+
+  @override
+  String get paymentPositiveAmount => 'أدخل مبلغ دفعة أكبر من صفر.';
+
+  @override
+  String get siloDeliverySource => 'مصدر التحميل';
+
+  @override
+  String siloAvailableTons(String quantity) {
+    return 'المتاح $quantity طن';
+  }
+
+  @override
+  String siloStockTons(String quantity) {
+    return 'الرصيد $quantity طن';
+  }
+
+  @override
+  String siloRequiredTons(String quantity) {
+    return 'المطلوب $quantity طن';
+  }
+
+  @override
+  String siloCapacityTons(String quantity) {
+    return 'السعة $quantity طن';
+  }
+
+  @override
+  String get siloVisualStock => 'الرصيد الحالي';
+
+  @override
+  String get siloVisualCapacity => 'السعة';
 }

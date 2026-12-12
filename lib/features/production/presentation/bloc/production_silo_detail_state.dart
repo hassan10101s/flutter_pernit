@@ -27,26 +27,16 @@ final class ProductionSiloDetailLoaded extends ProductionSiloDetailState {
   final ProductionSilo silo;
   final List<SiloStockLayer> layers;
   final List<SiloMovement> movements;
-  final int layersPage;
-  final int movementsPage;
-  final bool layersHasMore;
-  final bool movementsHasMore;
-  final bool layersLoading;
-  final bool movementsLoading;
   final bool submitting;
+  final Failure? historyFailure;
   final Failure? failure;
 
   const ProductionSiloDetailLoaded({
     required this.silo,
     this.layers = const [],
     this.movements = const [],
-    this.layersPage = 1,
-    this.movementsPage = 1,
-    this.layersHasMore = true,
-    this.movementsHasMore = true,
-    this.layersLoading = false,
-    this.movementsLoading = false,
     this.submitting = false,
+    this.historyFailure,
     this.failure,
   });
 
@@ -54,12 +44,6 @@ final class ProductionSiloDetailLoaded extends ProductionSiloDetailState {
     ProductionSilo? silo,
     List<SiloStockLayer>? layers,
     List<SiloMovement>? movements,
-    int? layersPage,
-    int? movementsPage,
-    bool? layersHasMore,
-    bool? movementsHasMore,
-    bool? layersLoading,
-    bool? movementsLoading,
     bool? submitting,
     Failure? failure,
   }) {
@@ -67,14 +51,9 @@ final class ProductionSiloDetailLoaded extends ProductionSiloDetailState {
       silo: silo ?? this.silo,
       layers: layers ?? this.layers,
       movements: movements ?? this.movements,
-      layersPage: layersPage ?? this.layersPage,
-      movementsPage: movementsPage ?? this.movementsPage,
-      layersHasMore: layersHasMore ?? this.layersHasMore,
-      movementsHasMore: movementsHasMore ?? this.movementsHasMore,
-      layersLoading: layersLoading ?? this.layersLoading,
-      movementsLoading: movementsLoading ?? this.movementsLoading,
       submitting: submitting ?? this.submitting,
       failure: failure,
+      historyFailure: historyFailure,
     );
   }
 
@@ -83,14 +62,9 @@ final class ProductionSiloDetailLoaded extends ProductionSiloDetailState {
     silo,
     layers,
     movements,
-    layersPage,
-    movementsPage,
-    layersHasMore,
-    movementsHasMore,
-    layersLoading,
-    movementsLoading,
     submitting,
     failure,
+    historyFailure,
   ];
 }
 

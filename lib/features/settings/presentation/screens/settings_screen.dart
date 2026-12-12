@@ -25,11 +25,35 @@ class SettingsScreen extends StatelessWidget {
           subtitle: l10n.settingsSubtitle,
         ),
         verticalSpace(16),
-        Text(
-          l10n.settingsAdminOnlyNote,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: PernitColors.primary.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: PernitColors.primary.withValues(alpha: 0.14),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.admin_panel_settings_outlined,
+                color: PernitColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.settingsAdminOnlyNote,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: PernitColors.textMuted,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         verticalSpace(12),
         PernitMenuCard(

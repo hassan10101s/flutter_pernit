@@ -16,9 +16,13 @@ import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_error_view.dart';
 import '../../../auth/presentation/bloc/auth_session_cubit.dart';
 import '../../../auth/presentation/bloc/auth_session_state.dart';
+import '../../../payments/domain/entities/payment.dart';
+import '../../../payments/presentation/bloc/payment_cubit.dart';
+import '../../../payments/presentation/screens/payment_form_screen.dart';
 import '../../domain/entities/sales_invoice.dart';
 import '../bloc/sales_invoice_detail_cubit.dart';
 import '../bloc/sales_invoice_detail_state.dart';
+import '../widgets/sales_invoice_pdf_button.dart';
 
 class SalesInvoiceDetailScreen extends StatelessWidget {
   final int invoiceId;
@@ -67,6 +71,15 @@ class SalesInvoiceDetailScreen extends StatelessWidget {
               isPosting: state.action == SalesInvoiceDetailAction.posting,
               canPrice: _hasPermission(Permissions.changeSalesInvoice),
               canPost: _hasPermission(Permissions.postSalesInvoice),
+              onCollect:
+                  invoice.status == 'posted' &&
+                      _hasPermission(Permissions.addPayment) &&
+                      ErpDecimal.tryParse(
+                            invoice.outstandingAmount ?? '',
+                          )?.isPositive ==
+                          true
+                  ? () => _collect(context, invoice)
+                  : null,
               onPrice: (pricing) async {
                 final success = await context
                     .read<SalesInvoiceDetailCubit>()
@@ -98,6 +111,31 @@ class SalesInvoiceDetailScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _collect(BuildContext context, SalesInvoice invoice) async {
+    final payment = await Navigator.of(context).push<Payment>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => sl<PaymentCubit>(),
+          child: PaymentFormScreen(
+            invoiceId: invoice.id,
+            invoiceNo: invoice.invoiceNo,
+            currencyCode: invoice.currencyCode,
+            outstandingAmount: invoice.outstandingAmount,
+            canPost: _hasPermission(Permissions.postPayment),
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    await context.read<SalesInvoiceDetailCubit>().load(invoice.id);
+    if (payment?.status == PaymentStatus.posted && context.mounted) {
+      PernitFeedback.success(
+        context,
+        AppLocalizations.of(context)!.paymentPosted,
+      );
+    }
+  }
+
   bool _hasPermission(String permission) {
     final state = sl<AuthSessionCubit>().state;
     return state is AuthSessionAuthenticated &&
@@ -114,6 +152,7 @@ class _InvoiceDetailsBody extends StatelessWidget {
   final bool canPost;
   final ValueChanged<SalesInvoicePricing> onPrice;
   final VoidCallback onPost;
+  final VoidCallback? onCollect;
 
   const _InvoiceDetailsBody({
     required this.invoice,
@@ -124,6 +163,7 @@ class _InvoiceDetailsBody extends StatelessWidget {
     required this.canPost,
     required this.onPrice,
     required this.onPost,
+    this.onCollect,
   });
 
   @override
@@ -139,6 +179,10 @@ class _InvoiceDetailsBody extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       children: [
         _InvoiceHeader(invoice: invoice),
+        if (invoice.status == 'posted') ...[
+          SizedBox(height: 8.h),
+          SalesInvoicePdfButton(invoice: invoice),
+        ],
         SizedBox(height: 12.h),
         Text(
           l10n.salesInvoiceLines,
@@ -161,6 +205,14 @@ class _InvoiceDetailsBody extends StatelessWidget {
           ],
         SizedBox(height: 4.h),
         _InvoiceTotals(invoice: invoice),
+        if (onCollect != null) ...[
+          SizedBox(height: 8.h),
+          PernitButton(
+            label: l10n.paymentCollect,
+            icon: Icons.payments_outlined,
+            onPressed: isWorking ? null : onCollect,
+          ),
+        ],
         if (isDraft && canPrice) ...[
           SizedBox(height: 12.h),
           _SalesInvoicePricingForm(
@@ -345,6 +397,23 @@ class _InvoiceTotals extends StatelessWidget {
               label: l10n.salesInvoiceNet,
               value: '${invoice.netAmount} ${invoice.currencyCode}',
             ),
+            if (invoice.status == 'posted') ...[
+              if (invoice.paidAmount case final paid?)
+                _InvoiceFact(
+                  label: l10n.salesInvoicePaid,
+                  value: '$paid ${invoice.currencyCode}',
+                ),
+              if (invoice.creditedAmount case final credit?)
+                _InvoiceFact(
+                  label: l10n.salesInvoiceCredits,
+                  value: '$credit ${invoice.currencyCode}',
+                ),
+              if (invoice.outstandingAmount case final outstanding?)
+                _InvoiceFact(
+                  label: l10n.salesInvoiceOutstanding,
+                  value: '$outstanding ${invoice.currencyCode}',
+                ),
+            ],
             if (invoice.currencyCode != 'EGP') ...[
               _InvoiceFact(
                 label: l10n.salesInvoiceSubtotalEgp,

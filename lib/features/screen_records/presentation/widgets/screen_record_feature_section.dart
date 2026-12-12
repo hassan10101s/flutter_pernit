@@ -33,29 +33,70 @@ class ScreenRecordFeatureSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: PernitColors.textStrong,
-            fontWeight: PernitFontWeights.bold,
+    return Container(
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: PernitColors.borderMuted),
+        boxShadow: const [
+          BoxShadow(
+            color: PernitColors.shadowMuted,
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
-        ),
-        verticalSpace(4),
-        Text(
-          subtitle,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
-        ),
-        verticalSpace(10),
-        for (final screen in screens) ...[
-          _ScreenRecordFeatureTile(item: screen, createCubit: createCubit),
-          verticalSpace(8),
         ],
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: PernitColors.textStrong,
+                        fontWeight: PernitFontWeights.bold,
+                      ),
+                    ),
+                    verticalSpace(3),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: PernitColors.textMuted,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: PernitColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Text(
+                  '${screens.length}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: PernitColors.primary,
+                    fontWeight: PernitFontWeights.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          verticalSpace(12),
+          for (final screen in screens) ...[
+            _ScreenRecordFeatureTile(item: screen, createCubit: createCubit),
+            verticalSpace(8),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -93,17 +134,24 @@ class _ScreenTile extends StatelessWidget {
     final cubit = context.read<ScreenRecordsCubit>();
 
     return Material(
-      color: PernitColors.surface,
+      color: PernitColors.background,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8.r),
-        side: const BorderSide(color: PernitColors.border),
+        borderRadius: BorderRadius.circular(10.r),
+        side: const BorderSide(color: PernitColors.borderMuted),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(10.r),
         onTap: () {
           cubit.load();
-          showDialog<void>(
+          showModalBottomSheet<void>(
             context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            backgroundColor: PernitColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+            ),
+            clipBehavior: Clip.antiAlias,
             builder: (_) => BlocBuilder<ScreenRecordsCubit, ScreenRecordsState>(
               bloc: cubit,
               builder: (context, state) {
@@ -127,10 +175,19 @@ class _ScreenTile extends StatelessWidget {
           );
         },
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
           child: Row(
             children: [
-              Icon(item.icon, color: PernitColors.primary, size: 22.r),
+              Container(
+                width: 38.r,
+                height: 38.r,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: PernitColors.primary.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(9.r),
+                ),
+                child: Icon(item.icon, color: PernitColors.primary, size: 20.r),
+              ),
               horizontalSpace(12),
               Expanded(
                 child: Column(
@@ -158,12 +215,32 @@ class _ScreenTile extends StatelessWidget {
                   color: PernitColors.danger,
                   size: 22.r,
                 )
-              else
+              else ...[
+                if (state.records.isNotEmpty)
+                  Container(
+                    margin: EdgeInsetsDirectional.only(end: 6.w),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 7.w,
+                      vertical: 3.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: PernitColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Text(
+                      '${state.records.length}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: PernitColors.primary,
+                        fontWeight: PernitFontWeights.bold,
+                      ),
+                    ),
+                  ),
                 Icon(
                   Icons.chevron_right_rounded,
                   color: PernitColors.textMuted,
                   size: 22.r,
                 ),
+              ],
             ],
           ),
         ),

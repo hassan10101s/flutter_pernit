@@ -4,11 +4,37 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_pernit/core/config/env_config.dart';
+import 'package:flutter_pernit/core/errors/api_error_handler.dart';
+import 'package:flutter_pernit/core/network/connection_checker.dart';
+import 'package:flutter_pernit/core/pagination/paginated_page.dart';
+import 'package:flutter_pernit/core/errors/api_result.dart';
 import 'package:flutter_pernit/core/network/api_constants.dart';
+import 'package:flutter_pernit/features/production/data/datasources/production_silo_remote_data_source.dart';
 import 'package:flutter_pernit/core/network/idempotency_interceptor.dart';
 import 'package:flutter_pernit/features/production/production_feature.dart';
 
 void main() {
+  test('production order references use the creation date and full id', () {
+    const original = '52fbaaad-9ccd-4b21-a1b7-c4cd2ce790cf';
+    expect(
+      productionOrderDisplayNo({
+        'order_no': original,
+        'created_at': '2026-12-12T00:24:00+02:00',
+        'id': 241,
+      }),
+      '20261212-0241',
+    );
+    expect(
+      productionOrderDisplayNo({'order_no': original, 'id': 10452}),
+      'PO-10452',
+    );
+    expect(
+      productionOrderDisplayNo({'order_no': 'PO-EXISTING', 'id': 4}),
+      'PO-EXISTING',
+    );
+  });
+
   group('production workflow domain rules', () {
     const rework = EligibleMaterialSource(
       id: 22,
@@ -159,6 +185,82 @@ void main() {
       expect(request.queryParameters, {'material_requirement': 91, 'page': 3});
     });
 
+    test('reads unpaginated silo layers and movements', () async {
+      final adapter = _RecordingAdapter(
+        getPayload: const [
+          {'id': 41, 'available_quantity_kg': '60.5'},
+          {'id': 42, 'available_quantity_kg': '10.25'},
+        ],
+      );
+      final remote = DioProductionSiloRemoteDataSource(_dioWith(adapter));
+      final layers = await remote.fetchStockLayers(4, page: 1);
+      final movements = await remote.fetchMovements(4, page: 1);
+
+      expect(layers.items.map((item) => item['id']), [41, 42]);
+      expect(layers.hasMore, isFalse);
+      expect(movements.totalCount, 2);
+      expect(adapter.requests.map((request) => request.path), [
+        ApiConstants.productionSiloStockLayers(4),
+        ApiConstants.productionSiloMovements(4),
+      ]);
+    });
+
+    test(
+      'bulk delivery sends both warehouse and physical silo with no image',
+      () async {
+        final adapter = _RecordingAdapter(
+          getPayload: const {
+            'count': 1,
+            'next': null,
+            'results': [
+              {
+                'id': 63,
+                'source_type': 'bulk_storage_silo',
+                'source_warehouse': 12,
+                'source_storage_silo': 63,
+                'available_quantity_kg': '500',
+              },
+            ],
+          },
+        );
+        final repository = ProductionWorkflowRepositoryImpl(
+          DioProductionWorkflowRemoteDataSource(_dioWith(adapter)),
+          _Online(),
+          const ApiErrorHandler(),
+          _ConfiguredWorkflow(),
+        );
+        final sources = await repository.loadEligibleSources(40, 91);
+        final source =
+            (sources as ApiSuccess<PaginatedPage<EligibleMaterialSource>>)
+                .data
+                .items
+                .single;
+        final result = await repository.deliver(
+          40,
+          MaterialDeliveryDraft(
+            requirementId: 91,
+            siloId: 4,
+            source: source,
+            quantity: '150',
+            unit: 'kg',
+          ),
+        );
+        expect(result, isA<ApiSuccess<bool>>());
+        expect(source.canReserve, isFalse);
+        final request = adapter.requests.last;
+        final body = request.data as FormData;
+        expect(
+          Map.fromEntries(body.fields),
+          containsPair('source_warehouse', '12'),
+        );
+        expect(
+          Map.fromEntries(body.fields),
+          containsPair('source_storage_silo', '63'),
+        );
+        expect(body.files, isEmpty);
+      },
+    );
+
     test('consumption reversal uses immutable correction endpoint', () async {
       final adapter = _RecordingAdapter();
       final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));
@@ -187,6 +289,8 @@ Dio _dioWith(HttpClientAdapter adapter) {
 
 class _RecordingAdapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
+  final Object? getPayload;
+  _RecordingAdapter({this.getPayload});
 
   @override
   Future<ResponseBody> fetch(
@@ -197,7 +301,7 @@ class _RecordingAdapter implements HttpClientAdapter {
     await requestStream?.drain<void>();
     requests.add(options);
     final payload = options.method == 'GET'
-        ? const {'count': 0, 'next': null, 'results': []}
+        ? getPayload ?? const {'count': 0, 'next': null, 'results': []}
         : const {
             'id': 40,
             'order_no': 'PO-40',
@@ -222,4 +326,17 @@ class _RecordingAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _Online implements ConnectionChecker {
+  @override
+  Future<bool> get hasConnection async => true;
+}
+
+class _ConfiguredWorkflow implements EnvConfig {
+  @override
+  bool get hasApiBaseUrl => true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

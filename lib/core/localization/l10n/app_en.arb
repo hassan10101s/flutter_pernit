@@ -135,6 +135,8 @@
   "screenCodeField": "Code",
   "screenDetailsField": "Details",
   "screenNoRecords": "No records are available yet.",
+  "screenSearchHint": "Search records...",
+  "screenSearchNoResults": "No records match your search.",
   "screenDialogSubtitle": "Review the current {screen} records, then add, edit, or delete from the action column.",
   "@screenDialogSubtitle": {
     "placeholders": {
@@ -1059,8 +1061,8 @@
   "salesInvoiceTax": "Tax",
   "salesInvoiceNet": "Net amount",
   "salesInvoiceBaseNet": "Net amount in EGP",
-  "salesInvoiceQuantityTons": "Quantity (metric tons)",
-  "salesInvoiceUnitPrice": "Unit price per metric ton",
+  "salesInvoiceQuantityTons": "Quantity (tons)",
+  "salesInvoiceUnitPrice": "Unit price per ton",
   "salesInvoiceLineNet": "Line net amount",
   "salesInvoiceLineDiscount": "Line discount",
   "salesInvoiceLineTax": "Line tax",
@@ -1130,5 +1132,64 @@
   "productionDowntimeSubtitle": "Recorded production stops",
   "productionNoSilos": "No silo balances are available for this order.",
   "productionNoBatches": "No finished batch has been received yet.",
-  "productionNoDowntimes": "No downtime has been recorded yet."
+  "productionNoDowntimes": "No downtime has been recorded yet.",
+  "siloFill": "Fill",
+  "siloWithdraw": "Withdraw",
+  "siloHistory": "History",
+  "siloSelectOrder": "Choose a production order",
+  "siloKg": "kg",
+  "siloCapacityUnknown": "Capacity unspecified",
+  "siloReceiptLayer": "Raw receipt",
+  "siloReworkLayer": "Rework",
+  "salesInvoicePaid": "Paid",
+  "salesInvoiceOutstanding": "Outstanding",
+  "salesInvoiceCredits": "Credit notes",
+  "salesInvoiceSharePdf": "Share invoice PDF",
+  "salesInvoicePdfError": "Could not export the invoice.",
+  "siloReturnWarehouse": "Return to warehouse",
+  "paymentCollect": "Record collection",
+  "paymentSaveDraft": "Save draft payment",
+  "paymentPost": "Post payment",
+  "paymentPostConfirm": "Post this payment to the invoice?",
+  "paymentDraftSaved": "Draft payment saved.",
+  "paymentPosted": "Payment posted.",
+  "paymentCash": "Cash",
+  "paymentBank": "Bank",
+  "paymentCheque": "Cheque",
+  "paymentPositiveAmount": "Enter a positive payment amount.",
+  "siloDeliverySource": "Loading source",
+  "siloAvailableTons": "Available {quantity} ton",
+  "@siloAvailableTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloStockTons": "Stock {quantity} ton",
+  "@siloStockTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloRequiredTons": "Required {quantity} ton",
+  "@siloRequiredTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloCapacityTons": "Capacity {quantity} ton",
+  "@siloCapacityTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloVisualStock": "Current stock",
+  "siloVisualCapacity": "Capacity"
 }

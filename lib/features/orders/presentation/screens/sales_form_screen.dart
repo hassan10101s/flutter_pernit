@@ -150,7 +150,7 @@ class _SalesFormViewState extends State<_SalesFormView> {
                 ),
                 SizedBox(height: 12.h),
                 PernitLookupAutocompleteField<int>(
-                  key: ValueKey(_customer?.id),
+                  key: const ValueKey('sales-customer-lookup'),
                   fetchItems: (query) async {
                     final items = await context
                         .read<SalesFormCubit>()
@@ -178,7 +178,7 @@ class _SalesFormViewState extends State<_SalesFormView> {
                 ),
                 SizedBox(height: 12.h),
                 PernitLookupAutocompleteField<int>(
-                  key: ValueKey(_warehouse?.id),
+                  key: const ValueKey('sales-warehouse-lookup'),
                   fetchItems: (query) async {
                     final items = await context
                         .read<SalesFormCubit>()

@@ -21,6 +21,8 @@ abstract class PaymentRemoteDataSource {
 
   Future<PaymentModel> updatePayment(int id, PaymentModel model);
 
+  Future<PaymentModel> postPayment(int id);
+
   Future<void> deletePayment(int id);
 }
 
@@ -55,7 +57,9 @@ class DioPaymentRemoteDataSource implements PaymentRemoteDataSource {
       cancelToken: _listToken,
     );
     final payload = response.data;
-    final data = payload is Map<String, dynamic> ? payload : <String, dynamic>{};
+    final data = payload is Map<String, dynamic>
+        ? payload
+        : <String, dynamic>{};
     final results = data['results'];
     final items = results is List<dynamic>
         ? results.whereType<Map<String, dynamic>>().toList(growable: false)
@@ -95,6 +99,14 @@ class DioPaymentRemoteDataSource implements PaymentRemoteDataSource {
       options: Options(
         extra: const {IdempotencyInterceptor.requiredExtraKey: true},
       ),
+    );
+    return PaymentModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<PaymentModel> postPayment(int id) async {
+    final response = await _dio.post<dynamic>(
+      '${ApiConstants.payments}$id/post/',
     );
     return PaymentModel.fromJson(response.data as Map<String, dynamic>);
   }

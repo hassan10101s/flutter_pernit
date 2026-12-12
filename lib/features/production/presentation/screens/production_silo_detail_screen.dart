@@ -2,25 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/constants/permissions.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/widgets/pernit_error_view.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../domain/entities/production_silo.dart';
 import '../bloc/production_silo_detail_cubit.dart';
 import '../bloc/production_silo_detail_state.dart';
+import '../production_workflow_presentation.dart';
+import 'widgets/silo_action_buttons.dart';
 import 'widgets/silo_movements_widget.dart';
-import 'widgets/silo_adjust_stock_dialog.dart';
 import 'widgets/silo_return_dialog.dart';
 import 'widgets/silo_stock_layers_widget.dart';
 import 'widgets/silo_transfer_dialog.dart';
+import 'widgets/silo_visual.dart';
 
 class ProductionSiloDetailScreen extends StatefulWidget {
   final int siloId;
 
-  const ProductionSiloDetailScreen({super.key, required this.siloId});
+  final bool showHistory;
+  final bool showWithdraw;
+
+  const ProductionSiloDetailScreen({
+    super.key,
+    required this.siloId,
+    this.showHistory = false,
+    this.showWithdraw = false,
+  });
 
   @override
   State<ProductionSiloDetailScreen> createState() =>
@@ -32,9 +44,12 @@ class _ProductionSiloDetailScreenState
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          sl<ProductionSiloDetailCubit>()..load(widget.siloId),
-      child: _DetailView(siloId: widget.siloId),
+      create: (_) => sl<ProductionSiloDetailCubit>()..load(widget.siloId),
+      child: _DetailView(
+        siloId: widget.siloId,
+        showHistory: widget.showHistory,
+        showWithdraw: widget.showWithdraw,
+      ),
     );
   }
 }
@@ -42,7 +57,14 @@ class _ProductionSiloDetailScreenState
 class _DetailView extends StatefulWidget {
   final int siloId;
 
-  const _DetailView({required this.siloId});
+  final bool showHistory;
+  final bool showWithdraw;
+
+  const _DetailView({
+    required this.siloId,
+    required this.showHistory,
+    required this.showWithdraw,
+  });
 
   @override
   State<_DetailView> createState() => _DetailViewState();
@@ -51,11 +73,17 @@ class _DetailView extends StatefulWidget {
 class _DetailViewState extends State<_DetailView>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  late bool _showWithdraw;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.showHistory ? 2 : 0,
+    );
+    _showWithdraw = widget.showWithdraw;
   }
 
   @override
@@ -74,7 +102,8 @@ class _DetailViewState extends State<_DetailView>
             context,
             FailureMessageLocalizer.messageForFailure(l10n, state.failure),
           );
-        } else if (state is ProductionSiloDetailLoaded && state.failure != null) {
+        } else if (state is ProductionSiloDetailLoaded &&
+            state.failure != null) {
           PernitFeedback.error(
             context,
             FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
@@ -84,47 +113,36 @@ class _DetailViewState extends State<_DetailView>
       builder: (context, state) {
         return switch (state) {
           ProductionSiloDetailInitial() ||
-          ProductionSiloDetailLoading() =>
-            Scaffold(
-              appBar: AppBar(title: Text(l10n.silosTitle)),
-              body: const Center(child: CircularProgressIndicator()),
-            ),
-          ProductionSiloDetailFailure(:final failure) =>
-            Scaffold(
-              appBar: AppBar(title: Text(l10n.silosTitle)),
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      FailureMessageLocalizer.messageForFailure(l10n, failure),
-                    ),
-                    const SizedBox(height: 16),
-                    PernitButton(
-                      label: l10n.commonRetry,
-                      fullWidth: false,
-                      onPressed: () =>
-                          context.read<ProductionSiloDetailCubit>().load(
-                            widget.siloId,
-                          ),
-                    ),
-                  ],
-                ),
+          ProductionSiloDetailLoading() => Scaffold(
+            appBar: AppBar(title: Text(l10n.silosTitle)),
+            body: const Center(child: CircularProgressIndicator()),
+          ),
+          ProductionSiloDetailFailure(:final failure) => Scaffold(
+            appBar: AppBar(title: Text(l10n.silosTitle)),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    FailureMessageLocalizer.messageForFailure(l10n, failure),
+                  ),
+                  const SizedBox(height: 16),
+                  PernitButton(
+                    label: l10n.commonRetry,
+                    fullWidth: false,
+                    onPressed: () => context
+                        .read<ProductionSiloDetailCubit>()
+                        .load(widget.siloId),
+                  ),
+                ],
               ),
             ),
-          ProductionSiloDetailLoaded(
-            :final silo,
-            :final layers,
-            :final movements,
-            :final layersHasMore,
-            :final movementsHasMore,
-            :final layersLoading,
-            :final movementsLoading,
-            :final submitting,
-          ) =>
-            _buildLoaded(context, l10n, silo, layers, movements,
-                layersHasMore, movementsHasMore, layersLoading,
-                movementsLoading, submitting),
+          ),
+          final ProductionSiloDetailLoaded loaded => _buildLoaded(
+            context,
+            l10n,
+            loaded,
+          ),
         };
       },
     );
@@ -133,25 +151,43 @@ class _DetailViewState extends State<_DetailView>
   Widget _buildLoaded(
     BuildContext context,
     AppLocalizations l10n,
-    ProductionSilo silo,
-    List<SiloStockLayer> layers,
-    List<SiloMovement> movements,
-    bool layersHasMore,
-    bool movementsHasMore,
-    bool layersLoading,
-    bool movementsLoading,
-    bool submitting,
+    ProductionSiloDetailLoaded state,
   ) {
+    final silo = state.silo;
     final cubit = context.read<ProductionSiloDetailCubit>();
+    final canViewOrder = hasSiloPermission(Permissions.viewProductionOrder);
+    final canFill =
+        canViewOrder && hasSiloPermission(Permissions.fillProductionSilo);
+    final canConsume =
+        canViewOrder && hasSiloPermission(Permissions.consumeProductionSilo);
+    final canTransfer = hasSiloPermission(Permissions.transferProductionSilo);
+    final canReturn = hasSiloPermission(Permissions.returnProductionSilo);
+    final canWithdraw =
+        !state.submitting &&
+        (silo.totalQuantityKg ?? 0) > 0 &&
+        (canConsume || canTransfer || canReturn);
+
+    Future<void> openOrders(SiloOrderAction action) async {
+      await openSiloOrderPicker(context, silo, action);
+      if (context.mounted) await cubit.load(silo.id);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(silo.name),
+        actions: [
+          IconButton(
+            tooltip: l10n.commonRetry,
+            onPressed: state.submitting ? null : () => cubit.load(silo.id),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: [
             Tab(text: l10n.siloOverview),
             Tab(text: l10n.siloStockLayers),
-            Tab(text: l10n.siloMovements),
+            Tab(text: l10n.siloHistory),
           ],
         ),
       ),
@@ -160,24 +196,49 @@ class _DetailViewState extends State<_DetailView>
         children: [
           _OverviewTab(
             silo: silo,
-            submitting: submitting,
-            onTransfer: () => _onTransfer(context, cubit, silo.id, submitting),
-            onReturn: () => _onReturn(context, cubit, silo.id, submitting),
-            onAdjust: () => _onAdjustStock(context, cubit, silo.id,
-                silo.totalQuantityKg ?? 0, submitting),
+            actions: SiloActionButtons(
+              onFill: state.submitting || !canFill
+                  ? null
+                  : () => openOrders(SiloOrderAction.fill),
+              onWithdraw: canWithdraw
+                  ? () => setState(() => _showWithdraw = !_showWithdraw)
+                  : null,
+              onHistory: () => _tabController.animateTo(2),
+            ),
+            withdrawalOptions: [
+              if (_showWithdraw && canWithdraw) ...[
+                if (canConsume)
+                  OutlinedButton.icon(
+                    onPressed: () => openOrders(SiloOrderAction.consume),
+                    icon: const Icon(Icons.factory_outlined),
+                    label: Text(l10n.productionConsumptionAction),
+                  ),
+                if (canTransfer)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _onTransfer(context, cubit, silo.id, state.submitting),
+                    icon: const Icon(Icons.swap_horiz_rounded),
+                    label: Text(l10n.productionTransferSilo),
+                  ),
+                if (canReturn)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _onReturn(context, cubit, silo.id, state.submitting),
+                    icon: const Icon(Icons.warehouse_outlined),
+                    label: Text(l10n.siloReturnWarehouse),
+                  ),
+              ],
+            ],
           ),
-          SiloStockLayersWidget(
-            layers: layers,
-            hasMore: layersHasMore,
-            loading: layersLoading,
-            onLoadMore: () => cubit.loadMoreLayers(silo.id),
-          ),
-          SiloMovementsWidget(
-            movements: movements,
-            hasMore: movementsHasMore,
-            loading: movementsLoading,
-            onLoadMore: () => cubit.loadMoreMovements(silo.id),
-          ),
+          SiloStockLayersWidget(layers: state.layers),
+          if (state.historyFailure case final failure?)
+            PernitErrorView(
+              message: FailureMessageLocalizer.messageForFailure(l10n, failure),
+              actionLabel: l10n.commonRetry,
+              onRetry: () => cubit.load(silo.id),
+            )
+          else
+            SiloMovementsWidget(movements: state.movements),
         ],
       ),
     );
@@ -232,41 +293,17 @@ class _DetailViewState extends State<_DetailView>
       PernitFeedback.success(context, l10n.productionActionSuccess);
     }
   }
-
-  Future<void> _onAdjustStock(
-    BuildContext context,
-    ProductionSiloDetailCubit cubit,
-    int siloId,
-    double currentQuantityKg,
-    bool submitting,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final result = await showSiloAdjustStockDialog(
-      context,
-      currentQuantityKg: currentQuantityKg,
-      submitting: submitting,
-    );
-    if (result == null || !context.mounted) return;
-    final failure = await cubit.adjustStock(siloId, result);
-    if (failure == null && context.mounted) {
-      PernitFeedback.success(context, l10n.productionActionSuccess);
-    }
-  }
 }
 
 class _OverviewTab extends StatelessWidget {
   final ProductionSilo silo;
-  final bool submitting;
-  final VoidCallback onTransfer;
-  final VoidCallback onReturn;
-  final VoidCallback onAdjust;
+  final Widget actions;
+  final List<Widget> withdrawalOptions;
 
   const _OverviewTab({
     required this.silo,
-    required this.submitting,
-    required this.onTransfer,
-    required this.onReturn,
-    required this.onAdjust,
+    required this.actions,
+    required this.withdrawalOptions,
   });
 
   @override
@@ -275,46 +312,22 @@ class _OverviewTab extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.all(16.r),
       children: [
+        SiloVisual(silo: silo),
+        const SizedBox(height: 12),
+        actions,
+        if (withdrawalOptions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ...withdrawalOptions,
+        ],
+        const SizedBox(height: 16),
         _InfoRow(label: l10n.siloCode, value: silo.code),
-        _InfoRow(label: l10n.siloName, value: silo.name),
         _InfoRow(
-          label: l10n.siloQuantity,
-          value: '${silo.totalQuantityTon?.toStringAsFixed(2) ?? '0'} ${l10n.ton}',
+          label: l10n.siloProductionLineId,
+          value: silo.productionLineName ?? silo.productionLine.toString(),
         ),
         _InfoRow(
-          label: l10n.siloQuantityKg,
-          value: '${silo.totalQuantityKg?.toStringAsFixed(2) ?? '0'} kg',
-        ),
-        _InfoRow(label: l10n.siloProductionLineId, value: silo.productionLine.toString()),
-        _InfoRow(label: l10n.siloWarehouseId, value: silo.productionWipWarehouse.toString()),
-        SizedBox(height: 24.h),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: submitting ? null : onTransfer,
-                icon: const Icon(Icons.swap_horiz_rounded),
-                label: Text(l10n.productionTransferSilo),
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: submitting ? null : onReturn,
-                icon: const Icon(Icons.warehouse_rounded),
-                label: Text(l10n.commonReturn),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 12.h),
-        SizedBox(
-          width: double.infinity,
-          child: TextButton.icon(
-            onPressed: submitting ? null : onAdjust,
-            icon: const Icon(Icons.tune_rounded),
-            label: Text(l10n.productionAdjustStock),
-          ),
+          label: l10n.siloWarehouseId,
+          value: silo.warehouseName ?? silo.productionWipWarehouse.toString(),
         ),
       ],
     );

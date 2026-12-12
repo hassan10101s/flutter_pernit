@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/constants/permissions.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_empty_state.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
@@ -14,7 +16,10 @@ import '../../../../design_system/widgets/pernit_error_view.dart';
 import '../../domain/entities/production_silo.dart';
 import '../bloc/production_silo_cubit.dart';
 import '../bloc/production_silo_state.dart';
+import '../production_workflow_presentation.dart';
 import 'production_silo_detail_screen.dart';
+import 'widgets/silo_action_buttons.dart';
+import 'widgets/silo_visual.dart';
 import 'production_silo_form_screen.dart';
 
 class ProductionSiloListScreen extends StatelessWidget {
@@ -33,14 +38,14 @@ class _ProductionSiloListView extends StatefulWidget {
   const _ProductionSiloListView();
 
   @override
-  State<_ProductionSiloListView> createState() => _ProductionSiloListViewState();
+  State<_ProductionSiloListView> createState() =>
+      _ProductionSiloListViewState();
 }
 
 class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  int? _deletingId;
 
   @override
   void initState() {
@@ -65,6 +70,7 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
 
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
+    setState(() {});
     _searchDebounce = Timer(const Duration(milliseconds: 500), () {
       if (mounted) {
         context.read<ProductionSiloCubit>().load(search: value.trim());
@@ -81,40 +87,33 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
         listener: (context, state) {
           if (state.failure != null) showFailure(context, state.failure!);
         },
-        builder: (context, state) {
-          return switch (state) {
-            ProductionSiloInitial() || ProductionSiloLoading(items: []) =>
-              RefreshIndicator(
-                onRefresh: () => context.read<ProductionSiloCubit>().load(),
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-                  ],
-                ),
-              ),
-            ProductionSiloFailure(:final items) when items.isEmpty =>
-              PernitErrorView(
-                message: FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
-                actionLabel: l10n.failureRetry,
-                onRetry: () => context.read<ProductionSiloCubit>().load(),
-              ),
-            _ => _buildBody(context, l10n, state),
-          };
-        },
+        builder: (context, state) => _buildBody(context, l10n, state),
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'addSilo',
-        onPressed: () => _showSiloForm(context),
-        child: const Icon(Icons.add_rounded),
-      ),
+      floatingActionButton: hasSiloPermission(Permissions.addProductionSilo)
+          ? FloatingActionButton(
+              heroTag: 'addSilo',
+              onPressed: () => _showSiloForm(context),
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
     );
   }
 
-  Widget _buildBody(BuildContext context, AppLocalizations l10n, ProductionSiloState state) {
+  Widget _buildBody(
+    BuildContext context,
+    AppLocalizations l10n,
+    ProductionSiloState state,
+  ) {
     final isLoadingMore = state is ProductionSiloLoadingMore;
+    final canViewOrder = hasSiloPermission(Permissions.viewProductionOrder);
+    final canFill =
+        hasSiloPermission(Permissions.fillProductionSilo) && canViewOrder;
+    final canWithdraw =
+        canViewOrder && hasSiloPermission(Permissions.consumeProductionSilo);
+    final canTransfer = hasSiloPermission(Permissions.transferProductionSilo);
+    final canReturn = hasSiloPermission(Permissions.returnProductionSilo);
     return RefreshIndicator(
-      onRefresh: () async => context.read<ProductionSiloCubit>().load(),
+      onRefresh: () => _refresh(context),
       child: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -143,43 +142,62 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
           ),
           if (state.items.isEmpty)
             SliverFillRemaining(
-              child: PernitEmptyState(
-                icon: Icons.storage_rounded,
-                message: l10n.emptySilos,
-              ),
+              hasScrollBody: false,
+              child: switch (state) {
+                ProductionSiloInitial() || ProductionSiloLoading() =>
+                  const Center(child: CircularProgressIndicator()),
+                ProductionSiloFailure(failure: final failure?) =>
+                  PernitErrorView(
+                    message: FailureMessageLocalizer.messageForFailure(
+                      l10n,
+                      failure,
+                    ),
+                    actionLabel: l10n.failureRetry,
+                    onRetry: () => _refresh(context),
+                  ),
+                _ => PernitEmptyState(
+                  icon: Icons.storage_rounded,
+                  message: l10n.emptySilos,
+                ),
+              },
             )
           else ...[
             SliverPadding(
               padding: EdgeInsets.all(12.r),
               sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index >= state.items.length) {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        child: Center(
-                          child: PernitButton(
-                            label: l10n.rawWorkflowLoadMore,
-                            icon: Icons.expand_more_rounded,
-                            fullWidth: false,
-                            isLoading: isLoadingMore,
-                            onPressed: isLoadingMore
-                                ? null
-                                : () => context.read<ProductionSiloCubit>().loadMore(),
-                          ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  if (index >= state.items.length) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      child: Center(
+                        child: PernitButton(
+                          label: l10n.rawWorkflowLoadMore,
+                          icon: Icons.expand_more_rounded,
+                          fullWidth: false,
+                          isLoading: isLoadingMore,
+                          onPressed: isLoadingMore
+                              ? null
+                              : () => context
+                                    .read<ProductionSiloCubit>()
+                                    .loadMore(),
                         ),
-                      );
-                    }
-                    final silo = state.items[index];
-                    return _ProductionSiloTile(
-                      silo: silo,
-                      onTap: () => _openDetail(context, silo),
-                      onEdit: () => _showSiloForm(context, silo: silo),
-                      onDelete: () => _confirmDelete(context, silo),
+                      ),
                     );
-                  },
-                  childCount: state.items.length + (state.hasMore ? 1 : 0),
-                ),
+                  }
+                  final silo = state.items[index];
+                  return _ProductionSiloTile(
+                    silo: silo,
+                    onTap: () => _openDetail(context, silo),
+                    onFill: canFill ? () => _openOrders(context, silo) : null,
+                    onWithdraw:
+                        (silo.totalQuantityKg ?? 0) > 0 &&
+                            (canWithdraw || canTransfer || canReturn)
+                        ? () => _openDetail(context, silo, showWithdraw: true)
+                        : null,
+                    onHistory: () =>
+                        _openDetail(context, silo, showHistory: true),
+                  );
+                }, childCount: state.items.length + (state.hasMore ? 1 : 0)),
               ),
             ),
           ],
@@ -188,59 +206,39 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
     );
   }
 
-  void _openDetail(BuildContext context, ProductionSilo silo) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProductionSiloDetailScreen(siloId: silo.id),
-      ),
-    );
+  Future<void> _openOrders(BuildContext context, ProductionSilo silo) async {
+    await openSiloOrderPicker(context, silo, SiloOrderAction.fill);
+    if (context.mounted) await _refresh(context);
   }
 
-  void _showSiloForm(BuildContext context, {ProductionSilo? silo}) {
+  Future<void> _refresh(BuildContext context) => context
+      .read<ProductionSiloCubit>()
+      .load(search: _searchController.text.trim());
+
+  Future<void> _openDetail(
+    BuildContext context,
+    ProductionSilo silo, {
+    bool showHistory = false,
+    bool showWithdraw = false,
+  }) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductionSiloDetailScreen(
+          siloId: silo.id,
+          showHistory: showHistory,
+          showWithdraw: showWithdraw,
+        ),
+      ),
+    );
+    if (context.mounted) await _refresh(context);
+  }
+
+  void _showSiloForm(BuildContext context) {
     Navigator.of(context).push<ProductionSilo>(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: context.read<ProductionSiloCubit>(),
-          child: ProductionSiloFormScreen(silo: silo),
-        ),
-      ),
-    );
-  }
-
-  void _confirmDelete(BuildContext context, ProductionSilo silo) {
-    final l10n = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(l10n.deleteConfirmation),
-          content: Text('${l10n.deleteSiloMessage} ${silo.name}?'),
-          actions: [
-            TextButton(
-              onPressed: _deletingId != null ? null : () => Navigator.of(ctx).pop(),
-              child: Text(l10n.commonCancel),
-            ),
-            TextButton(
-              onPressed: _deletingId != null
-                  ? null
-                  : () async {
-                      setDialogState(() => _deletingId = silo.id);
-                      final failure = await context.read<ProductionSiloCubit>().delete(silo.id);
-                      if (!ctx.mounted) return;
-                      setDialogState(() => _deletingId = null);
-                      if (failure == null) {
-                        Navigator.of(ctx).pop();
-                      }
-                    },
-              child: _deletingId == silo.id
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.commonDelete),
-            ),
-          ],
+          child: const ProductionSiloFormScreen(),
         ),
       ),
     );
@@ -250,33 +248,58 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
 class _ProductionSiloTile extends StatelessWidget {
   final ProductionSilo silo;
   final VoidCallback onTap;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onFill;
+  final VoidCallback? onWithdraw;
+  final VoidCallback onHistory;
 
-  const _ProductionSiloTile({required this.silo, required this.onTap, required this.onEdit, required this.onDelete});
+  const _ProductionSiloTile({
+    required this.silo,
+    required this.onTap,
+    required this.onFill,
+    required this.onWithdraw,
+    required this.onHistory,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Card(
-      margin: EdgeInsets.only(bottom: 8.h),
-      child: ListTile(
-        onTap: onTap,
-        title: Text(silo.name),
-        subtitle: Text(
-          '${l10n.siloCode}: ${silo.code} | ${l10n.siloQuantity}: ${silo.totalQuantityTon?.toStringAsFixed(2) ?? '0'} ${l10n.ton}',
-        ),
-        trailing: PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'edit') onEdit();
-            if (value == 'delete') onDelete();
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(value: 'edit', child: Text(l10n.commonEdit)),
-            PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
-          ],
-        ),
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    color: PernitColors.surface,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: PernitColors.borderMuted),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const CircleAvatar(
+              backgroundColor: PernitColors.borderSoft,
+              foregroundColor: PernitColors.primary,
+              child: Icon(Icons.storage_rounded),
+            ),
+            title: Text(
+              silo.name,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            subtitle: Text([silo.code, ?silo.productionLineName].join(' · ')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: onTap,
+          ),
+          const SizedBox(height: 6),
+          SiloVisual(silo: silo),
+          const SizedBox(height: 14),
+          SiloActionButtons(
+            onFill: onFill,
+            onWithdraw: onWithdraw,
+            onHistory: onHistory,
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

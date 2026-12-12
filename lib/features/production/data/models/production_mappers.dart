@@ -33,6 +33,7 @@ ProductionOrder productionOrderFromJson(Map<String, dynamic> json) {
   return ProductionOrder(
     id: readInt(json, const ['id']) ?? 0,
     orderNo: readString(json, 'order_no') ?? '',
+    displayOrderNo: productionOrderDisplayNo(json),
     productId: readInt(json, const ['product_name']) ?? 0,
     productName:
         readString(json, 'product_name_name') ??
@@ -44,9 +45,7 @@ ProductionOrder productionOrderFromJson(Map<String, dynamic> json) {
     scheduledStart: readDate(json, 'scheduled_start'),
     actualStart: readDate(json, 'actual_start'),
     actualEnd: readDate(json, 'actual_end'),
-    warehouseFinishedGoodsId: readInt(json, const [
-      'warehouse_finished_goods',
-    ]),
+    warehouseFinishedGoodsId: readInt(json, const ['warehouse_finished_goods']),
     warehouseFinishedGoodsName: readString(
       json,
       'warehouse_finished_goods_name',
@@ -115,4 +114,21 @@ Map<String, dynamic> materialPayload(ProductionMaterialDraft draft) {
     'raw_material_received': draft.receivedRawMaterialId,
     'quantity_tons': draft.quantityTons?.trim(),
   }..removeWhere((_, value) => value == null || value == '');
+}
+
+String productionOrderDisplayNo(Map<String, dynamic> json) {
+  final original = readString(json, 'order_no') ?? '';
+  final isUuid = RegExp(
+    r'^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  ).hasMatch(original);
+  if (original.isNotEmpty && !isUuid) return original;
+  final id = readInt(json, const ['id']);
+  if (id == null || id <= 0) return original;
+  final sequence = id.toString().padLeft(4, '0');
+  final timestamp = readString(json, 'created_at') ?? '';
+  final date = RegExp(r'^\d{4}-\d{2}-\d{2}').stringMatch(timestamp);
+  return date == null
+      ? 'PO-$sequence'
+      : '${date.replaceAll('-', '')}-$sequence';
 }

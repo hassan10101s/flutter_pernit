@@ -29,7 +29,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
         status: status?.name,
         syncStatus: syncStatus?.name,
       );
-      final payments = result.items.map(PaymentModel.fromJson).toList(growable: false);
+      final payments = result.items
+          .map(PaymentModel.fromJson)
+          .toList(growable: false);
       return ApiSuccess(payments);
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
@@ -65,6 +67,15 @@ class PaymentRepositoryImpl implements PaymentRepository {
       return ApiSuccess(result);
     } catch (e) {
       return ApiFailure(_errorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<Payment>> postPayment(int id) async {
+    try {
+      return ApiSuccess(await _dataSource.postPayment(id));
+    } catch (error) {
+      return ApiFailure(_errorHandler.handle(error));
     }
   }
 

@@ -135,6 +135,8 @@
   "screenCodeField": "الكود",
   "screenDetailsField": "التفاصيل",
   "screenNoRecords": "لا توجد سجلات متاحة بعد.",
+  "screenSearchHint": "ابحث في السجلات...",
+  "screenSearchNoResults": "لا توجد سجلات مطابقة لبحثك.",
   "screenDialogSubtitle": "راجع سجلات {screen} الحالية ثم أضف أو عدل أو احذف من عمود الإجراءات.",
   "@screenDialogSubtitle": {
     "placeholders": {
@@ -1059,8 +1061,8 @@
   "salesInvoiceTax": "الضريبة",
   "salesInvoiceNet": "الصافي",
   "salesInvoiceBaseNet": "الصافي بالجنيه المصري",
-  "salesInvoiceQuantityTons": "الكمية (طن متري)",
-  "salesInvoiceUnitPrice": "سعر الطن المتري",
+  "salesInvoiceQuantityTons": "الكمية (طن)",
+  "salesInvoiceUnitPrice": "سعر الطن",
   "salesInvoiceLineNet": "صافي البند",
   "salesInvoiceLineDiscount": "خصم البند",
   "salesInvoiceLineTax": "ضريبة البند",
@@ -1130,5 +1132,64 @@
   "productionDowntimeSubtitle": "توقفات الإنتاج المسجلة",
   "productionNoSilos": "لا توجد أرصدة صوامع لهذا الطلب.",
   "productionNoBatches": "لم يتم استلام أي دفعة نهائية بعد.",
-  "productionNoDowntimes": "لم يتم تسجيل أي توقف بعد."
+  "productionNoDowntimes": "لم يتم تسجيل أي توقف بعد.",
+  "siloFill": "ملء",
+  "siloWithdraw": "سحب",
+  "siloHistory": "السجل",
+  "siloSelectOrder": "اختر أمر الإنتاج",
+  "siloKg": "كجم",
+  "siloCapacityUnknown": "السعة غير محددة",
+  "siloReceiptLayer": "استلام خام",
+  "siloReworkLayer": "مرتجع تشغيل",
+  "salesInvoicePaid": "المدفوع",
+  "salesInvoiceOutstanding": "المتبقي",
+  "salesInvoiceCredits": "الإشعارات الدائنة",
+  "salesInvoiceSharePdf": "مشاركة الفاتورة PDF",
+  "salesInvoicePdfError": "تعذر تصدير الفاتورة.",
+  "siloReturnWarehouse": "إرجاع للمخزن",
+  "paymentCollect": "تسجيل تحصيل",
+  "paymentSaveDraft": "حفظ مسودة الدفعة",
+  "paymentPost": "ترحيل الدفعة",
+  "paymentPostConfirm": "هل تريد ترحيل هذه الدفعة على الفاتورة؟",
+  "paymentDraftSaved": "تم حفظ مسودة الدفعة.",
+  "paymentPosted": "تم ترحيل الدفعة.",
+  "paymentCash": "نقدي",
+  "paymentBank": "بنك",
+  "paymentCheque": "شيك",
+  "paymentPositiveAmount": "أدخل مبلغ دفعة أكبر من صفر.",
+  "siloDeliverySource": "مصدر التحميل",
+  "siloAvailableTons": "المتاح {quantity} طن",
+  "@siloAvailableTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloStockTons": "الرصيد {quantity} طن",
+  "@siloStockTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloRequiredTons": "المطلوب {quantity} طن",
+  "@siloRequiredTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloCapacityTons": "السعة {quantity} طن",
+  "@siloCapacityTons": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "siloVisualStock": "الرصيد الحالي",
+  "siloVisualCapacity": "السعة"
 }

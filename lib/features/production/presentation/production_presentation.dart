@@ -24,6 +24,7 @@ import '../../../design_system/widgets/pernit_button.dart';
 import '../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../../design_system/widgets/pernit_sheet_header.dart';
 import '../domain/production_domain.dart';
+import 'production_workflow_presentation.dart';
 
 sealed class ProductionListState extends Equatable {
   final List<ProductionOrder> items;
@@ -224,11 +225,13 @@ class ProductionListCubit extends SafeCubit<ProductionListState> {
   final DeleteProductionOrderUseCase _deleteOrder;
   int _requestId = 0;
   String? _status;
+  int? _productionLine;
 
   ProductionListCubit(this._loadOrders, this._deleteOrder)
     : super(const ProductionListInitial());
 
-  Future<void> load({String? status, int page = 1}) async {
+  Future<void> load({String? status, int page = 1, int? productionLine}) async {
+    _productionLine = productionLine ?? _productionLine;
     _status = status;
     final requestId = ++_requestId;
     safeEmit(
@@ -239,7 +242,7 @@ class ProductionListCubit extends SafeCubit<ProductionListState> {
       ),
     );
     final result = await _loadOrders(
-      ProductionOrderQuery(page: page, status: _status),
+      ProductionOrderQuery(page: page, status: _status, productionLine: _productionLine),
     );
     if (requestId != _requestId || isClosed) {
       return;
@@ -632,26 +635,28 @@ class ProductionActionsCubit extends SafeCubit<ProductionActionState> {
 }
 
 class ProductionListScreen extends StatelessWidget {
-  const ProductionListScreen({super.key});
+  final SiloOrderTarget? siloTarget;
+  const ProductionListScreen({super.key, this.siloTarget});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<ProductionListCubit>()..load(),
-      child: const _ProductionListView(),
+      create: (_) => sl<ProductionListCubit>()..load(productionLine: siloTarget?.productionLine),
+      child: _ProductionListView(siloTarget: siloTarget),
     );
   }
 }
 
 class _ProductionListView extends StatelessWidget {
-  const _ProductionListView();
+  final SiloOrderTarget? siloTarget;
+  const _ProductionListView({this.siloTarget});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.productionOrdersTitle)),
-      floatingActionButton: _hasPermission(Permissions.addProductionOrder)
+      appBar: AppBar(title: Text(siloTarget == null ? l10n.productionOrdersTitle : l10n.siloSelectOrder)),
+      floatingActionButton: siloTarget == null && _hasPermission(Permissions.addProductionOrder)
           ? PernitFloatingActionButton(
               heroTag: 'production-list-create',
               tooltip: l10n.productionCreateOrder,
@@ -669,6 +674,7 @@ class _ProductionListView extends StatelessWidget {
           : null,
       body: _ProductionListBody(
         emptyText: l10n.productionNoOrders,
+        siloTarget: siloTarget,
         onRefresh: () => context.read<ProductionListCubit>().load(),
         onLoadMore: () => context.read<ProductionListCubit>().loadMore(),
       ),
@@ -713,10 +719,13 @@ class _ProductionListBody extends StatelessWidget {
   final bool currentMode;
   final String? targetRoute;
 
+  final SiloOrderTarget? siloTarget;
+
   const _ProductionListBody({
     required this.emptyText,
     required this.onRefresh,
     required this.onLoadMore,
+    this.siloTarget,
     this.currentMode = false,
     this.targetRoute,
   });
@@ -754,6 +763,7 @@ class _ProductionListBody extends StatelessWidget {
                 return _ProductionOrderTile(
                   order: state.items[index],
                   targetRoute: targetRoute,
+                  siloTarget: siloTarget,
                   currentMode: currentMode,
                 );
               }
@@ -783,8 +793,11 @@ class _ProductionOrderTile extends StatelessWidget {
   final bool currentMode;
   final bool showRouteActions;
 
+  final SiloOrderTarget? siloTarget;
+
   const _ProductionOrderTile({
     required this.order,
+    this.siloTarget,
     this.targetRoute,
     this.currentMode = false,
     this.showRouteActions = true,
@@ -793,9 +806,8 @@ class _ProductionOrderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final title = order.orderNo.isEmpty
-        ? l10n.entryIdPrefix(order.id.toString())
-        : order.orderNo;
+    final title = order.displayOrderNo ??
+        (order.orderNo.isEmpty ? l10n.entryIdPrefix(order.id.toString()) : order.orderNo);
     final subtitle = [
       if (order.formulaName != null) order.formulaName!,
       '${l10n.productionTotalTons}: ${order.totalTons}',
@@ -810,7 +822,7 @@ class _ProductionOrderTile extends StatelessWidget {
         if (order.scheduledStart != null)
           _SmallInfo(_dateText(order.scheduledStart)!),
       ],
-      trailing: targetRoute != null || !showRouteActions
+      trailing: siloTarget != null || targetRoute != null || !showRouteActions
           ? const []
           : [
               PernitActionIconButton(
@@ -827,7 +839,7 @@ class _ProductionOrderTile extends StatelessWidget {
           ? () => Navigator.pushNamed(
               context,
               Routes.productionOrderDetail,
-              arguments: order.id,
+              arguments: siloTarget == null ? order.id : (order.id, siloTarget!),
             )
           : () => Navigator.pushReplacementNamed(
               context,
@@ -1592,79 +1604,107 @@ class _EntityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: EdgeInsets.only(bottom: 10.h),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8.r),
-        child: Padding(
-          padding: EdgeInsets.all(12.r),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(leading, color: PernitColors.primary),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 3.h),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: PernitColors.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (badge != null) ...[
-                    SizedBox(width: 8.w),
-                    Flexible(
-                      fit: FlexFit.loose,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: 136.w),
-                          child: badge!,
-                        ),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: PernitColors.borderMuted),
+        boxShadow: const [
+          BoxShadow(
+            color: PernitColors.shadowMuted,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: PernitColors.transparent,
+        borderRadius: BorderRadius.circular(12.r),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12.r),
+          child: Padding(
+            padding: EdgeInsets.all(14.r),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42.r,
+                      height: 42.r,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: PernitColors.primary.withValues(alpha: 0.09),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Icon(
+                        leading,
+                        color: PernitColors.primary,
+                        size: 21.r,
                       ),
                     ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 3.h),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: PernitColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (badge != null) ...[
+                      SizedBox(width: 8.w),
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 136.w),
+                            child: badge!,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-              if (trailing.isNotEmpty) ...[
-                SizedBox(height: 8.h),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Wrap(
-                    spacing: 4.w,
-                    runSpacing: 4.h,
-                    children: trailing,
-                  ),
                 ),
+                if (trailing.isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Wrap(
+                      spacing: 4.w,
+                      runSpacing: 4.h,
+                      children: trailing,
+                    ),
+                  ),
+                ],
+                if (footer.isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  Wrap(spacing: 6.w, runSpacing: 6.h, children: footer),
+                ],
               ],
-              if (footer.isNotEmpty) ...[
-                SizedBox(height: 8.h),
-                Wrap(spacing: 6.w, runSpacing: 6.h, children: footer),
-              ],
-            ],
+            ),
           ),
         ),
       ),

@@ -23,22 +23,29 @@ void main() {
   group('ProductionWorkflowCubit searchSilos', () {
     test('returns mapped lookup items from silo repository', () async {
       final siloRepo = _FakeProductionSiloRepository(
-        fetchSilosResult: ApiSuccess([
-          const ProductionSilo(
-            id: 1,
-            code: 'S-001',
-            name: 'Silo One',
-            productionLine: 1,
-            productionWipWarehouse: 1,
+        fetchSilosResult: const ApiSuccess(
+          PaginatedPage(
+            items: [
+              ProductionSilo(
+                id: 1,
+                code: 'S-001',
+                name: 'Silo One',
+                productionLine: 1,
+                productionWipWarehouse: 1,
+              ),
+              ProductionSilo(
+                id: 2,
+                code: 'S-002',
+                name: 'Silo Two',
+                productionLine: 1,
+                productionWipWarehouse: 1,
+              ),
+            ],
+            page: 1,
+            totalCount: 2,
+            hasMore: false,
           ),
-          const ProductionSilo(
-            id: 2,
-            code: 'S-002',
-            name: 'Silo Two',
-            productionLine: 1,
-            productionWipWarehouse: 1,
-          ),
-        ]),
+        ),
       );
       final cubit = ProductionWorkflowCubit(
         _FakeProductionWorkflowRepository(),
@@ -182,7 +189,10 @@ void main() {
     test('emits failure and returns empty on API error', () async {
       final repo = _FakeProductionWorkflowRepository(
         eligibleSourcesResult: const ApiFailure(
-          Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
         ),
       );
       final cubit = ProductionWorkflowCubit(
@@ -269,7 +279,13 @@ void main() {
     test('returns true on successful transfer', () async {
       final siloRepo = _FakeProductionSiloRepository(
         transferSiloResult: const ApiSuccess(
-          ProductionSilo(id: 1, code: 'S-001', name: 'Dest', productionLine: 1, productionWipWarehouse: 1),
+          ProductionSilo(
+            id: 1,
+            code: 'S-001',
+            name: 'Dest',
+            productionLine: 1,
+            productionWipWarehouse: 1,
+          ),
         ),
       );
       final cubit = ProductionWorkflowCubit(
@@ -295,7 +311,10 @@ void main() {
     test('returns false and emits failure on API error', () async {
       final siloRepo = _FakeProductionSiloRepository(
         transferSiloResult: const ApiFailure(
-          Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+          Failure(
+            code: FailureCode.validation,
+            messageKey: 'failureValidation',
+          ),
         ),
       );
       final cubit = ProductionWorkflowCubit(
@@ -330,7 +349,8 @@ void main() {
   });
 }
 
-class _FakeProductionWorkflowRepository implements ProductionWorkflowRepository {
+class _FakeProductionWorkflowRepository
+    implements ProductionWorkflowRepository {
   final ApiResult<PaginatedPage<EligibleMaterialSource>>? eligibleSourcesResult;
   final ApiResult<bool>? actionResult;
 
@@ -350,8 +370,7 @@ class _FakeProductionWorkflowRepository implements ProductionWorkflowRepository 
   @override
   Future<ApiResult<ProductionWorkflowOrder>> createOrder(
     ProductionCreateDraft draft,
-  ) =>
-      Future.value(const ApiSuccess(_sampleOrder));
+  ) => Future.value(const ApiSuccess(_sampleOrder));
 
   @override
   Future<ApiResult<List<ProductionLookup>>> searchLookups(
@@ -359,34 +378,35 @@ class _FakeProductionWorkflowRepository implements ProductionWorkflowRepository 
     String? search,
     int? productId,
     String? warehouseType,
-  }) =>
-      Future.value(const ApiSuccess([]));
+  }) => Future.value(const ApiSuccess([]));
 
   @override
   Future<ApiResult<PaginatedPage<EligibleMaterialSource>>> loadEligibleSources(
     int orderId,
     int requirementId, {
     int page = 1,
-  }) =>
-      Future.value(
-        eligibleSourcesResult ??
-            const ApiSuccess(PaginatedPage(items: [], page: 0, totalCount: 0, hasMore: false)),
-      );
+  }) => Future.value(
+    eligibleSourcesResult ??
+        const ApiSuccess(
+          PaginatedPage(items: [], page: 0, totalCount: 0, hasMore: false),
+        ),
+  );
 
   @override
   Future<ApiResult<bool>> reserve(
     int orderId,
     List<MaterialReservationDraft> items,
-  ) =>
-      Future.value(actionResult ?? const ApiSuccess(true));
+  ) => Future.value(actionResult ?? const ApiSuccess(true));
 
   @override
   Future<ApiResult<bool>> deliver(int orderId, MaterialDeliveryDraft draft) =>
       Future.value(actionResult ?? const ApiSuccess(true));
 
   @override
-  Future<ApiResult<bool>> consume(int orderId, MaterialConsumptionDraft draft) =>
-      Future.value(actionResult ?? const ApiSuccess(true));
+  Future<ApiResult<bool>> consume(
+    int orderId,
+    MaterialConsumptionDraft draft,
+  ) => Future.value(actionResult ?? const ApiSuccess(true));
 
   @override
   Future<ApiResult<bool>> reverseConsumption(
@@ -395,16 +415,14 @@ class _FakeProductionWorkflowRepository implements ProductionWorkflowRepository 
     required String quantity,
     required String unit,
     required String reason,
-  }) =>
-      Future.value(actionResult ?? const ApiSuccess(true));
+  }) => Future.value(actionResult ?? const ApiSuccess(true));
 
   @override
   Future<ApiResult<bool>> executeAction(
     int orderId,
     String action, {
     Map<String, dynamic>? data,
-  }) =>
-      Future.value(actionResult ?? const ApiSuccess(true));
+  }) => Future.value(actionResult ?? const ApiSuccess(true));
 
   static const _sampleOrder = ProductionWorkflowOrder(
     id: 1,
@@ -437,10 +455,12 @@ class _FakeLoadProductionWorkflowUseCase extends LoadProductionWorkflowUseCase {
   final ApiResult<(ProductionWorkflowOrder, WorkflowInfo)>? result;
 
   _FakeLoadProductionWorkflowUseCase({this.result})
-      : super(_FakeProductionWorkflowRepository());
+    : super(_FakeProductionWorkflowRepository());
 
   @override
-  Future<ApiResult<(ProductionWorkflowOrder, WorkflowInfo)>> call(int id) async {
+  Future<ApiResult<(ProductionWorkflowOrder, WorkflowInfo)>> call(
+    int id,
+  ) async {
     return result ??
         const ApiSuccess((
           _FakeProductionWorkflowRepository._sampleOrder,
@@ -450,58 +470,84 @@ class _FakeLoadProductionWorkflowUseCase extends LoadProductionWorkflowUseCase {
 }
 
 class _FakeProductionSiloRepository implements ProductionSiloRepository {
-  final ApiResult<List<ProductionSilo>> fetchSilosResult;
+  final ApiResult<PaginatedPage<ProductionSilo>> fetchSilosResult;
   final ApiResult<ProductionSilo> transferSiloResult;
 
   _FakeProductionSiloRepository({
-    this.fetchSilosResult = const ApiSuccess([]),
+    this.fetchSilosResult = const ApiSuccess(
+      PaginatedPage(items: [], page: 1, totalCount: 0, hasMore: false),
+    ),
     this.transferSiloResult = const ApiSuccess(
-      ProductionSilo(id: 0, code: '', name: '', productionLine: 0, productionWipWarehouse: 0),
+      ProductionSilo(
+        id: 0,
+        code: '',
+        name: '',
+        productionLine: 0,
+        productionWipWarehouse: 0,
+      ),
     ),
   });
 
   @override
-  Future<ApiResult<List<ProductionSilo>>> fetchSilos({
+  Future<ApiResult<PaginatedPage<ProductionSilo>>> fetchSilos({
     int page = 1,
     String? search,
     int? productionLine,
-  }) =>
-      Future.value(fetchSilosResult);
+  }) => Future.value(fetchSilosResult);
 
   @override
-  Future<ApiResult<ProductionSilo>> transferSilo(int id, SiloTransferDraft draft) =>
-      Future.value(transferSiloResult);
+  Future<ApiResult<ProductionSilo>> transferSilo(
+    int id,
+    SiloTransferDraft draft,
+  ) => Future.value(transferSiloResult);
 
   @override
-  Future<ApiResult<ProductionSilo>> fetchSilo(int id) =>
-      Future.value(const ApiSuccess(
-        ProductionSilo(id: 0, code: '', name: '', productionLine: 0, productionWipWarehouse: 0),
-      ));
+  Future<ApiResult<ProductionSilo>> fetchSilo(int id) => Future.value(
+    const ApiSuccess(
+      ProductionSilo(
+        id: 0,
+        code: '',
+        name: '',
+        productionLine: 0,
+        productionWipWarehouse: 0,
+      ),
+    ),
+  );
 
   @override
   Future<ApiResult<ProductionSilo>> createSilo(ProductionSiloDraft draft) =>
       throw UnimplementedError();
 
   @override
-  Future<ApiResult<ProductionSilo>> updateSilo(int id, ProductionSiloDraft draft) =>
-      throw UnimplementedError();
+  Future<ApiResult<ProductionSilo>> updateSilo(
+    int id,
+    ProductionSiloDraft draft,
+  ) => throw UnimplementedError();
 
   @override
   Future<ApiResult<void>> deleteSilo(int id) => throw UnimplementedError();
 
   @override
-  Future<ApiResult<List<SiloMovement>>> fetchMovements(int siloId, {int page = 1}) =>
-      throw UnimplementedError();
+  Future<ApiResult<List<SiloMovement>>> fetchMovements(
+    int siloId, {
+    int page = 1,
+  }) => throw UnimplementedError();
 
   @override
-  Future<ApiResult<List<SiloStockLayer>>> fetchStockLayers(int siloId, {int page = 1}) =>
-      throw UnimplementedError();
+  Future<ApiResult<List<SiloStockLayer>>> fetchStockLayers(
+    int siloId, {
+    int page = 1,
+  }) => throw UnimplementedError();
 
   @override
-  Future<ApiResult<SiloMovement>> returnToWarehouse(int id, SiloWarehouseReturnDraft draft) =>
-      throw UnimplementedError();
+  Future<ApiResult<SiloMovement>> returnToWarehouse(
+    int id,
+    SiloWarehouseReturnDraft draft,
+  ) => throw UnimplementedError();
 
   @override
-  Future<ApiResult<SiloMovement>> adjustStock(int id, SiloAdjustmentDraft draft) =>
-      throw UnimplementedError();
+  Future<ApiResult<SiloMovement>> adjustStock(
+    int id,
+    SiloAdjustmentDraft draft,
+  ) => throw UnimplementedError();
 }

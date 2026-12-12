@@ -26,12 +26,17 @@ abstract class ProductionSiloRemoteDataSource {
 
   Future<ProductionSiloModel> transferSilo(int id, Map<String, dynamic> data);
 
-  Future<SiloMovementModel> returnToWarehouse(int id, Map<String, dynamic> data);
+  Future<SiloMovementModel> returnToWarehouse(
+    int id,
+    Map<String, dynamic> data,
+    String weightImagePath,
+  );
 
   Future<SiloMovementModel> adjustStock(int id, Map<String, dynamic> data);
 }
 
-class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSource {
+class DioProductionSiloRemoteDataSource
+    implements ProductionSiloRemoteDataSource {
   final Dio _dio;
   CancelToken? _listToken;
 
@@ -51,28 +56,18 @@ class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSourc
         'page': page,
         'ordering': '-created_at',
         if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
-        if (productionLine != null) 'production_line': productionLine,
+        'production_line': ?productionLine,
       },
       cancelToken: _listToken,
     );
-    final payload = response.data;
-    final data = payload is Map<String, dynamic> ? payload : <String, dynamic>{};
-    final results = data['results'];
-    final items = results is List<dynamic>
-        ? results.whereType<Map<String, dynamic>>().toList(growable: false)
-        : <Map<String, dynamic>>[];
-    final count = (data['count'] as num?)?.toInt() ?? items.length;
-    final next = data['next'];
-    return PagePayload(
-      items: items,
-      totalCount: count,
-      hasMore: next is String && next.isNotEmpty,
-    );
+    return pageFromPayload(response.data);
   }
 
   @override
   Future<ProductionSiloModel> fetchSilo(int id) async {
-    final response = await _dio.get<dynamic>('${ApiConstants.productionSilos}$id/');
+    final response = await _dio.get<dynamic>(
+      '${ApiConstants.productionSilos}$id/',
+    );
     return ProductionSiloModel.fromJson(response.data as Map<String, dynamic>);
   }
 
@@ -89,7 +84,10 @@ class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSourc
   }
 
   @override
-  Future<ProductionSiloModel> updateSilo(int id, ProductionSiloModel model) async {
+  Future<ProductionSiloModel> updateSilo(
+    int id,
+    ProductionSiloModel model,
+  ) async {
     final response = await _dio.put<dynamic>(
       '${ApiConstants.productionSilos}$id/',
       data: model.toJson(),
@@ -109,52 +107,25 @@ class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSourc
   Future<PagePayload> fetchMovements(int siloId, {required int page}) async {
     final response = await _dio.get<dynamic>(
       ApiConstants.productionSiloMovements(siloId),
-      queryParameters: {
-        'page': page,
-        'ordering': '-recorded_at',
-      },
+      queryParameters: {'page': page, 'ordering': '-recorded_at'},
     );
-    final payload = response.data;
-    final data = payload is Map<String, dynamic> ? payload : <String, dynamic>{};
-    final results = data['results'];
-    final items = results is List<dynamic>
-        ? results.whereType<Map<String, dynamic>>().toList(growable: false)
-        : <Map<String, dynamic>>[];
-    final count = (data['count'] as num?)?.toInt() ?? items.length;
-    final next = data['next'];
-    return PagePayload(
-      items: items,
-      totalCount: count,
-      hasMore: next is String && next.isNotEmpty,
-    );
+    return pageFromPayload(response.data);
   }
 
   @override
   Future<PagePayload> fetchStockLayers(int siloId, {required int page}) async {
     final response = await _dio.get<dynamic>(
       ApiConstants.productionSiloStockLayers(siloId),
-      queryParameters: {
-        'page': page,
-        'ordering': '-received_at',
-      },
+      queryParameters: {'page': page, 'ordering': '-received_at'},
     );
-    final payload = response.data;
-    final data = payload is Map<String, dynamic> ? payload : <String, dynamic>{};
-    final results = data['results'];
-    final items = results is List<dynamic>
-        ? results.whereType<Map<String, dynamic>>().toList(growable: false)
-        : <Map<String, dynamic>>[];
-    final count = (data['count'] as num?)?.toInt() ?? items.length;
-    final next = data['next'];
-    return PagePayload(
-      items: items,
-      totalCount: count,
-      hasMore: next is String && next.isNotEmpty,
-    );
+    return pageFromPayload(response.data);
   }
 
   @override
-  Future<ProductionSiloModel> transferSilo(int id, Map<String, dynamic> data) async {
+  Future<ProductionSiloModel> transferSilo(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _dio.post<dynamic>(
       ApiConstants.productionSiloTransfer(id),
       data: data,
@@ -166,10 +137,17 @@ class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSourc
   }
 
   @override
-  Future<SiloMovementModel> returnToWarehouse(int id, Map<String, dynamic> data) async {
+  Future<SiloMovementModel> returnToWarehouse(
+    int id,
+    Map<String, dynamic> data,
+    String weightImagePath,
+  ) async {
     final response = await _dio.post<dynamic>(
       ApiConstants.productionSiloReturnToWarehouse(id),
-      data: data,
+      data: FormData.fromMap({
+        ...data,
+        'weight_image': await MultipartFile.fromFile(weightImagePath),
+      }),
       options: Options(
         extra: const {IdempotencyInterceptor.requiredExtraKey: true},
       ),
@@ -178,7 +156,10 @@ class DioProductionSiloRemoteDataSource implements ProductionSiloRemoteDataSourc
   }
 
   @override
-  Future<SiloMovementModel> adjustStock(int id, Map<String, dynamic> data) async {
+  Future<SiloMovementModel> adjustStock(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _dio.post<dynamic>(
       ApiConstants.productionSiloAdjustStock(id),
       data: data,

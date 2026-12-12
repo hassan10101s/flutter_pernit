@@ -25,6 +25,9 @@ class SalesInvoiceModel extends SalesInvoice {
     required super.baseTaxAmount,
     required super.baseNetAmount,
     required super.status,
+    super.paidAmount,
+    super.creditedAmount,
+    super.outstandingAmount,
     super.lines,
   });
 
@@ -64,6 +67,9 @@ class SalesInvoiceModel extends SalesInvoice {
       baseTaxAmount: _requiredString(json, 'base_tax_amount'),
       baseNetAmount: _requiredString(json, 'base_net_amount'),
       status: _requiredString(json, 'status'),
+      paidAmount: readString(json['paid_amount']),
+      creditedAmount: readString(json['credited_amount']),
+      outstandingAmount: readString(json['outstanding_amount']),
       lines: lines,
     );
   }

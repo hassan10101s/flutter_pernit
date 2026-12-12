@@ -35,7 +35,10 @@ void main() {
       'base_discount_amount': '3000.000000',
       'base_tax_amount': '3780.000000',
       'base_net_amount': '30780.000000',
-      'status': 'draft',
+      'status': 'posted',
+      'paid_amount': '30780.000000',
+      'credited_amount': '0.000000',
+      'outstanding_amount': '0.000000',
       'lines': [
         {
           'id': 101,
@@ -58,6 +61,9 @@ void main() {
     expect(invoice.sourceLoadingId, 58);
     expect(invoice.currencyCode, 'EGP');
     expect(invoice.netAmount, '30780.000000');
+    expect(invoice.paidAmount, '30780.000000');
+    expect(invoice.creditedAmount, '0.000000');
+    expect(invoice.outstandingAmount, '0.000000');
     expect(invoice.lines.single.id, 101);
     expect(invoice.lines.single.productId, 8);
     expect(invoice.lines.single.quantityTons, '2.500000');

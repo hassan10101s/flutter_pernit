@@ -26,10 +26,15 @@ class MaterialDeliveryDraft extends Equatable {
   });
 
   bool get isRework => source.sourceType == 'rework_lot';
-  bool get isBulk => source.sourceType == 'bulk_warehouse';
+  bool get isBulk => source.isBulk;
 
   bool get isValid {
     if (requirementId <= 0 || siloId <= 0 || (unit != 'kg' && unit != 'ton')) {
+      return false;
+    }
+    if (source.sourceType == 'bulk_storage_silo' &&
+        ((source.sourceWarehouseId ?? 0) <= 0 ||
+            (source.sourceStorageSiloId ?? 0) <= 0)) {
       return false;
     }
     if (isRework) {

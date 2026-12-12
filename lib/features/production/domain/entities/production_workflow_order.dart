@@ -11,6 +11,7 @@ import 'production_silo_balance.dart';
 class ProductionWorkflowOrder extends Equatable {
   final int id;
   final String orderNo;
+  final String? displayOrderNo;
   final int productId;
   final String productName;
   final int formulaId;
@@ -36,6 +37,7 @@ class ProductionWorkflowOrder extends Equatable {
   const ProductionWorkflowOrder({
     required this.id,
     required this.orderNo,
+    this.displayOrderNo,
     required this.productId,
     required this.productName,
     required this.formulaId,
@@ -68,6 +70,7 @@ class ProductionWorkflowOrder extends Equatable {
   List<Object?> get props => [
     id,
     orderNo,
+    displayOrderNo,
     productId,
     productName,
     formulaId,

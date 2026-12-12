@@ -152,7 +152,7 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.productionSilos: RouteRequirement(
     routeName: Routes.productionSilos,
     requiresLogin: true,
-    requiredGroups: UserGroups.productionRoles,
+    requiredPermissions: [Permissions.viewProductionSilo],
   ),
   Routes.productionLines: RouteRequirement(
     routeName: Routes.productionLines,
@@ -167,7 +167,7 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.purchaseInvoices: RouteRequirement(
     routeName: Routes.purchaseInvoices,
     requiresLogin: true,
-    requiredGroups: UserGroups.accountingRoles,
+    requiredPermissions: [Permissions.viewPurchaseInvoice],
   ),
   Routes.salesInvoices: RouteRequirement(
     routeName: Routes.salesInvoices,

@@ -1,5 +1,4 @@
 import '../../../../core/helpers/json_helpers.dart' as json_helpers;
-import '../../../../core/pagination/page_payload.dart';
 import '../../domain/catalog_domain.dart';
 
 export '../../../../core/pagination/page_payload.dart';
@@ -58,8 +57,7 @@ ProductPackageSpec packageFromJson(
 }) {
   return ProductPackageSpec(
     id: readInt(json['id']) ?? 0,
-    productId:
-        readInt(json['product']) ?? readInt(productFallback?['id']) ?? 0,
+    productId: readInt(json['product']) ?? readInt(productFallback?['id']) ?? 0,
     productName: readString(json['product_name']).isNotEmpty
         ? readString(json['product_name'])
         : readString(productFallback?['name']),
@@ -75,8 +73,7 @@ Formula formulaFromJson(Map<String, dynamic> json) {
   return Formula(
     id: readInt(json['id']) ?? 0,
     productId: readInt(json['product']),
-    productName:
-        productRelation?.label ?? readString(json['product_name']),
+    productName: productRelation?.label ?? readString(json['product_name']),
     code: readString(json['code']),
     name: readString(json['name']),
     version: readInt(json['version']) ?? 0,
@@ -134,44 +131,44 @@ RelationDisplay? relationFromJson(Object? value) {
     label: readString(json['display_name']).isNotEmpty
         ? readString(json['display_name'])
         : readString(json['label']).isNotEmpty
-            ? readString(json['label'])
-            : readString(json['name']),
+        ? readString(json['label'])
+        : readString(json['name']),
     code: readString(json['code'] ?? json['short_code']),
   );
 }
 
 Map<String, dynamic> productPayload(ProductDraft draft) => {
-      'short_code': draft.shortCode.trim(),
-      'name': draft.name.trim(),
-      'category': draft.categoryId,
-      'base_unit': draft.baseUnitId,
-      'rework_raw_material': draft.reworkRawMaterialId,
-      'rework_warehouse': draft.reworkWarehouseId,
-      'waste_warehouse': draft.wasteWarehouseId,
-    };
+  'short_code': draft.shortCode.trim(),
+  'name': draft.name.trim(),
+  'category': draft.categoryId,
+  'base_unit': draft.baseUnitId,
+  'rework_raw_material': draft.reworkRawMaterialId,
+  'rework_warehouse': draft.reworkWarehouseId,
+  'waste_warehouse': draft.wasteWarehouseId,
+};
 
 Map<String, dynamic> packagePayload(ProductPackageDraft draft) => {
-      'product': draft.productId,
-      'name': draft.name.trim(),
-      'package_weight_kg': draft.packageWeightKg.trim(),
-      'is_default': draft.isDefault,
-      'is_active': draft.isActive,
-    };
+  'product': draft.productId,
+  'name': draft.name.trim(),
+  'package_weight_kg': draft.packageWeightKg.trim(),
+  'is_default': draft.isDefault,
+  'is_active': draft.isActive,
+};
 
 Map<String, dynamic> formulaPayload(FormulaDraft draft) => {
-      'product': draft.productId,
-      'code': draft.code.trim(),
-      'name': draft.name.trim(),
-      'batch_size_kg': draft.batchSizeKg.trim(),
-      'ingredients': draft.ingredients
-          .map(
-            (item) => {
-              'raw_material_id': item.rawMaterialId,
-              'percentage': item.percentage.trim(),
-            },
-          )
-          .toList(growable: false),
-    };
+  'product': draft.productId,
+  'code': draft.code.trim(),
+  'name': draft.name.trim(),
+  'batch_size_kg': draft.batchSizeKg.trim(),
+  'ingredients': draft.ingredients
+      .map(
+        (item) => {
+          'raw_material_id': item.rawMaterialId,
+          'percentage': item.percentage.trim(),
+        },
+      )
+      .toList(growable: false),
+};
 
 List<Map<String, dynamic>> mapsFromJson(Object? value) {
   if (value is! List) return const [];

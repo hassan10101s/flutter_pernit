@@ -10,6 +10,8 @@ class EligibleMaterialSource extends Equatable {
   final String availableQuantityKg;
   final int? availableBags;
   final String handlingMode;
+  final int? sourceWarehouseId;
+  final int? sourceStorageSiloId;
 
   const EligibleMaterialSource({
     required this.id,
@@ -21,9 +23,13 @@ class EligibleMaterialSource extends Equatable {
     required this.availableQuantityKg,
     this.availableBags,
     required this.handlingMode,
+    this.sourceWarehouseId,
+    this.sourceStorageSiloId,
   });
 
-  bool get canReserve => sourceType != 'bulk_warehouse';
+  bool get isBulk =>
+      sourceType == 'bulk_storage_silo' || sourceType == 'bulk_warehouse';
+  bool get canReserve => !isBulk;
 
   @override
   List<Object?> get props => [
@@ -36,5 +42,7 @@ class EligibleMaterialSource extends Equatable {
     availableQuantityKg,
     availableBags,
     handlingMode,
+    sourceWarehouseId,
+    sourceStorageSiloId,
   ];
 }

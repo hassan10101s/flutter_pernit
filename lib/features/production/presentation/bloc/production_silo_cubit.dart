@@ -1,6 +1,7 @@
 import '../../../../core/bloc/safe_cubit.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/pagination/paginated_page.dart';
 import '../../domain/entities/production_lookup.dart';
 import '../../domain/entities/production_silo.dart';
 import '../../domain/usecases/load_silos_use_case.dart';
@@ -19,6 +20,7 @@ class ProductionSiloCubit extends SafeCubit<ProductionSiloState> {
   final ProductionSearchLinesUseCase _searchLines;
   final ProductionSearchWipWarehousesUseCase _searchWarehouses;
   int _requestId = 0;
+  String? _search;
 
   ProductionSiloCubit(
     this._load,
@@ -30,33 +32,73 @@ class ProductionSiloCubit extends SafeCubit<ProductionSiloState> {
   ) : super(const ProductionSiloInitial());
 
   Future<void> load({String? search}) async {
+    _search = search;
     final requestId = ++_requestId;
-    safeEmit(ProductionSiloLoading(items: state.items, page: state.page, hasMore: state.hasMore));
-    final result = await _load(page: 1, search: search);
+    safeEmit(
+      ProductionSiloLoading(
+        items: state.items,
+        page: state.page,
+        hasMore: state.hasMore,
+      ),
+    );
+    final result = await _load(page: 1, search: _search);
     if (requestId != _requestId || isClosed) return;
     switch (result) {
-      case ApiSuccess<List<ProductionSilo>>(:final data):
-        safeEmit(ProductionSiloLoaded(items: data, page: 1, hasMore: data.length >= 20));
-      case ApiFailure<List<ProductionSilo>>(:final failure):
-        safeEmit(ProductionSiloFailure(failure, items: state.items, page: state.page, hasMore: state.hasMore));
+      case ApiSuccess<PaginatedPage<ProductionSilo>>(:final data):
+        safeEmit(
+          ProductionSiloLoaded(
+            items: data.items,
+            page: data.page,
+            hasMore: data.hasMore,
+          ),
+        );
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductionSiloFailure(
+            failure,
+            items: state.items,
+            page: state.page,
+            hasMore: state.hasMore,
+          ),
+        );
     }
   }
 
   Future<void> loadMore() async {
-    if (!state.hasMore || state is ProductionSiloLoadingMore) return;
+    if (!state.hasMore ||
+        state is ProductionSiloLoading ||
+        state is ProductionSiloLoadingMore) {
+      return;
+    }
+    final requestId = ++_requestId;
     final nextPage = state.page + 1;
-    safeEmit(ProductionSiloLoadingMore(items: state.items, page: state.page, hasMore: state.hasMore));
-    final result = await _load(page: nextPage);
-    if (isClosed) return;
+    safeEmit(
+      ProductionSiloLoadingMore(
+        items: state.items,
+        page: state.page,
+        hasMore: state.hasMore,
+      ),
+    );
+    final result = await _load(page: nextPage, search: _search);
+    if (requestId != _requestId || isClosed) return;
     switch (result) {
-      case ApiSuccess<List<ProductionSilo>>(:final data):
-        safeEmit(ProductionSiloLoaded(
-          items: [...state.items, ...data],
-          page: nextPage,
-          hasMore: data.length >= 20,
-        ));
-      case ApiFailure<List<ProductionSilo>>(:final failure):
-        safeEmit(ProductionSiloFailure(failure, items: state.items, page: state.page, hasMore: state.hasMore));
+      case ApiSuccess<PaginatedPage<ProductionSilo>>(:final data):
+        safeEmit(
+          ProductionSiloLoaded(
+            items: [...state.items, ...data.items],
+            page: data.page,
+            hasMore: data.hasMore,
+          ),
+        );
+      case ApiFailure(:final failure):
+        safeEmit(
+          ProductionSiloFailure(
+            failure,
+            items: state.items,
+            page: state.page,
+            hasMore: state.hasMore,
+          ),
+        );
     }
   }
 
@@ -65,7 +107,7 @@ class ProductionSiloCubit extends SafeCubit<ProductionSiloState> {
     if (isClosed) return null;
     switch (result) {
       case ApiSuccess():
-        await load();
+        await load(search: _search);
         return null;
       case ApiFailure(:final failure):
         return failure;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../../core/localization/generated/app_localizations.dart';
 import '../../../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
@@ -10,7 +11,8 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
   BuildContext context, {
   required int siloId,
   required double currentQuantityKg,
-  required Future<List<ProductionLookup>> Function(String query) searchWarehouses,
+  required Future<List<ProductionLookup>> Function(String query)
+  searchWarehouses,
   required bool submitting,
 }) async {
   final l10n = AppLocalizations.of(context)!;
@@ -18,6 +20,7 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
   final reason = TextEditingController();
   var unit = MassUnit.kg;
   ProductionLookup? warehouse;
+  XFile? weightImage;
 
   final result = await showDialog<SiloWarehouseReturnDraft>(
     context: context,
@@ -43,11 +46,13 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
                 fetchItems: (q) async {
                   final items = await searchWarehouses(q);
                   return items
-                      .map((e) => PernitLookupItem(
-                            value: e,
-                            label: e.label,
-                            subtitle: e.subtitle,
-                          ))
+                      .map(
+                        (e) => PernitLookupItem(
+                          value: e,
+                          label: e.label,
+                          subtitle: e.subtitle,
+                        ),
+                      )
                       .toList(growable: false);
                 },
                 onSelected: (item) => setState(() => warehouse = item.value),
@@ -56,7 +61,9 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
               SizedBox(height: 12.h),
               TextField(
                 controller: quantity,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
                   labelText: l10n.siloTransferQuantity,
@@ -73,11 +80,26 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
                 onChanged: (v) => setState(() => unit = v ?? MassUnit.kg),
               ),
               SizedBox(height: 12.h),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.productionScaleImage),
+                subtitle: Text(
+                  weightImage?.name ?? l10n.productionSelectScaleImage,
+                ),
+                trailing: const Icon(Icons.camera_alt_outlined),
+                onTap: () async {
+                  final image = await ImagePicker().pickImage(
+                    source: ImageSource.camera,
+                    imageQuality: 85,
+                  );
+                  if (image != null && context.mounted) {
+                    setState(() => weightImage = image);
+                  }
+                },
+              ),
               TextField(
                 controller: reason,
-                decoration: InputDecoration(
-                  labelText: l10n.productionReason,
-                ),
+                decoration: InputDecoration(labelText: l10n.productionReason),
               ),
             ],
           ),
@@ -88,17 +110,22 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
             child: Text(l10n.commonCancel),
           ),
           FilledButton(
-            onPressed: submitting
+            onPressed: submitting || warehouse == null || weightImage == null
                 ? null
                 : () {
                     final qty = double.tryParse(quantity.text.trim());
-                    if (warehouse == null || qty == null || qty <= 0) {
+                    if (warehouse == null ||
+                        qty == null ||
+                        !qty.isFinite ||
+                        qty <= 0) {
                       return;
                     }
                     final qtyKg = unit == MassUnit.ton ? qty * 1000 : qty;
                     if (qtyKg > currentQuantityKg) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.productionAdjustExceedsAvailable)),
+                        SnackBar(
+                          content: Text(l10n.productionAdjustExceedsAvailable),
+                        ),
                       );
                       return;
                     }
@@ -106,9 +133,12 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
                       dialogContext,
                       SiloWarehouseReturnDraft(
                         warehouse: warehouse!.id,
+                        weightImagePath: weightImage!.path,
                         quantity: qty,
                         unit: unit,
-                        reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
+                        reason: reason.text.trim().isEmpty
+                            ? null
+                            : reason.text.trim(),
                       ),
                     );
                   },
@@ -128,5 +158,3 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
   reason.dispose();
   return result;
 }
-
-
