@@ -19,6 +19,7 @@ import '../../domain/entities/purchase_invoice.dart';
 import '../bloc/purchase_invoice_cubit.dart';
 import '../bloc/purchase_invoice_state.dart';
 import 'invoice_intake_screens.dart';
+import 'purchase_invoice_detail_screen.dart';
 
 class PurchaseInvoiceListScreen extends StatelessWidget {
   final bool embedded;
@@ -160,6 +161,12 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
             final invoice = state.items[index];
             return _PurchaseInvoiceTile(
               invoice: invoice,
+              onOpen: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PurchaseInvoiceDetailScreen(invoiceId: invoice.id),
+                ),
+              ),
               onPost:
                   invoice.isExternal &&
                       invoice.status == InvoiceStatus.draft &&
@@ -204,8 +211,13 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
 
 class _PurchaseInvoiceTile extends StatelessWidget {
   final PurchaseInvoice invoice;
+  final VoidCallback onOpen;
   final VoidCallback? onPost;
-  const _PurchaseInvoiceTile({required this.invoice, this.onPost});
+  const _PurchaseInvoiceTile({
+    required this.invoice,
+    required this.onOpen,
+    this.onPost,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +243,14 @@ class _PurchaseInvoiceTile extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 8.h),
       child: ListTile(
         title: Text(invoice.invoiceNo),
-        onTap: onPost,
+        onTap: onOpen,
+        trailing: onPost == null
+            ? const Icon(Icons.chevron_right_rounded)
+            : IconButton(
+                onPressed: onPost,
+                tooltip: l10n.salesInvoicePost,
+                icon: const Icon(Icons.check_circle_outline),
+              ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

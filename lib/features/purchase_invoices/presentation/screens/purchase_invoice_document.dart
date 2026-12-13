@@ -6,7 +6,8 @@ import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/value_objects/erp_decimal.dart';
 import '../../domain/entities/purchase_invoice.dart';
 
-String purchaseAmount(String value) => ErpDecimal.tryParse(value)?.value ?? value;
+String purchaseAmount(String value) =>
+    ErpDecimal.tryParse(value)?.value ?? value;
 
 String purchaseLineUnit(AppLocalizations l10n, PurchaseInvoiceLine line) =>
     switch (line.unitCode.trim().toLowerCase()) {
@@ -15,10 +16,10 @@ String purchaseLineUnit(AppLocalizations l10n, PurchaseInvoiceLine line) =>
       _ => line.unitCode,
     };
 
-String purchaseLineReceipt(AppLocalizations l10n, PurchaseInvoiceLine line) =>
-    [line.receiptBatchCode, if (line.receiptId case final id?) '${l10n.purchaseInvoiceReceipt} #$id']
-        .whereType<String>()
-        .join(' · ');
+String purchaseLineReceipt(AppLocalizations l10n, PurchaseInvoiceLine line) => [
+  line.receiptBatchCode,
+  if (line.receiptId case final id?) '${l10n.purchaseInvoiceReceipt} #$id',
+].whereType<String>().join(' · ');
 
 String? purchaseStatus(AppLocalizations l10n, InvoiceStatus? status) =>
     switch (status) {
@@ -39,7 +40,8 @@ Future<Uint8List> buildPurchaseInvoicePdf(
   number: invoice.invoiceNo,
   details: [
     (l10n.purchaseInvoiceSupplier, invoice.supplierName),
-    (l10n.purchaseInvoiceDate, formatDate(invoice.invoiceDate)),
+    if (formatDate(invoice.invoiceDate) case final date?)
+      (l10n.purchaseInvoiceDate, date),
     if (invoice.externalReference case final reference?)
       (l10n.sourceInvoiceReference, reference),
     if (purchaseStatus(l10n, invoice.status) case final status?) ('', status),
@@ -50,7 +52,11 @@ Future<Uint8List> buildPurchaseInvoicePdf(
   headers: [
     l10n.purchaseInvoiceMaterial,
     l10n.purchaseInvoiceQuantity,
-    l10n.receiptInvoiceUnitPrice,
+    if (invoice.lines.isNotEmpty &&
+        invoice.lines.every((line) => purchaseLineUnit(l10n, line) == l10n.ton))
+      l10n.salesInvoiceUnitPrice
+    else
+      l10n.receiptInvoiceUnitPrice,
     l10n.purchaseInvoiceAmount,
   ],
   rows: [

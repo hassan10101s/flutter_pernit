@@ -40,7 +40,7 @@ class PurchaseInvoiceModel extends PurchaseInvoice {
       netAmount: readString(json['net_amount']) ?? '0',
       outstandingAmount: readString(json['outstanding_amount']),
       lines: [
-        for (final line in listOfMapsFromPayload(json['lines']))
+        for (final line in listFromPayload(json['lines']))
           PurchaseInvoiceLine(
             receiptId: readInt(line['receipt']),
             receiptBatchCode: readString(line['receipt_batch_code']),

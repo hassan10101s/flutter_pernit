@@ -82874,6 +82874,15 @@ components:
           description: Read-only field. Receipt value associated with this purchase
             invoice line.
           x-description-origin: generated-fallback
+        receipt_batch_code:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Reference of the originating raw-material receipt.
+        material_name:
+          type: string
+          readOnly: true
+          description: Raw material recorded on the originating receipt.
         quantity:
           type: string
           format: decimal
@@ -82916,6 +82925,8 @@ components:
       - id
       - quantity
       - receipt
+      - receipt_batch_code
+      - material_name
       - tax_amount
       - total_amount
       - unit_code

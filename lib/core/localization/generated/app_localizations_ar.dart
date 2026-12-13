@@ -2627,6 +2627,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get purchaseInvoiceSupplier => 'المورد';
 
   @override
+  String get purchaseInvoiceDetails => 'فاتورة المورد';
+
+  @override
+  String get purchaseInvoiceReceipt => 'الاستلام';
+
+  @override
+  String get purchaseInvoiceQuantity => 'الكمية';
+
+  @override
+  String get purchaseInvoiceMaterial => 'الخامة / الاستلام';
+
+  @override
   String get purchaseInvoiceDate => 'التاريخ';
 
   @override

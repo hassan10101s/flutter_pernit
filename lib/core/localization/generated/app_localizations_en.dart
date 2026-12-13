@@ -2650,6 +2650,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purchaseInvoiceSupplier => 'Supplier';
 
   @override
+  String get purchaseInvoiceDetails => 'Supplier invoice';
+
+  @override
+  String get purchaseInvoiceReceipt => 'Receipt';
+
+  @override
+  String get purchaseInvoiceQuantity => 'Quantity';
+
+  @override
+  String get purchaseInvoiceMaterial => 'Material / receipt';
+
+  @override
   String get purchaseInvoiceDate => 'Date';
 
   @override

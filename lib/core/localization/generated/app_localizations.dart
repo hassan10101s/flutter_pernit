@@ -4933,6 +4933,30 @@ abstract class AppLocalizations {
   /// **'Supplier'**
   String get purchaseInvoiceSupplier;
 
+  /// No description provided for @purchaseInvoiceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier invoice'**
+  String get purchaseInvoiceDetails;
+
+  /// No description provided for @purchaseInvoiceReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get purchaseInvoiceReceipt;
+
+  /// No description provided for @purchaseInvoiceQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get purchaseInvoiceQuantity;
+
+  /// No description provided for @purchaseInvoiceMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Material / receipt'**
+  String get purchaseInvoiceMaterial;
+
   /// No description provided for @purchaseInvoiceDate.
   ///
   /// In en, this message translates to:

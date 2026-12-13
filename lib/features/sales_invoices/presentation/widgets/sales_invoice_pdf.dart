@@ -42,8 +42,8 @@ Future<Uint8List> buildSalesInvoicePdf(
     number: invoice.invoiceNo,
     details: [
       (l10n.salesInvoiceCustomer, invoice.customerName),
-      if (invoice.invoiceDate case final date?)
-        (l10n.salesInvoiceDate, formatDate(date)),
+      if (formatDate(invoice.invoiceDate) case final date?)
+        (l10n.salesInvoiceDate, date),
       if (invoice.externalReference case final reference?)
         (l10n.sourceInvoiceReference, reference),
     ],

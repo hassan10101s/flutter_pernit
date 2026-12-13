@@ -95,7 +95,13 @@ class PurchaseInvoiceLine extends Equatable {
 
   @override
   List<Object?> get props => [
-    receiptId, receiptBatchCode, materialName, quantity, unitCode, unitPrice, totalAmount,
+    receiptId,
+    receiptBatchCode,
+    materialName,
+    quantity,
+    unitCode,
+    unitPrice,
+    totalAmount,
   ];
 }
 
