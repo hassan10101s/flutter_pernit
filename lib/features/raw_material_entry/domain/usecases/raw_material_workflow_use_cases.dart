@@ -175,6 +175,16 @@ class LoadRawMaterialStorageWarehousesUseCase {
   }
 }
 
+class LoadRawMaterialStorageSilosUseCase {
+  final RawMaterialReceivingRepository _repository;
+
+  const LoadRawMaterialStorageSilosUseCase(this._repository);
+
+  Future<ApiResult<List<LookupOption>>> call(int? warehouseId) {
+    return _repository.fetchStorageSilos(warehouseId);
+  }
+}
+
 class LoadRawMaterialStockUseCase {
   final RawMaterialEntryRepository _repository;
 

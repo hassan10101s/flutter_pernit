@@ -53,19 +53,33 @@ class WorkflowStepModel {
   final bool completed;
   final DateTime? at;
   final int? actorId;
+  final String? actorName;
 
-  const WorkflowStepModel({required this.completed, this.at, this.actorId});
+  const WorkflowStepModel({
+    required this.completed,
+    this.at,
+    this.actorId,
+    this.actorName,
+  });
 
   factory WorkflowStepModel.fromJson(Map<String, dynamic> json) {
     return WorkflowStepModel(
       completed: json['completed'] == true,
       at: DateTime.tryParse('${json['at'] ?? ''}'),
       actorId: _readInt(json['actor_id']),
+      actorName: switch (json['actor_name']) {
+        String name => name,
+        _ => null,
+      },
     );
   }
 
-  WorkflowStep toEntity() =>
-      WorkflowStep(completed: completed, at: at, actorId: actorId);
+  WorkflowStep toEntity() => WorkflowStep(
+    completed: completed,
+    at: at,
+    actorId: actorId,
+    actorName: actorName,
+  );
 }
 
 class WorkflowActionModel {

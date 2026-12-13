@@ -293,6 +293,7 @@ class _PernitLookupAutocompleteFieldState<T>
         if (_items.isEmpty &&
             !_isLoading &&
             _error == null &&
+            widget.selectedItem == null &&
             _controller.text.trim().isNotEmpty &&
             !_focusNode.hasPrimaryFocus)
           Padding(

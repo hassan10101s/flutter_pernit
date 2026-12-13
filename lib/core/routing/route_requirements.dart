@@ -107,6 +107,11 @@ const routeRequirements = <String, RouteRequirement>{
     requiresLogin: true,
     requiredPermissions: [Permissions.viewSalesOrder],
   ),
+  Routes.bulkRawSale: RouteRequirement(
+    routeName: Routes.bulkRawSale,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.completeRawMaterialSale],
+  ),
   Routes.salesOrderForm: RouteRequirement(
     routeName: Routes.salesOrderForm,
     requiresLogin: true,
@@ -154,6 +159,11 @@ const routeRequirements = <String, RouteRequirement>{
     requiresLogin: true,
     requiredPermissions: [Permissions.viewProductionSilo],
   ),
+  Routes.rawStorageSiloForm: RouteRequirement(
+    routeName: Routes.rawStorageSiloForm,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.addInventoryRawMaterial],
+  ),
   Routes.productionLines: RouteRequirement(
     routeName: Routes.productionLines,
     requiresLogin: true,
@@ -173,6 +183,26 @@ const routeRequirements = <String, RouteRequirement>{
     routeName: Routes.salesInvoices,
     requiresLogin: true,
     requiredPermissions: [Permissions.viewSalesInvoice],
+  ),
+  Routes.salesInvoiceDetail: RouteRequirement(
+    routeName: Routes.salesInvoiceDetail,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.viewSalesInvoice],
+  ),
+  Routes.pendingPurchaseReceipts: RouteRequirement(
+    routeName: Routes.pendingPurchaseReceipts,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.postPurchaseInvoice],
+  ),
+  Routes.externalPurchaseInvoice: RouteRequirement(
+    routeName: Routes.externalPurchaseInvoice,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.addPurchaseInvoice],
+  ),
+  Routes.externalSalesInvoice: RouteRequirement(
+    routeName: Routes.externalSalesInvoice,
+    requiresLogin: true,
+    requiredPermissions: [Permissions.addSalesInvoice],
   ),
 };
 

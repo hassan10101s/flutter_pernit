@@ -4,6 +4,7 @@ class ApiConstants {
   static const erpBasePath = '/v1/erp/';
 
   static const login = '/v1/login_u/';
+  static const dashboard = '/v1/command-center/api/mobile/';
   static const logout = '/v1/auth/api/logout/';
   static const tokenRefresh = '/v1/token/refresh/';
   static const tokenVerify = '/v1/token/verify/';
@@ -14,6 +15,8 @@ class ApiConstants {
   static const productCategories = '${erpBasePath}category-products/';
   static const receivedRawMaterials = '${erpBasePath}received-raw-materials/';
   static const rawMaterialInventory = '${erpBasePath}inventory-raw-materials/';
+  static const rawMaterialStorageSilos =
+      '${erpBasePath}raw-material-storage-silos/';
   static const productInventory = '${erpBasePath}inventory-products/';
   static const rawMaterialInventoryMovements =
       '${erpBasePath}inventory-movement-raw-materials/';
@@ -59,6 +62,11 @@ class ApiConstants {
   static const payments = '${erpBasePath}payments/';
   static const purchaseInvoices = '${erpBasePath}purchase-invoices/';
   static const salesInvoices = '${erpBasePath}sales-invoices/';
+  static const externalSalesInvoice = '${salesInvoices}record-external/';
+  static const externalPurchaseInvoice = '${purchaseInvoices}record-external/';
+  static const purchaseInvoicePendingReceipts = '${purchaseInvoices}pending-receipts/';
+  static const purchaseInvoiceConfirmReceipt = '${purchaseInvoices}confirm-receipt/';
+  static const rawMaterialSales = '${erpBasePath}raw-material-sales/';
   static const rawMaterialQualityChecks =
       '${erpBasePath}quality-checks-raw-materials/';
   static const rawMaterialLabResults =
@@ -159,6 +167,12 @@ class ApiConstants {
   static String productionSiloStockLayers(int id) {
     return '$productionSilos$id/stock-layers/';
   }
+
+  static String productionSiloLoadSources(int id) => '$productionSilos$id/load-sources/';
+
+  static String productionSiloLoadMaterial(int id) => '$productionSilos$id/load-material/';
+
+  static String productionMaterialAvailability(int orderId) => '$productionOrders$orderId/material-availability/';
 
   static String productionSiloReturnToWarehouse(int id) {
     return '$productionSilos$id/return-to-warehouse/';

@@ -104,26 +104,50 @@ class RawMaterialWorkflowCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
-          Wrap(
-            spacing: 10.w,
-            runSpacing: 10.h,
-            children: [
-              _WorkflowFact(
-                icon: Icons.scale_outlined,
-                label: l10n.rawWorkflowSupplierWeight,
-                value: _quantity(entry.quantityFromSupplier, entry.unitName),
-              ),
-              _WorkflowFact(
-                icon: Icons.warehouse_outlined,
-                label: l10n.rawWorkflowWarehouse,
-                value: entry.warehouseName ?? '-',
-              ),
-              _WorkflowFact(
-                icon: Icons.local_shipping_outlined,
-                label: entry.supplierName ?? '-',
-                value: entry.vehicleNo ?? '-',
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _WorkflowFact(
+                  icon: Icons.person_outline_rounded,
+                  label: l10n.entryDriver,
+                  value: entry.driverName ?? '-',
+                ),
+                SizedBox(width: 10.w),
+                _WorkflowFact(
+                  icon: Icons.scale_outlined,
+                  label: l10n.rawWorkflowSupplierWeight,
+                  value: _quantity(entry.quantityFromSupplier, switch (entry
+                      .unitName
+                      ?.trim()
+                      .toLowerCase()) {
+                    'ton' || 'tonne' || 'tonne (ton)' => l10n.ton,
+                    'kg' || 'kilogram (kg)' => l10n.bulkRawSaleKg,
+                    _ => entry.unitName,
+                  }),
+                ),
+                SizedBox(width: 10.w),
+                _WorkflowFact(
+                  icon: Icons.warehouse_outlined,
+                  label: l10n.rawWorkflowWarehouse,
+                  value: entry.warehouseName ?? '-',
+                ),
+                if (entry.storageSiloName case final silo?) ...[
+                  SizedBox(width: 10.w),
+                  _WorkflowFact(
+                    icon: Icons.storage_outlined,
+                    label: l10n.rawReceivingStorageSilo,
+                    value: silo,
+                  ),
+                ],
+                SizedBox(width: 10.w),
+                _WorkflowFact(
+                  icon: Icons.local_shipping_outlined,
+                  label: entry.supplierName ?? '-',
+                  value: entry.vehicleNo ?? '-',
+                ),
+              ],
+            ),
           ),
           if (workflow != null && workflow!.steps.isNotEmpty) ...[
             SizedBox(height: 14.h),
@@ -315,8 +339,7 @@ class _WorkflowStepTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final completed = step?.completed == true;
     final timestamp = step?.at?.toLocal();
-    final actorId = step?.actorId;
-    final l10n = AppLocalizations.of(context)!;
+    final actorName = step?.actorName?.trim();
     final circleColor = isRejected
         ? PernitColors.danger
         : completed
@@ -392,10 +415,9 @@ class _WorkflowStepTile extends StatelessWidget {
                 ),
               ),
             ),
-          if (actorId != null)
-            Text(
-              l10n.rawWorkflowActor,
-              maxLines: 1,
+          if (actorName != null && actorName.isNotEmpty)
+            _WorkflowActorName(
+              name: actorName,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 9.sp,
                 color: PernitColors.textMuted,
@@ -405,6 +427,43 @@ class _WorkflowStepTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WorkflowActorName extends StatelessWidget {
+  final String name;
+  final TextStyle? style;
+
+  const _WorkflowActorName({required this.name, this.style});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final text = TextPainter(
+        text: TextSpan(text: name, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: constraints.maxWidth);
+      final needsAbbreviation = text.didExceedMaxLines;
+      text.dispose();
+      final names = name.split(RegExp(r'\s+'));
+      final label = needsAbbreviation && names.length > 1
+          ? '${names.first} ${String.fromCharCode(names[1].runes.first)}…'
+          : name;
+      return Tooltip(
+        message: name,
+        excludeFromSemantics: true,
+        child: Text(
+          label,
+          semanticsLabel: name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+      );
+    },
+  );
 }
 
 class _WorkflowFact extends StatelessWidget {

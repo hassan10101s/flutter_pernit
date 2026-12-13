@@ -45,7 +45,8 @@ void main() {
     expect(find.byIcon(Icons.scale_outlined), findsWidgets);
     expect(find.text('بانتظار وزن الميزان'), findsOneWidget);
     expect(find.text('المعمل'), findsOneWidget);
-    expect(find.text('المستخدم'), findsWidgets);
+    expect(find.text('سلمى'), findsOneWidget);
+    expect(find.text('المستخدم'), findsNothing);
     expect(find.textContaining('#42'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.science_outlined));
@@ -88,6 +89,7 @@ final _workflow = WorkflowInfo(
     'basic_information': WorkflowStep(
       completed: true,
       actorId: 42,
+      actorName: 'سلمى',
       at: DateTime.utc(2026, 12, 8, 8),
     ),
     'sample': WorkflowStep(completed: true),

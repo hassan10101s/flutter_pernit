@@ -9,6 +9,10 @@ import '../database/app_database.dart';
 import '../domain/repos/draft_repository.dart';
 import '../errors/api_result.dart';
 
+import '../../features/home/data/dashboard_remote_data_source.dart';
+import '../../features/home/data/dashboard_repository.dart';
+import '../../features/home/domain/dashboard.dart';
+import '../../features/home/presentation/bloc/dashboard_cubit.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repos/auth_repository_impl.dart';
 import '../../features/auth/domain/repos/auth_repository.dart';
@@ -60,6 +64,13 @@ import '../../features/quality/presentation/product_quality_workflow_presentatio
 import '../../features/raw_material_entry/presentation/bloc/raw_material_quality_cubit.dart';
 import '../../features/raw_material_entry/presentation/bloc/product_inventory_cubit.dart';
 import '../../features/orders/orders_feature.dart';
+import '../../features/orders/data/bulk_raw_sale_repository.dart';
+import '../../features/orders/domain/bulk_raw_sale.dart';
+import '../../features/orders/presentation/bloc/bulk_raw_sale_cubit.dart';
+import '../../features/purchase_invoices/domain/invoice_intake.dart';
+import '../../features/purchase_invoices/data/invoice_intake_repository.dart';
+import '../../features/purchase_invoices/presentation/bloc/invoice_intake_cubit.dart';
+import '../../features/settings/presentation/bloc/settings_record_cubits.dart';
 import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
 import '../../features/production/data/datasources/production_silo_remote_data_source.dart';
@@ -183,6 +194,14 @@ void configureDependencies() {
       () => SecureDioFactory(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<Dio>(() => sl<SecureDioFactory>().create())
+    ..registerLazySingleton<DashboardRemoteDataSource>(
+      () => DashboardRemoteDataSource(sl(), sl(), sl<TokenStore>()),
+    )
+    ..registerLazySingleton<DashboardRepository>(
+      () => DashboardRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<DashboardUseCase>(() => DashboardUseCase(sl()))
+    ..registerFactory<DashboardCubit>(() => DashboardCubit(sl()))
     ..registerLazySingleton<ConnectionChecker>(
       () => RemoteConnectionChecker(sl()),
     )
@@ -320,6 +339,9 @@ void configureDependencies() {
     ..registerLazySingleton<LoadRawMaterialStorageWarehousesUseCase>(
       () => LoadRawMaterialStorageWarehousesUseCase(sl()),
     )
+    ..registerLazySingleton<LoadRawMaterialStorageSilosUseCase>(
+      () => LoadRawMaterialStorageSilosUseCase(sl()),
+    )
     ..registerLazySingleton<LoadRawMaterialStockUseCase>(
       () => LoadRawMaterialStockUseCase(sl()),
     )
@@ -376,6 +398,7 @@ void configureDependencies() {
     )
     ..registerFactory<RawMaterialInventoryCubit>(
       () => RawMaterialInventoryCubit(
+        sl(),
         sl(),
         sl(),
         sl(),
@@ -707,6 +730,21 @@ void configureDependencies() {
     ..registerLazySingleton<UpdateSalesOrderStatusUseCase>(
       () => UpdateSalesOrderStatusUseCase(sl()),
     )
+    ..registerLazySingleton<BulkRawSaleRemoteDataSource>(
+      () => BulkRawSaleRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<BulkRawSaleRepository>(
+      () => BulkRawSaleRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<CompleteBulkRawSale>(() => CompleteBulkRawSale(sl()))
+    ..registerFactory<BulkRawSaleCubit>(() => BulkRawSaleCubit(sl(), sl()))
+    ..registerLazySingleton<InvoiceIntakeRemoteDataSource>(() => InvoiceIntakeRemoteDataSource(sl()))
+    ..registerLazySingleton<InvoiceIntakeRepository>(
+      () => InvoiceIntakeRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<InvoiceIntake>(() => InvoiceIntake(sl()))
+    ..registerFactory<InvoiceIntakeCubit>(() => InvoiceIntakeCubit(sl(), sl()))
+    ..registerFactory<RawStorageSiloRecordsCubit>(() => RawStorageSiloRecordsCubit(sl()))
     ..registerFactory<SalesListCubit>(() => SalesListCubit(sl(), sl()))
     ..registerFactory<SalesDetailCubit>(
       () => SalesDetailCubit(sl(), sl(), sl(), sl(), sl()),

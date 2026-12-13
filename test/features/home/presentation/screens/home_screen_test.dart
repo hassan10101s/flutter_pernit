@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pernit/core/config/env_config.dart';
 import 'package:flutter_pernit/core/di/dependency_injection.dart';
 import 'package:flutter_pernit/core/errors/api_result.dart';
+import 'package:flutter_pernit/core/errors/failure.dart';
+import 'package:flutter_pernit/core/errors/failure_code.dart';
+import 'package:flutter_pernit/features/home/domain/dashboard.dart';
+import 'package:flutter_pernit/features/home/presentation/bloc/dashboard_cubit.dart';
 import 'package:flutter_pernit/core/localization/generated/app_localizations.dart';
 import 'package:flutter_pernit/core/network/websocket/notification_web_socket_service.dart';
 import 'package:flutter_pernit/core/routing/routes.dart';
@@ -56,7 +60,7 @@ void main() {
     await tester.pumpHome(adminUser);
 
     expect(find.text('Pernit ERP'), findsOneWidget);
-    expect(find.text('Ahmed Hassan'), findsOneWidget);
+    expect(find.text('Ahmed Hassan'), findsNothing);
     expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
   });
@@ -69,16 +73,19 @@ void main() {
 
     expect(find.text('Pernit ERP'), findsNothing);
     expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
-    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('Dashboard'), findsWidgets);
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
   });
-
 }
 
 extension on WidgetTester {
   Future<void> pumpHome(AuthUser user) async {
     sl.registerLazySingleton<NotificationWebSocketService>(
       () => _FakeWsService(),
+    );
+    sl.registerFactory<DashboardCubit>(
+      () =>
+          DashboardCubit(const DashboardUseCase(_DeniedDashboardRepository())),
     );
     await pumpWidget(
       ScreenUtilInit(
@@ -175,7 +182,14 @@ class _FakeNotificationLifecycleCoordinator
   _FakeNotificationLifecycleCoordinator()
     : super(
         _FakePushNotificationService(),
-        ({required String token, required String platform, required String environment, required String appVersion, required String locale, required String timezone}) async => 12,
+        ({
+          required String token,
+          required String platform,
+          required String environment,
+          required String appVersion,
+          required String locale,
+          required String timezone,
+        }) async => 12,
         (_) async {},
         _FakeWsService(),
         NotificationRouter(),
@@ -249,4 +263,19 @@ class _FakeNotificationDeviceStore implements NotificationDeviceStore {
   Future<void> rememberDisplayedNotification(int notificationId) async {
     displayedNotificationIds.add(notificationId);
   }
+}
+
+class _DeniedDashboardRepository implements DashboardRepository {
+  const _DeniedDashboardRepository();
+
+  @override
+  Future<ApiResult<DashboardSnapshot>> load({
+    Set<DashboardSection>? sections,
+  }) async => const ApiFailure(
+    Failure(code: FailureCode.forbidden, messageKey: 'failureForbidden'),
+  );
+
+  @override
+  Stream<DashboardSignal> watch() =>
+      throw StateError('Denied users cannot open the dashboard stream.');
 }

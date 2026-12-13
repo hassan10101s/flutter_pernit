@@ -7,6 +7,8 @@ enum InvoiceSyncStatus { notReady, pending, synced, failed }
 class PurchaseInvoice extends Equatable {
   final int id;
   final String invoiceNo;
+  final String? externalReference;
+  final bool isExternal;
   final int? purchaseOrder;
   final int supplier;
   final String supplierName;
@@ -14,6 +16,8 @@ class PurchaseInvoice extends Equatable {
   final String totalAmount;
   final String taxAmount;
   final String netAmount;
+  final String? outstandingAmount;
+  final List<PurchaseInvoiceLine> lines;
   final InvoiceStatus? status;
   final String? notes;
   final InvoiceSyncStatus? syncStatus;
@@ -25,6 +29,8 @@ class PurchaseInvoice extends Equatable {
   const PurchaseInvoice({
     required this.id,
     required this.invoiceNo,
+    this.externalReference,
+    this.isExternal = false,
     this.purchaseOrder,
     required this.supplier,
     required this.supplierName,
@@ -32,6 +38,8 @@ class PurchaseInvoice extends Equatable {
     required this.totalAmount,
     required this.taxAmount,
     required this.netAmount,
+    this.outstandingAmount,
+    this.lines = const [],
     this.status,
     this.notes,
     this.syncStatus,
@@ -45,6 +53,8 @@ class PurchaseInvoice extends Equatable {
   List<Object?> get props => [
     id,
     invoiceNo,
+    externalReference,
+    isExternal,
     purchaseOrder,
     supplier,
     supplierName,
@@ -52,6 +62,8 @@ class PurchaseInvoice extends Equatable {
     totalAmount,
     taxAmount,
     netAmount,
+    outstandingAmount,
+    lines,
     status,
     notes,
     syncStatus,
@@ -59,6 +71,31 @@ class PurchaseInvoice extends Equatable {
     lastSyncAt,
     createdAt,
     updatedAt,
+  ];
+}
+
+class PurchaseInvoiceLine extends Equatable {
+  final int? receiptId;
+  final String? receiptBatchCode;
+  final String? materialName;
+  final String quantity;
+  final String unitCode;
+  final String unitPrice;
+  final String totalAmount;
+
+  const PurchaseInvoiceLine({
+    this.receiptId,
+    this.receiptBatchCode,
+    this.materialName,
+    required this.quantity,
+    required this.unitCode,
+    required this.unitPrice,
+    required this.totalAmount,
+  });
+
+  @override
+  List<Object?> get props => [
+    receiptId, receiptBatchCode, materialName, quantity, unitCode, unitPrice, totalAmount,
   ];
 }
 

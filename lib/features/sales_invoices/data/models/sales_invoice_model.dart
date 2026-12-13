@@ -5,6 +5,9 @@ class SalesInvoiceModel extends SalesInvoice {
   const SalesInvoiceModel({
     required super.id,
     required super.invoiceNo,
+    super.externalReference,
+    super.isExternal,
+    super.notes,
     super.sourceType,
     super.sourceLoadingId,
     super.rawMaterialSaleId,
@@ -47,6 +50,9 @@ class SalesInvoiceModel extends SalesInvoice {
     return SalesInvoiceModel(
       id: _requiredInt(json, 'id'),
       invoiceNo: _requiredString(json, 'invoice_no'),
+      externalReference: readString(json['external_reference']),
+      isExternal: json['is_external'] == true,
+      notes: readString(json['notes']),
       sourceType: _requiredString(json, 'source_type'),
       sourceLoadingId: readInt(json['source_loading']),
       rawMaterialSaleId: readInt(json['raw_material_sale']),

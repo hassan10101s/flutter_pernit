@@ -9,6 +9,244 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get productionCheckAvailability => 'Check availability';
+
+  @override
+  String get productionAvailabilityEnough =>
+      'The shared stock covers the remaining requirement.';
+
+  @override
+  String get productionAvailabilityShort =>
+      'Shared stock is below the remaining requirement.';
+
+  @override
+  String productionAvailabilityRequired(String quantity) {
+    return 'Remaining requirement: $quantity';
+  }
+
+  @override
+  String productionAvailabilityWarehouse(String quantity) {
+    return 'Available from warehouses and rework: $quantity';
+  }
+
+  @override
+  String productionAvailabilitySilo(String quantity) {
+    return 'Available in this line\'s silos: $quantity';
+  }
+
+  @override
+  String get productionAvailabilityAdvisory =>
+      'This check does not hold stock. Actual consumption is recorded from the selected silo.';
+
+  @override
+  String get productionSiloStandaloneLoad => 'Load silo';
+
+  @override
+  String get productionSiloLoadSaved => 'The silo load was recorded.';
+
+  @override
+  String get productionSiloLoadUncertain =>
+      'The load may have been recorded. Retry the same submission to check its outcome.';
+
+  @override
+  String get productionSiloFifoConsumption =>
+      'The selected silo is consumed oldest eligible layer first.';
+
+  @override
+  String get externalPurchasePost => 'Post external purchase invoice';
+
+  @override
+  String get externalDebitAccount => 'Debit account';
+
+  @override
+  String get externalOperatingExpense => 'Operating expenses';
+
+  @override
+  String get externalRawMaterialAccount => 'Raw material inventory';
+
+  @override
+  String get externalFinishedGoodsAccount => 'Finished goods inventory';
+
+  @override
+  String get externalCostOfSalesAccount => 'Cost of sales';
+
+  @override
+  String get externalPurchasePostNote =>
+      'Posting records the chosen debit account and the supplier payable. Stock quantities stay as recorded.';
+
+  @override
+  String get pendingPurchaseReceipts => 'Receipts awaiting supplier invoices';
+
+  @override
+  String get noPendingPurchaseReceipts =>
+      'No released receipts are awaiting a supplier invoice.';
+
+  @override
+  String get confirmPurchaseReceiptInvoice => 'Confirm supplier invoice';
+
+  @override
+  String get confirmPurchaseReceiptInvoiceMessage =>
+      'The supplier invoice will be posted using the verified scale quantity and the price and tax entered here.';
+
+  @override
+  String get sourceInvoiceReference => 'Source invoice number';
+
+  @override
+  String get receiptInvoiceUnitPrice => 'Price per purchase unit';
+
+  @override
+  String get externalSalesInvoice => 'Record external sales invoice';
+
+  @override
+  String get externalPurchaseInvoice => 'Record external purchase invoice';
+
+  @override
+  String get externalInvoiceDescription => 'Invoice description';
+
+  @override
+  String get externalInvoiceSubtotal => 'Subtotal after discounts (EGP)';
+
+  @override
+  String get externalInvoiceTax => 'Tax amount (EGP)';
+
+  @override
+  String get externalInvoiceSaveDraft => 'Save invoice draft';
+
+  @override
+  String get externalInvoiceLabel => 'External invoice';
+
+  @override
+  String get saleInvoiceBulkSource => 'Bulk raw-material sale';
+
+  @override
+  String get rawStorageSiloCreate => 'Add a raw-material storage silo';
+
+  @override
+  String get rawStorageSiloPurpose =>
+      'Belongs to a raw-material warehouse. Used for bulk receiving, storage and sale.';
+
+  @override
+  String get rawStorageSiloWarehouseHint => 'Search by warehouse name';
+
+  @override
+  String get rawStorageSiloNameHint => 'For example, North storage silo';
+
+  @override
+  String get rawStorageSiloCapacity => 'Capacity (optional)';
+
+  @override
+  String get rawStorageSiloCapacityError =>
+      'Enter a valid positive capacity in tons.';
+
+  @override
+  String get rawStorageSiloSaved =>
+      'Storage silo added. It can now be selected on bulk receipts.';
+
+  @override
+  String get productionSiloSettingsTitle => 'Production silos';
+
+  @override
+  String get productionSiloPurpose =>
+      'Belong to production lines and supply active production orders.';
+
+  @override
+  String get rawReceivingNoStorageSilos =>
+      'No raw-material silos are registered. Add a silo in Settings and retry.';
+
+  @override
+  String get bulkRawSaleTitle => 'Bulk raw-material sale';
+
+  @override
+  String get bulkRawSaleSource => 'Customer and stock source';
+
+  @override
+  String get bulkRawSaleMaterial => 'Raw material';
+
+  @override
+  String get bulkRawSaleSilo => 'Source silo (optional)';
+
+  @override
+  String get bulkRawSaleWarehouseWide => 'Entire warehouse';
+
+  @override
+  String get bulkRawSaleSilosRetry => 'Reload source silos';
+
+  @override
+  String get bulkRawSaleLoad => 'Weight and transport';
+
+  @override
+  String get bulkRawSaleVehicle => 'Vehicle plate number';
+
+  @override
+  String get bulkRawSaleDriver => 'Driver name';
+
+  @override
+  String get bulkRawSaleReason => 'Reason for sale';
+
+  @override
+  String get bulkRawSalePhoto => 'Attach scale photo';
+
+  @override
+  String get bulkRawSaleChangePhoto => 'Change scale photo';
+
+  @override
+  String get bulkRawSalePhotoRequired => 'Attach a photo of the scale reading.';
+
+  @override
+  String get bulkRawSalePhotoError =>
+      'Could not open this image. Choose a clear JPEG or PNG.';
+
+  @override
+  String get bulkRawSaleTon => 'ton';
+
+  @override
+  String get bulkRawSaleKg => 'kg';
+
+  @override
+  String get bulkRawSaleQuantityInvalid =>
+      'Enter a positive weight in whole grams or larger.';
+
+  @override
+  String get bulkRawSaleCheckFields => 'Review the required sale details.';
+
+  @override
+  String get bulkRawSaleSubmit => 'Review sale';
+
+  @override
+  String get bulkRawSaleReview => 'Review stock withdrawal';
+
+  @override
+  String get bulkRawSaleConfirm =>
+      'Confirming withdraws this weight from stock and creates a draft sales invoice.';
+
+  @override
+  String get bulkRawSaleConfirmButton => 'Confirm sale';
+
+  @override
+  String get bulkRawSaleUncertain =>
+      'The sale may have been recorded. Retry this same submission to confirm its status before entering a new sale.';
+
+  @override
+  String get bulkRawSaleRecorded => 'Sale recorded';
+
+  @override
+  String get bulkRawSaleCompleted => 'Stock withdrawn';
+
+  @override
+  String get bulkRawSaleInvoice => 'Draft sales invoice';
+
+  @override
+  String get bulkRawSaleInvoiceHint =>
+      'Open the linked invoice to enter prices and post it with the accounting permissions.';
+
+  @override
+  String get bulkRawSaleOpenInvoice => 'Open invoice';
+
+  @override
+  String get bulkRawSaleInsufficientStock =>
+      'The selected source has insufficient eligible bulk stock for this weight.';
+
+  @override
   String get appTitle => 'Pernit ERP';
 
   @override
@@ -124,7 +362,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeNoGroups => 'No groups assigned';
 
   @override
-  String get menuOverview => 'Overview';
+  String get menuOverview => 'Dashboard';
 
   @override
   String get menuInventory => 'Inventory';
@@ -816,15 +1054,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawReceivingRecordWeight => 'Record scale weight';
 
   @override
-  String get rawReceivingRecordStorage => 'Record warehouse and lot';
+  String get rawReceivingRecordStorage => 'Record storage';
+
+  @override
+  String get rawReceivingStorageSilo => 'Storage silo';
+
+  @override
+  String get rawReceivingStorageSiloHint => 'Choose a storage silo';
+
+  @override
+  String get rawReceivingSiloRequired =>
+      'Choose a storage silo for bulk raw materials.';
 
   @override
   String get rawReceivingStorageConfirm =>
-      'Confirm the warehouse and supplier lot for this accepted receipt?';
+      'Confirm the storage location and supplier lot?';
 
   @override
   String get rawReceivingStorageSuccess =>
-      'Warehouse and supplier lot were recorded.';
+      'Storage location and supplier lot were recorded.';
 
   @override
   String get rawReceivingReleaseVehicle => 'Release vehicle';
@@ -2836,4 +3084,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get siloVisualCapacity => 'Capacity';
+
+  @override
+  String get dashboardLive => 'Live';
+
+  @override
+  String get dashboardLastSnapshot => 'Last available data';
+
+  @override
+  String dashboardUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get dashboardReceivingToday => 'Raw receipts today';
+
+  @override
+  String get dashboardReceivingPending => 'Receipts awaiting follow-up';
+
+  @override
+  String get dashboardProductionActive => 'Active production orders';
+
+  @override
+  String get dashboardProductionCompleted =>
+      'Production orders completed today';
+
+  @override
+  String get dashboardLabPending => 'Pending lab samples';
+
+  @override
+  String get dashboardLabCompleted => 'Lab samples completed today';
+
+  @override
+  String get dashboardQualityDecisions => 'Quality decisions today';
+
+  @override
+  String get dashboardQuarantine => 'Raw materials in quarantine';
+
+  @override
+  String get dashboardSalesToday => 'Sales orders today';
+
+  @override
+  String get dashboardSalesBulk => 'Bulk raw-material sales today';
+
+  @override
+  String get dashboardSalesLoading => 'Sales orders loading';
+
+  @override
+  String get dashboardSalesCompleted => 'Loadings completed today';
+
+  @override
+  String get dashboardLoadingDiscrepancies => 'Open loading discrepancies';
+
+  @override
+  String get dashboardCriticalStock => 'Raw stock at alert level';
+
+  @override
+  String get dashboardInventoryMovements => 'Raw stock movements today';
+
+  @override
+  String get dashboardPurchasesToday => 'Purchase orders today';
+
+  @override
+  String get dashboardPurchasesPending => 'Purchase orders awaiting follow-up';
+
+  @override
+  String get dashboardInvoiceDraft => 'Awaiting posting';
+
+  @override
+  String get dashboardInvoiceCollection => 'Balance due from customers';
+
+  @override
+  String get dashboardInvoicePayment => 'Balance due to suppliers';
+
+  @override
+  String get dashboardFollowUp => 'Needs attention';
+
+  @override
+  String get dashboardOperations => 'Operations today';
+
+  @override
+  String get dashboardHealth => 'Operational health score';
+
+  @override
+  String get dashboardActivity => 'Recent activity';
+
+  @override
+  String get dashboardProductionChart => 'Planned and actual production';
+
+  @override
+  String get dashboardSupplierChart => 'Rejections by supplier';
+
+  @override
+  String get dashboardPlanned => 'Planned';
+
+  @override
+  String get dashboardActual => 'Actual';
+
+  @override
+  String get dashboardRejected => 'Rejected receipts';
+
+  @override
+  String get dashboardNoShortcuts => 'This account has no sections available.';
 }

@@ -10,6 +10,14 @@ import '../entities/production_lookup.dart';
 import '../entities/production_workflow_lookup_type.dart';
 import '../entities/production_workflow_order.dart';
 
+typedef ProductionMaterialAvailability = ({
+  String requiredKg,
+  String warehouseKg,
+  String lineSiloKg,
+  String availableKg,
+  bool sufficient,
+});
+
 abstract class ProductionWorkflowRepository {
   Future<ApiResult<ProductionWorkflowOrder>> loadOrder(int id);
   Future<ApiResult<WorkflowInfo>> loadWorkflow(int id);
@@ -32,6 +40,19 @@ abstract class ProductionWorkflowRepository {
     List<MaterialReservationDraft> items,
   );
   Future<ApiResult<bool>> deliver(int orderId, MaterialDeliveryDraft draft);
+  Future<ApiResult<List<EligibleMaterialSource>>> loadStandaloneSources(
+    int siloId,
+    int materialId,
+  );
+  Future<ApiResult<bool>> loadSiloMaterial(
+    int materialId,
+    MaterialDeliveryDraft draft,
+    String key,
+  );
+  Future<ApiResult<ProductionMaterialAvailability>> checkMaterialAvailability(
+    int orderId,
+    int requirementId,
+  );
   Future<ApiResult<bool>> consume(int orderId, MaterialConsumptionDraft draft);
   Future<ApiResult<bool>> reverseConsumption(
     int orderId,

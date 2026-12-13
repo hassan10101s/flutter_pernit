@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/constants/permissions.dart';
+import '../../../../core/routing/routes.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
@@ -11,6 +13,7 @@ import '../../../../design_system/widgets/pernit_empty_state.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/widgets/pernit_error_view.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
 import '../../domain/entities/sales_invoice.dart';
 import '../bloc/sales_invoice_cubit.dart';
 import '../bloc/sales_invoice_state.dart';
@@ -65,7 +68,7 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final body = BlocConsumer<SalesInvoiceCubit, SalesInvoiceState>(
+    final list = BlocConsumer<SalesInvoiceCubit, SalesInvoiceState>(
       listener: (context, state) {
         if (state.failure != null) showFailure(context, state.failure!);
       },
@@ -87,6 +90,28 @@ class _SalesInvoiceListViewState extends State<_SalesInvoiceListView> {
       },
     );
 
+    final body = Column(
+      children: [
+        if (hasPermission(Permissions.addSalesInvoice))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: PernitButton(
+              label: l10n.externalSalesInvoice,
+              icon: Icons.add_rounded,
+              onPressed: () async {
+                final created = await Navigator.pushNamed<bool>(
+                  context,
+                  Routes.externalSalesInvoice,
+                );
+                if (created == true && context.mounted) {
+                  await context.read<SalesInvoiceCubit>().load();
+                }
+              },
+            ),
+          ),
+        Expanded(child: list),
+      ],
+    );
     return widget.embedded
         ? body
         : Scaffold(

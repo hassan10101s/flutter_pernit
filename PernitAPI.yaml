@@ -1926,6 +1926,35 @@ paths:
         code: request.unsupported_media_type
         message: Unsupported media type
         when: Request content type not supported
+  /v1/command-center/api/mobile/:
+    get:
+      operationId: command_center_api_mobile_retrieve
+      summary: Get the authorized dashboard snapshot
+      parameters:
+      - in: query
+        name: sections
+        schema:
+          type: string
+        description: Optional comma-separated section names for a live refresh.
+      tags:
+      - command-center
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Dashboard data and the snapshot timestamp.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Unknown dashboard section.
+        '401':
+          description: Authentication is required.
+        '403':
+          description: Dashboard access is restricted to System Admin, Auditor, and Superuser.
   /v1/erp/all-drivers/:
     get:
       operationId: erp_all_drivers_list
@@ -42881,6 +42910,7 @@ paths:
         superuser و System Admin group يتجاوزان كل القيود.
         أي action غير موجود في action_permission_map يُحظر (DenyAll)
         إلا للـ superuser و System Admin.
+      summary: Check requested quantities without creating reservations
       parameters:
       - in: path
         name: id
@@ -42888,14 +42918,6 @@ paths:
           type: integer
         description: A unique integer value identifying this Production Order.
         required: true
-      - name: Idempotency-Key
-        in: header
-        schema:
-          type: string
-        required: true
-        description: Required retry-protection key. The frontend must generate a UUID
-          per action and reuse it only for an exact retry; this is a technical header
-          and users should never type it.
       tags:
       - erp
       requestBody:
@@ -42913,6 +42935,7 @@ paths:
       security:
       - jwtAuth: []
       - cookieAuth: []
+      deprecated: true
       responses:
         '200':
           content:
@@ -42982,7 +43005,6 @@ paths:
                 $ref: '#/components/schemas/ApiErrorResponse'
       x-required-permissions:
       - erpsystem.reserve_materials_productionorder
-      summary: Execute reserve materials for production orders
       x-error-codes:
       - status: 400
         code: validation.failed
@@ -43040,18 +43062,6 @@ paths:
         code: inventory.invalid_workflow
         message: Invalid workflow state
         when: Batch is in wrong status for action
-      - status: 409
-        code: request.idempotency_conflict
-        message: Idempotency key payload conflict
-        when: Same key is reused for another payload
-      - status: 409
-        code: request.idempotency_in_progress
-        message: Request with this key is in progress
-        when: Concurrent request uses an active key
-      - status: 400
-        code: request.idempotency_key_required
-        message: Idempotency-Key header is required
-        when: State-changing workflow request has no key
   /v1/erp/production-orders/{id}/resume-production/:
     post:
       operationId: erp_production_orders_resume_production_create
@@ -68219,8 +68229,1595 @@ paths:
         code: request.unsupported_media_type
         message: Unsupported media type
         when: Request content type not supported
+  /v1/erp/purchase-invoices/confirm-receipt/:
+    post:
+      operationId: erp_purchase_invoices_confirm_receipt_create
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      tags:
+      - erp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptInvoiceInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceiptInvoiceInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceiptInvoiceInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvoice'
+          description: ''
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict — business rule violation or duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.post_purchaseinvoice
+      summary: Execute confirm receipt for purchase invoices
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+        required: true
+        description: Required retry-protection key. The frontend must generate a UUID
+          per action and reuse it only for an exact retry; this is a technical header
+          and users should never type it.
+      x-error-codes:
+      - status: 400
+        code: validation.failed
+        message: Validation failed
+        when: Serializer validation fails
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 400
+        code: business.rule_violation
+        message: Business rule violation
+        when: Generic business constraint error
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+      - status: 409
+        code: request.idempotency_conflict
+        message: Idempotency key payload conflict
+        when: Same key is reused for another payload
+      - status: 409
+        code: request.idempotency_in_progress
+        message: Request with this key is in progress
+        when: Concurrent request uses an active key
+      - status: 400
+        code: request.idempotency_key_required
+        message: Idempotency-Key header is required
+        when: State-changing workflow request has no key
+  /v1/erp/purchase-invoices/pending-receipts/:
+    get:
+      operationId: erp_purchase_invoices_pending_receipts_list
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - draft
+          - posted
+        description: |-
+          * `draft` - Draft
+          * `posted` - Posted
+          * `cancelled` - Cancelled
+      - in: query
+        name: sync_status
+        schema:
+          type: string
+          enum:
+          - failed
+          - not_ready
+          - pending
+          - synced
+        description: |-
+          * `not_ready` - Not Ready
+          * `pending` - Pending
+          * `synced` - Synced
+          * `failed` - Failed
+      tags:
+      - erp
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPendingPurchaseReceiptList'
+          description: ''
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.post_purchaseinvoice
+      summary: View pending receipts for purchase invoices
+      x-error-codes:
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+  /v1/erp/purchase-invoices/record-external/:
+    post:
+      operationId: erp_purchase_invoices_record_external_create
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      tags:
+      - erp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvoice'
+          description: ''
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict — business rule violation or duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.add_purchaseinvoice
+      summary: Execute record external for purchase invoices
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+        required: true
+        description: Required retry-protection key. The frontend must generate a UUID
+          per action and reuse it only for an exact retry; this is a technical header
+          and users should never type it.
+      x-error-codes:
+      - status: 400
+        code: validation.failed
+        message: Validation failed
+        when: Serializer validation fails
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 400
+        code: business.rule_violation
+        message: Business rule violation
+        when: Generic business constraint error
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+      - status: 409
+        code: request.idempotency_conflict
+        message: Idempotency key payload conflict
+        when: Same key is reused for another payload
+      - status: 409
+        code: request.idempotency_in_progress
+        message: Request with this key is in progress
+        when: Concurrent request uses an active key
+      - status: 400
+        code: request.idempotency_key_required
+        message: Idempotency-Key header is required
+        when: State-changing workflow request has no key
+  /v1/erp/purchase-invoices/{id}/post-external/:
+    post:
+      operationId: erp_purchase_invoices_post_external_create
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Purchase Invoice.
+        required: true
+      tags:
+      - erp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalPurchasePostingInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExternalPurchasePostingInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExternalPurchasePostingInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseInvoice'
+          description: ''
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.post_purchaseinvoice
+      summary: Execute post external for purchase invoices
+      x-error-codes:
+      - status: 400
+        code: validation.failed
+        message: Validation failed
+        when: Serializer validation fails
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 400
+        code: business.rule_violation
+        message: Business rule violation
+        when: Generic business constraint error
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+  /v1/erp/sales-invoices/record-external/:
+    post:
+      operationId: erp_sales_invoices_record_external_create
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      tags:
+      - erp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExternalInvoiceInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesInvoice'
+          description: ''
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict — business rule violation or duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.add_salesinvoice
+      summary: Execute record external for sales invoices
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+        required: true
+        description: Required retry-protection key. The frontend must generate a UUID
+          per action and reuse it only for an exact retry; this is a technical header
+          and users should never type it.
+      x-error-codes:
+      - status: 400
+        code: validation.failed
+        message: Validation failed
+        when: Serializer validation fails
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 400
+        code: business.rule_violation
+        message: Business rule violation
+        when: Generic business constraint error
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+      - status: 409
+        code: request.idempotency_conflict
+        message: Idempotency key payload conflict
+        when: Same key is reused for another payload
+      - status: 409
+        code: request.idempotency_in_progress
+        message: Request with this key is in progress
+        when: Concurrent request uses an active key
+      - status: 400
+        code: request.idempotency_key_required
+        message: Idempotency-Key header is required
+        when: State-changing workflow request has no key
+  /v1/erp/production-orders/{id}/material-availability/:
+    get:
+      operationId: erp_production_orders_material_availability_retrieve
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      summary: Check shared material availability without reserving stock
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Production Order.
+        required: true
+      - in: query
+        name: material_requirement
+        schema:
+          type: integer
+        required: true
+        description: Material requirement supplied in the query.
+        x-description-origin: generated-fallback
+      tags:
+      - erp
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaterialAvailability'
+          description: ''
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.view_productionorder
+      x-error-codes:
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+  /v1/erp/production-silos/{id}/load-material/:
+    post:
+      operationId: erp_production_silos_load_material_create
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      summary: Load a production silo without a production order
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production silo.
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+        required: true
+        description: Required retry-protection key. The frontend must generate a UUID
+          per action and reuse it only for an exact retry; this is a technical header
+          and users should never type it.
+      tags:
+      - erp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StandaloneSiloLoadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StandaloneSiloLoadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StandaloneSiloLoadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionMaterialDelivery'
+          description: ''
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Conflict — business rule violation or duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.record_material_delivery_productionorder
+      x-error-codes:
+      - status: 400
+        code: validation.failed
+        message: Validation failed
+        when: Serializer validation fails
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 400
+        code: business.rule_violation
+        message: Business rule violation
+        when: Generic business constraint error
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
+      - status: 409
+        code: request.idempotency_conflict
+        message: Idempotency key payload conflict
+        when: Same key is reused for another payload
+      - status: 409
+        code: request.idempotency_in_progress
+        message: Request with this key is in progress
+        when: Concurrent request uses an active key
+      - status: 400
+        code: request.idempotency_key_required
+        message: Idempotency-Key header is required
+        when: State-changing workflow request has no key
+  /v1/erp/production-silos/{id}/load-sources/:
+    get:
+      operationId: erp_production_silos_load_sources_list
+      description: |-
+        Mixin للـ ViewSet: يحدد صلاحية كل action عبر action_permission_map.
+        superuser و System Admin group يتجاوزان كل القيود.
+        أي action غير موجود في action_permission_map يُحظر (DenyAll)
+        إلا للـ superuser و System Admin.
+      summary: List stock sources for an independent production-silo load
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this production silo.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: raw_material
+        schema:
+          type: integer
+        required: true
+        description: Raw material supplied in the query.
+        x-description-origin: generated-fallback
+      tags:
+      - erp
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEligibleMaterialSourceList'
+          description: ''
+        '401':
+          description: Unauthorized — missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Not Found — resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Too Many Requests — rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '400':
+          description: Bad Request — validation or parse error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Internal Server Error — unexpected failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '405':
+          description: Method Not Allowed — HTTP method not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '406':
+          description: Not Acceptable — requested content type not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '415':
+          description: Unsupported Media Type — request content type not supported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+      x-required-permissions:
+      - erpsystem.record_material_delivery_productionorder
+      x-error-codes:
+      - status: 401
+        code: auth.not_authenticated
+        message: Authentication credentials not provided
+        when: No valid auth token
+      - status: 403
+        code: permission.denied
+        message: Permission denied
+        when: User lacks required role
+      - status: 404
+        code: resource.not_found
+        message: Resource not found
+        when: Object does not exist
+      - status: 429
+        code: request.throttled
+        message: Request was throttled
+        when: Rate limit exceeded
+      - status: 400
+        code: request.parse_error
+        message: Malformed request body
+        when: Invalid JSON or parser error
+      - status: 500
+        code: system.internal_error
+        message: An unexpected error occurred
+        when: Unhandled exception
+      - status: 401
+        code: auth.token_invalid
+        message: Token is invalid or expired
+        when: JWT access token validation failed
+      - status: 401
+        code: auth.token_expired
+        message: Token has expired
+        when: JWT access token expired
+      - status: 405
+        code: request.method_not_allowed
+        message: Method not allowed
+        when: HTTP method not supported for this endpoint
+      - status: 406
+        code: request.not_acceptable
+        message: Not acceptable
+        when: Requested content type not available
+      - status: 415
+        code: request.unsupported_media_type
+        message: Unsupported media type
+        when: Request content type not supported
 components:
   schemas:
+    StandaloneSiloLoadRequest:
+      type: object
+      properties:
+        received_raw_material:
+          type: integer
+          nullable: true
+          description: Exact accepted packaged receipt source. Never use a supplier
+            lot number here.
+        rework_lot:
+          type: integer
+          nullable: true
+          description: Exact rework lot source; bag_count and actual_quantity are
+            both required.
+        source_warehouse:
+          type: integer
+          nullable: true
+          description: Source warehouse for a bulk withdrawal. Send source_storage_silo
+            to select its FIFO receipt batches; do not send reservation, received_raw_material,
+            rework_lot, or weight_image.
+        source_storage_silo:
+          type: integer
+          nullable: true
+          description: Required for bulk withdrawal. FIFO is limited to batches stored
+            in this physical source silo.
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+          description: Measured quantity for packaged or bulk delivery. Do not send
+            for rework.
+        actual_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+          description: Actual measured rework weight, independent from the nominal
+            bag count.
+        bag_count:
+          type: integer
+          minimum: 1
+          description: Whole rework bags removed from rework_lot; required only for
+            rework delivery.
+        unit:
+          $ref: '#/components/schemas/MassUnitEnum'
+          description: Request field. Related unit data associated with this standalone
+            silo load.
+          x-description-origin: generated-fallback
+        weight_image:
+          type: string
+          format: binary
+          writeOnly: true
+          nullable: true
+          description: Input-only field. Numeric weight image recorded for this standalone
+            silo load; the field name and endpoint define its unit.
+          x-description-origin: generated-fallback
+        notes:
+          type: string
+          nullable: true
+          description: Request field. Notes value associated with this standalone
+            silo load.
+          x-description-origin: generated-fallback
+        raw_material:
+          type: integer
+          description: Request field. Raw material value associated with this standalone
+            silo load.
+          x-description-origin: generated-fallback
+      required:
+      - raw_material
+      - unit
+    MaterialAvailability:
+      type: object
+      properties:
+        material_requirement:
+          type: integer
+          description: Material requirement value associated with this material availability.
+          x-description-origin: generated-fallback
+        required_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Required kg value associated with this material availability.
+          x-description-origin: generated-fallback
+        warehouse_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Warehouse kg value associated with this material availability.
+          x-description-origin: generated-fallback
+        line_silo_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Line silo kg value associated with this material availability.
+          x-description-origin: generated-fallback
+        available_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Available kg value associated with this material availability.
+          x-description-origin: generated-fallback
+        sufficient:
+          type: boolean
+          description: Indicates whether sufficient applies to this material availability.
+          x-description-origin: generated-fallback
+      required:
+      - available_kg
+      - line_silo_kg
+      - material_requirement
+      - required_kg
+      - sufficient
+      - warehouse_kg
+    ReceiptInvoiceInputRequest:
+      type: object
+      properties:
+        receipt_id:
+          type: integer
+          minimum: 1
+          description: Request field. Identifier of the related receipt record.
+          x-description-origin: generated-fallback
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Request field. Reference value associated with this receipt
+            invoice input.
+          x-description-origin: generated-fallback
+        invoice_date:
+          type: string
+          format: date
+          description: Request field. Date or server timestamp for invoice date on
+            this receipt invoice input.
+          x-description-origin: generated-fallback
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Request field. Unit price value associated with this receipt
+            invoice input.
+          x-description-origin: generated-fallback
+        tax_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,4})?$
+          description: Request field. Numeric tax percentage recorded for this receipt
+            invoice input; the field name and endpoint define its unit.
+          x-description-origin: generated-fallback
+      required:
+      - invoice_date
+      - receipt_id
+      - reference
+      - tax_percentage
+      - unit_price
+    PendingPurchaseReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          description: Read-only field. Internal identifier of this pending purchase
+            receipt record.
+          x-description-origin: generated-fallback
+        receipt_batch_code:
+          type: string
+          nullable: true
+          maxLength: 64
+          description: Receipt batch code value associated with this pending purchase
+            receipt.
+          x-description-origin: generated-fallback
+        supplier_name:
+          type: string
+          description: Supplier name value associated with this pending purchase receipt.
+          x-description-origin: generated-fallback
+        material_name:
+          type: string
+          description: Material name value associated with this pending purchase receipt.
+          x-description-origin: generated-fallback
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Numeric quantity recorded for this pending purchase receipt;
+            the field name and endpoint define its unit.
+          x-description-origin: generated-fallback
+        entered_unit:
+          type: string
+          nullable: true
+          maxLength: 10
+          description: Entered unit value associated with this pending purchase receipt.
+          x-description-origin: generated-fallback
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          description: Unit price value associated with this pending purchase receipt.
+          x-description-origin: generated-fallback
+        receipt_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+          description: Read-only field. Receipt value value associated with this pending
+            purchase receipt.
+          x-description-origin: generated-fallback
+        vehicle_exited_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Date or server timestamp for vehicle exited at on this pending
+            purchase receipt.
+          x-description-origin: generated-fallback
+      required:
+      - id
+      - material_name
+      - quantity
+      - receipt_value
+      - supplier_name
+      - unit_price
+    PaginatedPendingPurchaseReceiptList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+          description: Numeric count recorded for this paginated pending purchase
+            receipt list; the field name and endpoint define its unit.
+          x-description-origin: generated-fallback
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+          description: Next value associated with this paginated pending purchase
+            receipt list.
+          x-description-origin: generated-fallback
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+          description: Previous value associated with this paginated pending purchase
+            receipt list.
+          x-description-origin: generated-fallback
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingPurchaseReceipt'
+          description: List of results entries associated with this paginated pending
+            purchase receipt list.
+          x-description-origin: generated-fallback
+    ExternalPurchasePostingInputRequest:
+      type: object
+      properties:
+        debit_account:
+          $ref: '#/components/schemas/DebitAccountEnum'
+          description: Request field. Related debit account data associated with this
+            external purchase posting input.
+          x-description-origin: generated-fallback
+      required:
+      - debit_account
+    ExternalInvoiceInputRequest:
+      type: object
+      properties:
+        party_id:
+          type: integer
+          minimum: 1
+          description: Request field. Identifier of the related party record.
+          x-description-origin: generated-fallback
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Request field. Reference value associated with this external
+            invoice input.
+          x-description-origin: generated-fallback
+        description:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Request field. Description value associated with this external
+            invoice input.
+          x-description-origin: generated-fallback
+        invoice_date:
+          type: string
+          format: date
+          description: Request field. Date or server timestamp for invoice date on
+            this external invoice input.
+          x-description-origin: generated-fallback
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Request field. Subtotal value associated with this external
+            invoice input.
+          x-description-origin: generated-fallback
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Request field. Numeric tax amount recorded for this external
+            invoice input; the field name and endpoint define its unit.
+          x-description-origin: generated-fallback
+      required:
+      - description
+      - invoice_date
+      - party_id
+      - reference
+      - subtotal
+      - tax_amount
     AbortProductionOrderRequest:
       type: object
       properties:
@@ -73334,14 +74931,28 @@ components:
       properties:
         material_requirement:
           type: integer
-          description: Requirement covered by this newly created reservation.
+          description: Requirement whose shared availability was checked.
         reservation_id:
           type: integer
-          description: Reservation id that may be sent to material-deliveries instead
-            of source fields.
+          nullable: true
+          description: Always null. Availability checks do not create reservations.
+        available_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          description: Available kg value associated with this material reservation
+            result.
+          x-description-origin: generated-fallback
+        sufficient:
+          type: boolean
+          description: Indicates whether sufficient applies to this material reservation
+            result.
+          x-description-origin: generated-fallback
       required:
+      - available_kg
       - material_requirement
       - reservation_id
+      - sufficient
     MoveTypeEnum:
       enum:
       - in
@@ -79443,28 +81054,33 @@ components:
           x-description-origin: generated-fallback
         production_order:
           type: integer
+          nullable: true
           description: Production order value associated with this production material
             delivery.
           x-description-origin: generated-fallback
         formula_phase:
           type: integer
+          nullable: true
           description: Formula phase value associated with this production material
             delivery.
           x-description-origin: generated-fallback
         material_requirement:
           type: integer
+          nullable: true
           description: Material requirement value associated with this production
             material delivery.
           x-description-origin: generated-fallback
         production_order_detail:
           type: object
           additionalProperties: {}
-          description: Resolved production-order identity.
+          nullable: true
+          description: Resolved production-order identity, if linked.
           readOnly: true
         requirement_detail:
           type: object
           additionalProperties: {}
-          description: Requirement and its resolved raw material.
+          nullable: true
+          description: Order requirement, if linked.
           readOnly: true
         reservation:
           type: integer
@@ -79627,12 +81243,9 @@ components:
       - delivered_quantity_kg
       - entered_quantity
       - entered_unit
-      - formula_phase
       - id
       - is_legacy
-      - material_requirement
       - nominal_source_quantity_kg
-      - production_order
       - production_order_detail
       - recorded_at
       - recorded_by
@@ -80918,13 +82531,15 @@ components:
         origin_production_order:
           type: integer
           readOnly: true
+          nullable: true
           description: Read-only field. Origin production order value associated with
             this production silo stock layer.
           x-description-origin: generated-fallback
         origin_production_order_detail:
           type: object
           additionalProperties: {}
-          description: Production order that requested the silo load.
+          nullable: true
+          description: Production order, if linked to a legacy load.
           readOnly: true
         received_quantity_kg:
           type: string
@@ -81075,6 +82690,19 @@ components:
     PurchaseInvoice:
       type: object
       properties:
+        external_reference:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Read-only field. External reference value associated with this
+            purchase invoice.
+          x-description-origin: generated-fallback
+        is_external:
+          type: boolean
+          readOnly: true
+          description: Read-only field. Indicates whether external applies to this
+            purchase invoice.
+          x-description-origin: generated-fallback
         id:
           type: integer
           readOnly: true
@@ -83908,7 +85536,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MaterialReservationResult'
-          description: Reservations created atomically for the submitted request items.
+          description: Current availability for each submitted requirement and quantity.
       required:
       - results
     ReserveMaterialsWorkflowRequest:
@@ -84144,6 +85772,19 @@ components:
     SalesInvoice:
       type: object
       properties:
+        external_reference:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Read-only field. External reference value associated with this
+            sales invoice.
+          x-description-origin: generated-fallback
+        is_external:
+          type: boolean
+          readOnly: true
+          description: Read-only field. Indicates whether external applies to this
+            sales invoice.
+          x-description-origin: generated-fallback
         id:
           type: integer
           readOnly: true

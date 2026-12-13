@@ -361,6 +361,20 @@ class RawMaterialEntryRepositoryImpl
   }
 
   @override
+  Future<ApiResult<List<LookupOption>>> fetchStorageSilos(
+    int? warehouseId,
+  ) async {
+    if (warehouseId != null && warehouseId <= 0) {
+      return const ApiFailure(
+        Failure(code: FailureCode.validation, messageKey: 'failureValidation'),
+      );
+    }
+    return _fetchLookup(
+      () => _remoteDataSource.fetchStorageSilos(warehouseId: warehouseId),
+    );
+  }
+
+  @override
   Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft) async {
     final guard = await _ensureReady<bool>();
     if (guard != null) {

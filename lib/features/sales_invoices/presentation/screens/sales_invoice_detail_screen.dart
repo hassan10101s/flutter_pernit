@@ -171,8 +171,9 @@ class _InvoiceDetailsBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isDraft = invoice.status == 'draft';
     final canPostCurrentInvoice =
+        invoice.isExternal ||
         invoice.lines.isNotEmpty &&
-        invoice.lines.every((line) => line.unitPrice != null);
+            invoice.lines.every((line) => line.unitPrice != null);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -191,7 +192,14 @@ class _InvoiceDetailsBody extends StatelessWidget {
           ).textTheme.titleMedium?.copyWith(fontWeight: PernitFontWeights.bold),
         ),
         SizedBox(height: 8.h),
-        if (invoice.lines.isEmpty)
+        if (invoice.isExternal)
+          Card(
+            child: Padding(
+              padding: EdgeInsets.all(16.r),
+              child: Text(invoice.notes ?? l10n.externalInvoiceLabel),
+            ),
+          )
+        else if (invoice.lines.isEmpty)
           Card(
             child: Padding(
               padding: EdgeInsets.all(16.r),
@@ -213,7 +221,7 @@ class _InvoiceDetailsBody extends StatelessWidget {
             onPressed: isWorking ? null : onCollect,
           ),
         ],
-        if (isDraft && canPrice) ...[
+        if (isDraft && canPrice && !invoice.isExternal) ...[
           SizedBox(height: 12.h),
           _SalesInvoicePricingForm(
             invoice: invoice,
@@ -283,7 +291,16 @@ class _InvoiceHeader extends StatelessWidget {
             if (invoice.sourceType != null)
               _InvoiceFact(
                 label: l10n.salesInvoiceSource,
-                value: invoice.sourceType!,
+                value: invoice.isExternal
+                    ? l10n.externalInvoiceLabel
+                    : invoice.sourceType == 'raw_material_sale'
+                    ? l10n.saleInvoiceBulkSource
+                    : invoice.sourceType!,
+              ),
+            if (invoice.externalReference case final reference?)
+              _InvoiceFact(
+                label: l10n.sourceInvoiceReference,
+                value: reference,
               ),
             if (invoice.currencyCode != 'EGP' && invoice.exchangeRate != null)
               _InvoiceFact(

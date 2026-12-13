@@ -26,6 +26,30 @@ class ErpDecimal extends Equatable implements Comparable<ErpDecimal> {
     return normalized == null ? null : ErpDecimal._(normalized);
   }
 
+  static ErpDecimal? tryParseLocalized(String? source) => tryParse(
+    source
+        ?.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+          final code = match[0]!.codeUnitAt(0);
+          return (code - (code >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
+        })
+        .replaceAll('٫', '.')
+        .replaceAll(',', '.'),
+  );
+
+  static ErpDecimal? tryParseLocalizedTonsAsKg(String? source) {
+    final tons = tryParseLocalized(source);
+    if (tons == null || !tons.isPositive) return null;
+    final parts = tons.value.split('.');
+    if (parts.first.length > 9) return null;
+    final fraction = parts.length == 2 ? parts[1] : '';
+    if (fraction.length > 9) return null;
+    final shifted = '${parts.first}${fraction.padRight(3, '0')}';
+    final split = parts.first.length + 3;
+    return tryParse(
+      '${shifted.substring(0, split)}.${shifted.substring(split).padRight(1, '0')}',
+    );
+  }
+
   bool get isZero => value == '0';
 
   bool get isPositive => !isZero && !value.startsWith('-');

@@ -9,6 +9,7 @@ import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/widgets/pernit_action_icon_button.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../domain/entities/sales_order.dart';
 import '../bloc/sales_list_cubit.dart';
@@ -57,6 +58,16 @@ class _SalesListPanelState extends State<SalesListPanel> {
       children: [
         Column(
           children: [
+            if (hasPermission(Permissions.completeRawMaterialSale))
+              Padding(
+                padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 0),
+                child: PernitButton(
+                  label: l10n.bulkRawSaleTitle,
+                  icon: Icons.local_shipping_outlined,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, Routes.bulkRawSale),
+                ),
+              ),
             Padding(
               padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 4.h),
               child: TextField(
@@ -110,21 +121,20 @@ class _SalesListPanelState extends State<SalesListPanel> {
               ),
             ),
             Expanded(
-              child:
-                  BlocConsumer<SalesListCubit, OrdersListState<SalesOrder>>(
-                    listener: (context, state) {
-                      if (state.failure != null) {
-                        showFailure(context, state.failure!);
-                      }
-                    },
-                    builder: (context, state) => OrdersListBody<SalesOrder>(
-                      state: state,
-                      emptyText: l10n.salesOrderNoOrders,
-                      onRefresh: () => cubit.load(),
-                      onLoadMore: () => cubit.loadMore(),
-                      itemBuilder: (order) => _SalesOrderTile(order: order),
-                    ),
-                  ),
+              child: BlocConsumer<SalesListCubit, OrdersListState<SalesOrder>>(
+                listener: (context, state) {
+                  if (state.failure != null) {
+                    showFailure(context, state.failure!);
+                  }
+                },
+                builder: (context, state) => OrdersListBody<SalesOrder>(
+                  state: state,
+                  emptyText: l10n.salesOrderNoOrders,
+                  onRefresh: () => cubit.load(),
+                  onLoadMore: () => cubit.loadMore(),
+                  itemBuilder: (order) => _SalesOrderTile(order: order),
+                ),
+              ),
             ),
           ],
         ),
@@ -211,8 +221,7 @@ class _SalesOrderTile extends StatelessWidget {
       leading: Icons.point_of_sale_outlined,
       badge: StatusBadge(status: order.status),
       footer: [
-        if (order.deliveryDate != null)
-          SmallInfo(dateText(order.deliveryDate)),
+        if (order.deliveryDate != null) SmallInfo(dateText(order.deliveryDate)),
         if (order.totalOrdered != null)
           SmallInfo('${l10n.salesOrderTotalOrdered}: ${order.totalOrdered}'),
         if (order.totalLoaded != null)

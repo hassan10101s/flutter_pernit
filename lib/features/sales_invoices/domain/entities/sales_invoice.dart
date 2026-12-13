@@ -3,6 +3,9 @@ import 'package:equatable/equatable.dart';
 class SalesInvoice extends Equatable {
   final int id;
   final String invoiceNo;
+  final String? externalReference;
+  final bool isExternal;
+  final String? notes;
   final String? sourceType;
   final int? sourceLoadingId;
   final int? rawMaterialSaleId;
@@ -31,6 +34,9 @@ class SalesInvoice extends Equatable {
   const SalesInvoice({
     required this.id,
     required this.invoiceNo,
+    this.externalReference,
+    this.isExternal = false,
+    this.notes,
     this.sourceType,
     this.sourceLoadingId,
     this.rawMaterialSaleId,
@@ -61,6 +67,9 @@ class SalesInvoice extends Equatable {
   List<Object?> get props => [
     id,
     invoiceNo,
+    externalReference,
+    isExternal,
+    notes,
     sourceType,
     sourceLoadingId,
     rawMaterialSaleId,

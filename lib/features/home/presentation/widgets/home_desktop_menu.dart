@@ -6,11 +6,9 @@ import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
-import '../../../auth/domain/entities/auth_user.dart';
 import '../../domain/entities/home_menu_section.dart';
 
 class HomeDesktopMenu extends StatelessWidget {
-  final AuthUser user;
   final List<HomeMenuSection> sections;
   final int selectedIndex;
   final bool isLoggingOut;
@@ -21,7 +19,6 @@ class HomeDesktopMenu extends StatelessWidget {
 
   const HomeDesktopMenu({
     super.key,
-    required this.user,
     required this.sections,
     required this.selectedIndex,
     required this.isLoggingOut,
@@ -34,10 +31,6 @@ class HomeDesktopMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final groups = user.groups.isEmpty
-        ? l10n.homeNoGroups
-        : user.groups.join(', ');
-
     return Container(
       width: 276.w.clamp(244, 304).toDouble(),
       color: PernitColors.surface,
@@ -45,7 +38,7 @@ class HomeDesktopMenu extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MenuBrand(user: user, groups: groups),
+          const _MenuBrand(),
           verticalSpace(18),
           Expanded(
             child: ListView.separated(
@@ -75,10 +68,7 @@ class HomeDesktopMenu extends StatelessWidget {
 }
 
 class _MenuBrand extends StatelessWidget {
-  final AuthUser user;
-  final String groups;
-
-  const _MenuBrand({required this.user, required this.groups});
+  const _MenuBrand();
 
   @override
   Widget build(BuildContext context) {
@@ -108,38 +98,15 @@ class _MenuBrand extends StatelessWidget {
           ),
           horizontalSpace(10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.appTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontSize: 17.sp.clamp(15, 19).toDouble(),
-                    color: PernitColors.primaryDark,
-                    fontWeight: PernitFontWeights.bold,
-                  ),
-                ),
-                verticalSpace(3),
-                Text(
-                  user.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PernitColors.textStrong,
-                  ),
-                ),
-                verticalSpace(2),
-                Text(
-                  groups,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: PernitColors.textMuted,
-                  ),
-                ),
-              ],
+            child: Text(
+              l10n.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 17.sp.clamp(15, 19).toDouble(),
+                color: PernitColors.primaryDark,
+                fontWeight: PernitFontWeights.bold,
+              ),
             ),
           ),
         ],

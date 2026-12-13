@@ -5,6 +5,8 @@ class PurchaseInvoiceModel extends PurchaseInvoice {
   const PurchaseInvoiceModel({
     required super.id,
     required super.invoiceNo,
+    super.externalReference,
+    super.isExternal,
     super.purchaseOrder,
     required super.supplier,
     required super.supplierName,
@@ -12,6 +14,8 @@ class PurchaseInvoiceModel extends PurchaseInvoice {
     required super.totalAmount,
     required super.taxAmount,
     required super.netAmount,
+    super.outstandingAmount,
+    super.lines,
     super.status,
     super.notes,
     super.syncStatus,
@@ -25,6 +29,8 @@ class PurchaseInvoiceModel extends PurchaseInvoice {
     return PurchaseInvoiceModel(
       id: readInt(json['id']) ?? 0,
       invoiceNo: readString(json['invoice_no']) ?? '',
+      externalReference: readString(json['external_reference']),
+      isExternal: json['is_external'] == true,
       purchaseOrder: readInt(json['purchase_order']),
       supplier: readInt(json['supplier']) ?? 0,
       supplierName: readString(json['supplier_name']) ?? '',
@@ -32,6 +38,19 @@ class PurchaseInvoiceModel extends PurchaseInvoice {
       totalAmount: readString(json['total_amount']) ?? '0',
       taxAmount: readString(json['tax_amount']) ?? '0',
       netAmount: readString(json['net_amount']) ?? '0',
+      outstandingAmount: readString(json['outstanding_amount']),
+      lines: [
+        for (final line in listOfMapsFromPayload(json['lines']))
+          PurchaseInvoiceLine(
+            receiptId: readInt(line['receipt']),
+            receiptBatchCode: readString(line['receipt_batch_code']),
+            materialName: readString(line['material_name']),
+            quantity: readString(line['quantity']) ?? '',
+            unitCode: readString(line['unit_code']) ?? '',
+            unitPrice: readString(line['unit_price']) ?? '',
+            totalAmount: readString(line['total_amount']) ?? '',
+          ),
+      ],
       status: _parseInvoiceStatus(readString(json['status'])),
       notes: readString(json['notes']),
       syncStatus: _parseSyncStatus(readString(json['sync_status'])),

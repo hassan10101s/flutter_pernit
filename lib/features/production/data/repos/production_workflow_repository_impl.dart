@@ -141,36 +141,92 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
   @override
   Future<ApiResult<bool>> deliver(int orderId, MaterialDeliveryDraft draft) =>
       _validated(orderId > 0 && draft.isValid, () async {
-        final values = <String, dynamic>{
+        final form = await _deliveryForm(draft, {
           'material_requirement': draft.requirementId,
           'silo': draft.siloId,
-          'unit': draft.unit,
-          if (draft.notes?.trim().isNotEmpty ?? false)
-            'notes': draft.notes!.trim(),
-        };
-        if (draft.source.sourceType == 'received_raw_material') {
-          values['received_raw_material'] = draft.source.id;
-          values['quantity'] = draft.quantity.trim();
-        } else if (draft.isBulk) {
-          values['source_warehouse'] =
-              draft.source.sourceWarehouseId ?? draft.source.id;
-          if (draft.source.sourceStorageSiloId case final sourceSilo?) {
-            values['source_storage_silo'] = sourceSilo;
-          }
-          values['quantity'] = draft.quantity.trim();
-        } else {
-          values['rework_lot'] = draft.source.id;
-          values['bag_count'] = draft.bagCount;
-          values['actual_quantity'] = draft.actualQuantity?.trim();
-        }
-        if (!draft.isBulk) {
-          values['weight_image'] = await MultipartFile.fromFile(
-            draft.weightImagePath!,
-          );
-        }
-        await _remote.deliver(orderId, FormData.fromMap(values));
+        });
+        await _remote.deliver(orderId, form);
         return true;
       });
+
+  @override
+  Future<ApiResult<bool>> loadSiloMaterial(
+    int materialId,
+    MaterialDeliveryDraft draft,
+    String key,
+  ) => _validated(materialId > 0 && draft.isValidLoad, () async {
+    final form = await _deliveryForm(draft, {'raw_material': materialId});
+    await _remote.loadSiloMaterial(draft.siloId, form, key);
+    return true;
+  });
+
+  @override
+  Future<ApiResult<List<EligibleMaterialSource>>> loadStandaloneSources(
+    int siloId,
+    int materialId,
+  ) => _validated(siloId > 0 && materialId > 0, () async {
+    final sources = <EligibleMaterialSource>[];
+    var page = 1;
+    while (true) {
+      final payload = await _remote.getStandaloneSources(
+        siloId,
+        materialId,
+        page++,
+      );
+      sources.addAll(parseItems(payload).map(parseEligibleSource));
+      if (payload['next'] == null) return sources;
+    }
+  });
+
+  @override
+  Future<ApiResult<ProductionMaterialAvailability>> checkMaterialAvailability(
+    int orderId,
+    int requirementId,
+  ) => _validated(orderId > 0 && requirementId > 0, () async {
+    final response = await _remote.getMaterialAvailability(
+      orderId,
+      requirementId,
+    );
+    return (
+      requiredKg: response['required_kg'].toString(),
+      warehouseKg: response['warehouse_kg'].toString(),
+      lineSiloKg: response['line_silo_kg'].toString(),
+      availableKg: response['available_kg'].toString(),
+      sufficient: response['sufficient'] == true,
+    );
+  });
+
+  Future<FormData> _deliveryForm(
+    MaterialDeliveryDraft draft,
+    Map<String, dynamic> context,
+  ) async {
+    final values = <String, dynamic>{
+      ...context,
+      'unit': draft.unit,
+      if (draft.notes?.trim().isNotEmpty ?? false) 'notes': draft.notes!.trim(),
+    };
+    if (draft.source.sourceType == 'received_raw_material') {
+      values['received_raw_material'] = draft.source.id;
+      values['quantity'] = draft.quantity.trim();
+    } else if (draft.isBulk) {
+      values['source_warehouse'] =
+          draft.source.sourceWarehouseId ?? draft.source.id;
+      if (draft.source.sourceStorageSiloId case final sourceSilo?) {
+        values['source_storage_silo'] = sourceSilo;
+      }
+      values['quantity'] = draft.quantity.trim();
+    } else {
+      values['rework_lot'] = draft.source.id;
+      values['bag_count'] = draft.bagCount;
+      values['actual_quantity'] = draft.actualQuantity?.trim();
+    }
+    if (!draft.isBulk) {
+      values['weight_image'] = await MultipartFile.fromFile(
+        draft.weightImagePath!,
+      );
+    }
+    return FormData.fromMap(values);
+  }
 
   @override
   Future<ApiResult<bool>> consume(

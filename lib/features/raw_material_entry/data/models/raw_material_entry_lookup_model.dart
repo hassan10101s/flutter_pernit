@@ -45,6 +45,21 @@ class LookupOptionModel extends LookupOption {
       id: readInt(json['id']) ?? 0,
       label: firstString(json, const ['name']) ?? 'Warehouse',
       subtitle: firstString(json, const ['location']),
+      metadata: {
+        if (readString(json['warehouse_type']) case final type?)
+          'warehouseType': type,
+      },
+    );
+  }
+
+  factory LookupOptionModel.storageSilo(Map<String, dynamic> json) {
+    final code = firstString(json, const ['code']);
+    final name = firstString(json, const ['name']);
+    return LookupOptionModel(
+      id: readInt(json['id']) ?? 0,
+      label: joinLabel(code, name ?? 'Storage silo'),
+      subtitle: firstString(json, const ['warehouse_name']),
+      metadata: _cleanMetadata({'warehouseId': readString(json['warehouse'])}),
     );
   }
 
@@ -103,8 +118,6 @@ class LookupOptionModel extends LookupOption {
     );
   }
 }
-
-
 
 String? _joinSubtitle(List<String?> parts) {
   final cleanParts = [

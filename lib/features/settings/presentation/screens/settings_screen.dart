@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/helpers/spacing.dart';
+import '../../../../core/constants/permissions.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/cards/pernit_menu_card.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
 import '../widgets/settings_basics_section.dart';
 import '../widgets/settings_units_section.dart';
@@ -69,6 +71,25 @@ class SettingsScreen extends StatelessWidget {
           subtitle: l10n.catalogFormulasSubtitle,
           onTap: () => Navigator.pushNamed(context, Routes.formulas),
         ),
+        if (hasPermission(Permissions.addInventoryRawMaterial)) ...[
+          verticalSpace(10),
+          PernitMenuCard(
+            icon: Icons.warehouse_outlined,
+            title: l10n.rawStorageSiloCreate,
+            subtitle: l10n.rawStorageSiloPurpose,
+            onTap: () =>
+                Navigator.pushNamed(context, Routes.rawStorageSiloForm),
+          ),
+        ],
+        if (hasPermission(Permissions.viewProductionSilo)) ...[
+          verticalSpace(10),
+          PernitMenuCard(
+            icon: Icons.factory_outlined,
+            title: l10n.productionSiloSettingsTitle,
+            subtitle: l10n.productionSiloPurpose,
+            onTap: () => Navigator.pushNamed(context, Routes.productionSilos),
+          ),
+        ],
         verticalSpace(16),
         const SettingsUnitsSection(),
         verticalSpace(16),

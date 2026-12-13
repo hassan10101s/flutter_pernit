@@ -118,6 +118,46 @@ void main() {
     ]);
   });
 
+  test('fetches storage silos for the selected warehouse', () async {
+    final adapter = _RecordingAdapter(
+      payloads: {
+        ApiConstants.rawMaterialStorageSilos: {
+          'results': [
+            {
+              'id': 12,
+              'code': 'S-12',
+              'name': 'Bulk silo',
+              'warehouse': 4,
+              'warehouse_name': 'Raw warehouse',
+            },
+          ],
+        },
+      },
+    );
+    final dataSource = DioRawMaterialEntryRemoteDataSource(_dioWith(adapter));
+
+    final silos = await dataSource.fetchStorageSilos(warehouseId: 4);
+
+    expect(adapter.requests.single.path, ApiConstants.rawMaterialStorageSilos);
+    expect(adapter.requests.single.queryParameters, {
+      'ordering': 'name',
+      'page': 1,
+      'warehouse': 4,
+    });
+    expect(silos.single.id, 12);
+    expect(silos.single.label, 'S-12 - Bulk silo');
+    expect(silos.single.metadata['warehouseId'], '4');
+
+    final allSilos = await dataSource.fetchStorageSilos();
+
+    expect(adapter.requests.last.queryParameters, {
+      'ordering': 'name',
+      'page': 1,
+    });
+    expect(allSilos.single.subtitle, 'Raw warehouse');
+    expect(allSilos.single.metadata['warehouseId'], '4');
+  });
+
   test(
     'posts raw material entry draft to received raw materials endpoint',
     () async {
@@ -168,9 +208,7 @@ void main() {
       },
     );
     final dio = _dioWith(adapter)
-      ..interceptors.add(
-        IdempotencyInterceptor(IdempotencyKeyFactory()),
-      );
+      ..interceptors.add(IdempotencyInterceptor(IdempotencyKeyFactory()));
     final dataSource = DioRawMaterialEntryRemoteDataSource(dio);
 
     await dataSource.recordStorage(
@@ -194,6 +232,30 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('includes selected storage silo in receipt storage request', () async {
+    final adapter = _RecordingAdapter(
+      payloads: {
+        ApiConstants.receivedRawMaterialAction(8, 'record-storage'): const {},
+      },
+    );
+    final dataSource = DioRawMaterialEntryRemoteDataSource(_dioWith(adapter));
+
+    await dataSource.recordStorage(
+      const RawMaterialStorageDraft(
+        batchId: 8,
+        warehouseId: 4,
+        storageSiloId: 12,
+        supplierLotNo: 'LOT-8',
+      ),
+    );
+
+    expect(adapter.requests.single.data, {
+      'warehouse': 4,
+      'storage_silo': 12,
+      'supplier_lot_no': 'LOT-8',
+    });
   });
 
   test(

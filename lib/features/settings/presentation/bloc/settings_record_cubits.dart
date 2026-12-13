@@ -5,6 +5,15 @@ import '../../../screen_records/data/repos/screen_record_repository_dependencies
 import '../../../screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 
+class RawStorageSiloRecordsCubit extends ScreenRecordsCubit {
+  RawStorageSiloRecordsCubit(ScreenRecordRepositoryDependencies dependencies)
+    : super(ScreenRecordUseCaseBundle(EndpointScreenRecordRepository(
+        endpoint: ApiConstants.rawMaterialStorageSilos,
+        initialRecords: const [],
+        dependencies: dependencies,
+      )));
+}
+
 class UnitsRecordsRepository extends EndpointScreenRecordRepository {
   UnitsRecordsRepository(
     List<PernitScreenRecord> records, [

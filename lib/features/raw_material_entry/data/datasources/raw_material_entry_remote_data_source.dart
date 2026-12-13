@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/pagination/page_payload.dart';
 import '../../../../core/network/api_constants.dart';
 import '../../../../core/network/idempotency_interceptor.dart';
 import '../../../../core/data/models/workflow_info_model.dart';
@@ -31,6 +32,8 @@ abstract class RawMaterialEntryRemoteDataSource {
   Future<List<LookupOptionModel>> fetchProducts({String? search});
 
   Future<List<LookupOptionModel>> fetchWarehouses({String? search});
+
+  Future<List<LookupOptionModel>> fetchStorageSilos({int? warehouseId});
 
   Future<List<LookupOptionModel>> fetchPurchaseOrderDetails({String? search});
 
@@ -131,6 +134,7 @@ abstract class RawMaterialEntryRemoteDataSource {
 class DioRawMaterialEntryRemoteDataSource
     implements RawMaterialEntryRemoteDataSource {
   final Dio _dio;
+  CancelToken? _storageSilosCancelToken;
   CancelToken? _entriesCancelToken;
   CancelToken? _workflowEntriesCancelToken;
   CancelToken? _sampleCancelToken;
@@ -205,6 +209,32 @@ class DioRawMaterialEntryRemoteDataSource
     );
 
     return _modelsFromPayload(response.data, LookupOptionModel.warehouse);
+  }
+
+  @override
+  Future<List<LookupOptionModel>> fetchStorageSilos({int? warehouseId}) async {
+    _storageSilosCancelToken?.cancel();
+    final cancelToken = CancelToken();
+    _storageSilosCancelToken = cancelToken;
+    final silos = <LookupOptionModel>[];
+    var page = 1;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.rawMaterialStorageSilos,
+        queryParameters: {
+          'ordering': 'name',
+          'page': page,
+          if (warehouseId != null) 'warehouse': warehouseId,
+        },
+        cancelToken: cancelToken,
+      );
+      final payload = pageFromPayload(response.data);
+      silos.addAll(payload.items.map(LookupOptionModel.storageSilo));
+      if (!payload.hasMore) {
+        return silos;
+      }
+      page += 1;
+    }
   }
 
   @override
@@ -442,6 +472,7 @@ class DioRawMaterialEntryRemoteDataSource
       ApiConstants.receivedRawMaterialAction(draft.batchId, 'record-storage'),
       data: {
         'warehouse': draft.warehouseId,
+        if (draft.storageSiloId != null) 'storage_silo': draft.storageSiloId,
         'supplier_lot_no': draft.supplierLotNo.trim(),
         if (expiryDate != null)
           'expiry_date':

@@ -173,6 +173,7 @@ void main() {
       ReleaseRawMaterialVehicleUseCase(repository),
       RecordRawMaterialStorageUseCase(repository),
       LoadRawMaterialStorageWarehousesUseCase(repository),
+      LoadRawMaterialStorageSilosUseCase(repository),
       LoadRawMaterialStockUseCase(repository),
       LoadRawMaterialStockMovementsUseCase(repository),
       CreateRawMaterialStockMovementUseCase(repository),
@@ -215,6 +216,7 @@ void main() {
       ReleaseRawMaterialVehicleUseCase(repository),
       RecordRawMaterialStorageUseCase(repository),
       LoadRawMaterialStorageWarehousesUseCase(repository),
+      LoadRawMaterialStorageSilosUseCase(repository),
       LoadRawMaterialStockUseCase(repository),
       LoadRawMaterialStockMovementsUseCase(repository),
       CreateRawMaterialStockMovementUseCase(repository),
@@ -347,6 +349,11 @@ class _WorkflowRepository
       WorkflowInfo(progressPercent: '50', availableActions: [], blockers: []),
     );
   }
+
+  @override
+  Future<ApiResult<List<LookupOption>>> fetchStorageSilos(
+    int? warehouseId,
+  ) async => const ApiSuccess([]);
 
   @override
   Future<ApiResult<bool>> releaseVehicle(int batchId) async {

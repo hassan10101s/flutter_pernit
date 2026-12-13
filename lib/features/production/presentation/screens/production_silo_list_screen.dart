@@ -46,6 +46,7 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+  bool _openingLoad = false;
 
   @override
   void initState() {
@@ -106,8 +107,7 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
   ) {
     final isLoadingMore = state is ProductionSiloLoadingMore;
     final canViewOrder = hasSiloPermission(Permissions.viewProductionOrder);
-    final canFill =
-        hasSiloPermission(Permissions.fillProductionSilo) && canViewOrder;
+    final canFill = hasSiloPermission(Permissions.fillProductionSilo);
     final canWithdraw =
         canViewOrder && hasSiloPermission(Permissions.consumeProductionSilo);
     final canTransfer = hasSiloPermission(Permissions.transferProductionSilo);
@@ -188,7 +188,9 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
                   return _ProductionSiloTile(
                     silo: silo,
                     onTap: () => _openDetail(context, silo),
-                    onFill: canFill ? () => _openOrders(context, silo) : null,
+                    onFill: canFill && !_openingLoad
+                        ? () => _openLoad(context, silo)
+                        : null,
                     onWithdraw:
                         (silo.totalQuantityKg ?? 0) > 0 &&
                             (canWithdraw || canTransfer || canReturn)
@@ -206,9 +208,15 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
     );
   }
 
-  Future<void> _openOrders(BuildContext context, ProductionSilo silo) async {
-    await openSiloOrderPicker(context, silo, SiloOrderAction.fill);
-    if (context.mounted) await _refresh(context);
+  Future<void> _openLoad(BuildContext context, ProductionSilo silo) async {
+    if (_openingLoad) return;
+    setState(() => _openingLoad = true);
+    try {
+      final loaded = await openStandaloneSiloLoad(context, silo);
+      if (loaded && context.mounted) await _refresh(context);
+    } finally {
+      if (mounted) setState(() => _openingLoad = false);
+    }
   }
 
   Future<void> _refresh(BuildContext context) => context

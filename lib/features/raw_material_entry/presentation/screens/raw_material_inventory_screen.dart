@@ -380,6 +380,8 @@ class _StockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    String inTons(double kg) =>
+        '${NumberFormat('0.######', l10n.localeName).format(kg / 1000)} ${l10n.ton}';
     return InkWell(
       onTap: () => _openRawMovementHistorySheet(context, item),
       child: Padding(
@@ -398,26 +400,19 @@ class _StockRow extends StatelessWidget {
                     children: [
                       _DetailChip(
                         label:
-                            '${l10n.inventoryTotal}: ${item.quantity.toStringAsFixed(3)}',
+                            '${l10n.inventoryTotal}: ${inTons(item.quantity)}',
                       ),
                       _DetailChip(
                         label:
-                            '${l10n.inventoryAvailable}: ${item.availableQuantity.toStringAsFixed(3)}',
+                            '${l10n.inventoryAvailable}: ${inTons(item.availableQuantity)}',
                         color: PernitColors.success,
                       ),
                       _DetailChip(
                         label:
-                            '${l10n.inventoryReserved}: ${item.reservedQuantity.toStringAsFixed(3)}',
+                            '${l10n.inventoryReserved}: ${inTons(item.reservedQuantity)}',
                         color: PernitColors.warning,
                       ),
                     ],
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    item.unitName ?? '',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: PernitColors.textSubtle,
-                    ),
                   ),
                 ],
               ),
@@ -425,7 +420,7 @@ class _StockRow extends StatelessWidget {
             Directionality(
               textDirection: ui.TextDirection.ltr,
               child: Text(
-                '${item.availableQuantity.toStringAsFixed(3)} ${item.unitName ?? ''}',
+                inTons(item.availableQuantity),
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: PernitColors.success),
@@ -615,7 +610,7 @@ class _RawMovementTile extends StatelessWidget {
               Directionality(
                 textDirection: ui.TextDirection.ltr,
                 child: Text(
-                  '${movement.quantity.toStringAsFixed(3)} ${movement.unitName ?? ''}',
+                  '${movement.quantity.toStringAsFixed(3)} ${l10n.bulkRawSaleKg}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: isIn ? PernitColors.success : PernitColors.danger,
                   ),
@@ -771,7 +766,7 @@ class _RawMaterialManualMovementTabState
                 decoration: InputDecoration(
                   labelText: l10n.inventoryMovementQuantity,
                   prefixIcon: const Icon(Icons.numbers_outlined),
-                  suffixText: selectedItem?.unitName,
+                  suffixText: selectedItem == null ? null : l10n.bulkRawSaleKg,
                 ),
               ),
               if (_error != null) ...[
@@ -977,7 +972,9 @@ class _RawMaterialReceivingTab extends StatelessWidget {
     BuildContext context,
     RawMaterialEntry entry,
   ) async {
-    final loaded = await cubit.loadStorageWarehouses(entry.id);
+    final loaded =
+        entry.handlingMode == RawMaterialHandlingMode.bulk ||
+        await cubit.loadStorageWarehouses(entry.id);
     if (!loaded || !context.mounted) {
       return;
     }
@@ -985,6 +982,7 @@ class _RawMaterialReceivingTab extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: PernitColors.surface,
       builder: (_) => BlocProvider.value(
         value: cubit,
@@ -1056,7 +1054,21 @@ class _StorageSheetState extends State<_StorageSheet> {
   final _lotController = TextEditingController();
   final _expiryController = TextEditingController();
   int? _warehouseId;
+  LookupOption? _storageSilo;
+  bool _loadingSilos = false;
+  String? _siloLookupError;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.entry.handlingMode == RawMaterialHandlingMode.bulk) {
+      _loadingSilos = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fetchStorageSilos();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -1075,6 +1087,12 @@ class _StorageSheetState extends State<_StorageSheet> {
             state is RawMaterialInventoryWorking &&
             state.action == RawMaterialInventoryAction.recordingStorage &&
             state.activeBatchId == widget.entry.id;
+        final bulk = widget.entry.handlingMode == RawMaterialHandlingMode.bulk;
+        final silosUnavailable =
+            bulk &&
+            !_loadingSilos &&
+            _siloLookupError == null &&
+            cubit.storageSilos.isEmpty;
         return Padding(
           padding: EdgeInsets.fromLTRB(
             16.w,
@@ -1093,26 +1111,115 @@ class _StorageSheetState extends State<_StorageSheet> {
                   subtitle: Text(widget.entry.rawMaterialName),
                 ),
                 SizedBox(height: 12.h),
-                DropdownButtonFormField<int>(
-                  initialValue: _warehouseId,
-                  decoration: InputDecoration(
-                    labelText: l10n.entryWarehouse,
-                    prefixIcon: const Icon(Icons.warehouse_outlined),
+                if (!bulk)
+                  DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    initialValue: _warehouseId,
+                    decoration: InputDecoration(
+                      labelText: l10n.entryWarehouse,
+                      prefixIcon: const Icon(Icons.warehouse_outlined),
+                    ),
+                    items: [
+                      for (final warehouse in cubit.storageWarehouses)
+                        DropdownMenuItem(
+                          value: warehouse.id,
+                          child: Text(
+                            warehouse.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: isSubmitting
+                        ? null
+                        : (value) => setState(() {
+                            _warehouseId = value;
+                            _error = null;
+                          }),
                   ),
-                  items: [
-                    for (final warehouse in cubit.storageWarehouses)
-                      DropdownMenuItem(
-                        value: warehouse.id,
-                        child: Text(warehouse.label),
-                      ),
-                  ],
-                  onChanged: isSubmitting
-                      ? null
-                      : (value) => setState(() {
-                          _warehouseId = value;
-                          _error = null;
-                        }),
-                ),
+                if (bulk) ...[
+                  DropdownButtonFormField<LookupOption>(
+                    isExpanded: true,
+                    initialValue: _storageSilo,
+                    decoration: InputDecoration(
+                      labelText: l10n.rawReceivingStorageSilo,
+                      prefixIcon: const Icon(Icons.storage_outlined),
+                      helperText: _storageSilo?.subtitle,
+                      suffixIcon: _loadingSilos
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                    hint: Text(
+                      _loadingSilos
+                          ? l10n.commonLoading
+                          : cubit.storageSilos.isEmpty
+                          ? l10n.commonNoResults
+                          : l10n.rawReceivingStorageSiloHint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    items: [
+                      for (final silo in cubit.storageSilos)
+                        DropdownMenuItem(
+                          value: silo,
+                          child: Text(
+                            [silo.label, ?silo.subtitle].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    selectedItemBuilder: (_) => [
+                      for (final silo in cubit.storageSilos)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            silo.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged:
+                        isSubmitting ||
+                            _loadingSilos ||
+                            _siloLookupError != null
+                        ? null
+                        : (value) => setState(() {
+                            _storageSilo = value;
+                            _error = null;
+                          }),
+                  ),
+                  if (_siloLookupError != null || silosUnavailable)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _siloLookupError ?? l10n.rawReceivingNoStorageSilos,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: PernitColors.danger),
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: _loadingSilos
+                                ? null
+                                : _fetchStorageSilos,
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l10n.commonRetry),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
                 SizedBox(height: 10.h),
                 TextField(
                   controller: _lotController,
@@ -1148,7 +1255,13 @@ class _StorageSheetState extends State<_StorageSheet> {
                   label: l10n.rawReceivingRecordStorage,
                   icon: Icons.warehouse_outlined,
                   isLoading: isSubmitting,
-                  onPressed: isSubmitting ? null : _submit,
+                  onPressed:
+                      isSubmitting ||
+                          _loadingSilos ||
+                          silosUnavailable ||
+                          _siloLookupError != null
+                      ? null
+                      : _submit,
                 ),
               ],
             ),
@@ -1164,7 +1277,15 @@ class _StorageSheetState extends State<_StorageSheet> {
     final expiryDate = expiryText.isEmpty
         ? null
         : DateTime.tryParse(expiryText);
-    if (_warehouseId == null || _lotController.text.trim().isEmpty) {
+    final bulk = widget.entry.handlingMode == RawMaterialHandlingMode.bulk;
+    final warehouseId = bulk
+        ? int.tryParse(_storageSilo?.metadata['warehouseId'] ?? '')
+        : _warehouseId;
+    if (bulk && warehouseId == null) {
+      setState(() => _error = l10n.rawReceivingSiloRequired);
+      return;
+    }
+    if (warehouseId == null || _lotController.text.trim().isEmpty) {
       setState(() => _error = l10n.entryRequiredFields);
       return;
     }
@@ -1187,14 +1308,51 @@ class _StorageSheetState extends State<_StorageSheet> {
         .recordStorage(
           RawMaterialStorageDraft(
             batchId: widget.entry.id,
-            warehouseId: _warehouseId!,
+            warehouseId: warehouseId,
+            storageSiloId: _storageSilo?.id,
             supplierLotNo: _lotController.text.trim(),
             expiryDate: expiryDate,
           ),
         );
     if (succeeded && mounted) {
       Navigator.of(context).pop(true);
+    } else if (mounted) {
+      final state = context.read<RawMaterialInventoryCubit>().state;
+      if (state is RawMaterialInventoryError) {
+        setState(
+          () => _error = FailureMessageLocalizer.messageForFailure(
+            l10n,
+            state.failure,
+          ),
+        );
+      }
     }
+  }
+
+  Future<void> _fetchStorageSilos() async {
+    setState(() {
+      _storageSilo = null;
+      _loadingSilos = true;
+      _siloLookupError = null;
+    });
+    final loaded = await context
+        .read<RawMaterialInventoryCubit>()
+        .loadStorageSilos(batchId: widget.entry.id);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _loadingSilos = false;
+      if (!loaded) {
+        final state = context.read<RawMaterialInventoryCubit>().state;
+        _siloLookupError = state is RawMaterialInventoryError
+            ? FailureMessageLocalizer.messageForFailure(
+                AppLocalizations.of(context)!,
+                state.failure,
+              )
+            : AppLocalizations.of(context)!.failureUnknown;
+      }
+    });
   }
 }
 

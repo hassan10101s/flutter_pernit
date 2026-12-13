@@ -59,6 +59,7 @@ class RawMaterialEntry extends Equatable {
   final double quantityFromSupplier;
   final String? unitName;
   final String? warehouseName;
+  final String? storageSiloName;
   final RawMaterialEntryStatus status;
   final bool isSampled;
   final bool isLabDone;
@@ -99,6 +100,7 @@ class RawMaterialEntry extends Equatable {
     required this.quantityFromSupplier,
     required this.unitName,
     required this.warehouseName,
+    this.storageSiloName,
     required this.status,
     required this.isSampled,
     required this.isLabDone,
@@ -153,6 +155,7 @@ class RawMaterialEntry extends Equatable {
     quantityFromSupplier,
     unitName,
     warehouseName,
+    storageSiloName,
     status,
     isSampled,
     isLabDone,

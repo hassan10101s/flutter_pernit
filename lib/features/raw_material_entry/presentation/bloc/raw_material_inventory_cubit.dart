@@ -19,15 +19,19 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
   final ReleaseRawMaterialVehicleUseCase _releaseVehicle;
   final RecordRawMaterialStorageUseCase _recordStorage;
   final LoadRawMaterialStorageWarehousesUseCase _loadStorageWarehouses;
+  final LoadRawMaterialStorageSilosUseCase _loadStorageSilos;
   final LoadRawMaterialStockUseCase _loadStock;
   final LoadRawMaterialStockMovementsUseCase _loadMovements;
   final CreateRawMaterialStockMovementUseCase _createMovement;
   var _loadRequestId = 0;
   var _movementRequestId = 0;
+  var _storageSilosRequestId = 0;
   final Map<int, WorkflowInfo> _receivingWorkflows = {};
   List<LookupOption> _storageWarehouses = const [];
+  List<LookupOption> _storageSilos = const [];
 
   List<LookupOption> get storageWarehouses => _storageWarehouses;
+  List<LookupOption> get storageSilos => _storageSilos;
 
   RawMaterialInventoryCubit(
     this._loadWorkflow,
@@ -36,6 +40,7 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
     this._releaseVehicle,
     this._recordStorage,
     this._loadStorageWarehouses,
+    this._loadStorageSilos,
     this._loadStock,
     this._loadMovements,
     this._createMovement,
@@ -256,6 +261,34 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
     switch (result) {
       case ApiSuccess<List<LookupOption>>(data: final warehouses):
         _storageWarehouses = warehouses;
+        _emitLoaded();
+        return true;
+      case ApiFailure<List<LookupOption>>(failure: final failure):
+        _emitError(failure, activeBatchId: batchId);
+        return false;
+    }
+  }
+
+  Future<bool> loadStorageSilos({
+    required int batchId,
+    int? warehouseId,
+  }) async {
+    if (warehouseId != null && warehouseId <= 0) {
+      return false;
+    }
+    final requestId = ++_storageSilosRequestId;
+    _storageSilos = const [];
+    _emitWorking(
+      RawMaterialInventoryAction.loadingStorageLookups,
+      activeBatchId: batchId,
+    );
+    final result = await _loadStorageSilos(warehouseId);
+    if (requestId != _storageSilosRequestId || isClosed) {
+      return false;
+    }
+    switch (result) {
+      case ApiSuccess<List<LookupOption>>(data: final silos):
+        _storageSilos = silos;
         _emitLoaded();
         return true;
       case ApiFailure<List<LookupOption>>(failure: final failure):

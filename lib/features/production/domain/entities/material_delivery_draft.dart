@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'eligible_material_source.dart';
 
 class MaterialDeliveryDraft extends Equatable {
-  final int requirementId;
+  final int? requirementId;
   final int siloId;
   final EligibleMaterialSource source;
   final String quantity;
@@ -14,7 +14,7 @@ class MaterialDeliveryDraft extends Equatable {
   final String? notes;
 
   const MaterialDeliveryDraft({
-    required this.requirementId,
+    this.requirementId,
     required this.siloId,
     required this.source,
     required this.quantity,
@@ -28,8 +28,10 @@ class MaterialDeliveryDraft extends Equatable {
   bool get isRework => source.sourceType == 'rework_lot';
   bool get isBulk => source.isBulk;
 
-  bool get isValid {
-    if (requirementId <= 0 || siloId <= 0 || (unit != 'kg' && unit != 'ton')) {
+  bool get isValid => (requirementId ?? 0) > 0 && isValidLoad;
+
+  bool get isValidLoad {
+    if (siloId <= 0 || (unit != 'kg' && unit != 'ton')) {
       return false;
     }
     if (source.sourceType == 'bulk_storage_silo' &&

@@ -119,6 +119,8 @@ abstract interface class FilteredRawMaterialEntryRepository {
 abstract interface class RawMaterialReceivingRepository {
   Future<ApiResult<WorkflowInfo>> fetchReceivingWorkflow(int batchId);
 
+  Future<ApiResult<List<LookupOption>>> fetchStorageSilos(int? warehouseId);
+
   Future<ApiResult<bool>> releaseVehicle(int batchId);
 
   Future<ApiResult<bool>> recordStorage(RawMaterialStorageDraft draft);
@@ -152,12 +154,12 @@ extension RawMaterialEntryRepositoryFiltering on RawMaterialEntryRepository {
     if (this is FilteredRawMaterialEntryRepository) {
       return (this as FilteredRawMaterialEntryRepository)
           .fetchFilteredWorkflowEntries(
-        status: status,
-        isInStock: isInStock,
-        createdAfter: createdAfter,
-        createdBefore: createdBefore,
-        page: page,
-      );
+            status: status,
+            isInStock: isInStock,
+            createdAfter: createdAfter,
+            createdBefore: createdBefore,
+            page: page,
+          );
     }
     return fetchWorkflowEntries(
       status: status,

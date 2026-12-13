@@ -14,6 +14,7 @@ void main() {
 
   test('all shared ERP endpoints use paths present in the contract', () {
     final endpoints = [
+      ApiConstants.dashboard,
       ApiConstants.purchaseOrders,
       ApiConstants.purchaseOrderDetails,
       ApiConstants.rawMaterials,

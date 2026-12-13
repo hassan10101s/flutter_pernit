@@ -9,6 +9,244 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get productionCheckAvailability => 'فحص توفر الخامة';
+
+  @override
+  String get productionAvailabilityEnough =>
+      'الرصيد المشترك يكفي الكمية المتبقية.';
+
+  @override
+  String get productionAvailabilityShort =>
+      'الرصيد المشترك أقل من الكمية المتبقية.';
+
+  @override
+  String productionAvailabilityRequired(String quantity) {
+    return 'المتبقي للأمر: $quantity';
+  }
+
+  @override
+  String productionAvailabilityWarehouse(String quantity) {
+    return 'المتاح من المخازن والمرتجع: $quantity';
+  }
+
+  @override
+  String productionAvailabilitySilo(String quantity) {
+    return 'المتاح في صوامع الخط: $quantity';
+  }
+
+  @override
+  String get productionAvailabilityAdvisory =>
+      'الفحص لا يجمّد أي كمية. يُسجّل الاستهلاك عند السحب الفعلي من الصومعة المختارة.';
+
+  @override
+  String get productionSiloStandaloneLoad => 'شحن الصومعة';
+
+  @override
+  String get productionSiloLoadSaved => 'تم تسجيل شحن الصومعة.';
+
+  @override
+  String get productionSiloLoadUncertain =>
+      'قد تكون الشحنة اتسجّلت. أعد نفس العملية للتأكد من نتيجتها.';
+
+  @override
+  String get productionSiloFifoConsumption =>
+      'السحب يبدأ من أقدم طبقة صالحة في الصومعة المختارة.';
+
+  @override
+  String get externalPurchasePost => 'ترحيل فاتورة مشتريات خارجية';
+
+  @override
+  String get externalDebitAccount => 'الحساب المدين';
+
+  @override
+  String get externalOperatingExpense => 'مصروفات التشغيل';
+
+  @override
+  String get externalRawMaterialAccount => 'مخزون الخامات';
+
+  @override
+  String get externalFinishedGoodsAccount => 'مخزون المنتجات التامة';
+
+  @override
+  String get externalCostOfSalesAccount => 'تكلفة المبيعات';
+
+  @override
+  String get externalPurchasePostNote =>
+      'الترحيل يسجّل القيد على الحساب المدين المختار ومستحق المورد. كميات المخزون تظل حسب الحركات المسجلة.';
+
+  @override
+  String get pendingPurchaseReceipts => 'استلامات تنتظر فاتورة المورد';
+
+  @override
+  String get noPendingPurchaseReceipts =>
+      'لا توجد استلامات محرّرة تنتظر فاتورة المورد.';
+
+  @override
+  String get confirmPurchaseReceiptInvoice => 'تأكيد فاتورة المورد';
+
+  @override
+  String get confirmPurchaseReceiptInvoiceMessage =>
+      'ستُرحّل فاتورة المورد بكمية الوزن المعتمدة والسعر والضريبة المدخلين.';
+
+  @override
+  String get sourceInvoiceReference => 'رقم الفاتورة الأصلية';
+
+  @override
+  String get receiptInvoiceUnitPrice => 'سعر وحدة الشراء';
+
+  @override
+  String get externalSalesInvoice => 'تسجيل فاتورة بيع خارجية';
+
+  @override
+  String get externalPurchaseInvoice => 'تسجيل فاتورة مشتريات خارجية';
+
+  @override
+  String get externalInvoiceDescription => 'وصف الفاتورة';
+
+  @override
+  String get externalInvoiceSubtotal =>
+      'الإجمالي بعد الخصم وقبل الضريبة (ج.م.)';
+
+  @override
+  String get externalInvoiceTax => 'قيمة الضريبة (ج.م.)';
+
+  @override
+  String get externalInvoiceSaveDraft => 'حفظ مسودة الفاتورة';
+
+  @override
+  String get externalInvoiceLabel => 'فاتورة خارجية';
+
+  @override
+  String get saleInvoiceBulkSource => 'بيع خامات سائب';
+
+  @override
+  String get rawStorageSiloCreate => 'إضافة صومعة تخزين خامات';
+
+  @override
+  String get rawStorageSiloPurpose =>
+      'تتبع مخزن خامات وتُستخدم لاستلام وتخزين وبيع الخام السائب.';
+
+  @override
+  String get rawStorageSiloWarehouseHint => 'ابحث باسم مخزن الخامات';
+
+  @override
+  String get rawStorageSiloNameHint => 'مثال: صومعة التخزين الشمالية';
+
+  @override
+  String get rawStorageSiloCapacity => 'السعة (اختياري)';
+
+  @override
+  String get rawStorageSiloCapacityError => 'أدخل سعة موجبة وصحيحة بالطن.';
+
+  @override
+  String get rawStorageSiloSaved =>
+      'تمت إضافة صومعة التخزين، وأصبحت متاحة لاختيارها في استلام الخام السائب.';
+
+  @override
+  String get productionSiloSettingsTitle => 'صوامع خطوط الإنتاج';
+
+  @override
+  String get productionSiloPurpose =>
+      'تتبع خطوط الإنتاج وتغذّي أوامر الإنتاج بالخامات.';
+
+  @override
+  String get rawReceivingNoStorageSilos =>
+      'مفيش صوامع خامات مسجّلة. أضف صومعة من الإعدادات واضغط إعادة المحاولة.';
+
+  @override
+  String get bulkRawSaleTitle => 'بيع الخامات السائب';
+
+  @override
+  String get bulkRawSaleSource => 'العميل ومصدر السحب';
+
+  @override
+  String get bulkRawSaleMaterial => 'الخامة';
+
+  @override
+  String get bulkRawSaleSilo => 'صومعة السحب (اختياري)';
+
+  @override
+  String get bulkRawSaleWarehouseWide => 'المخزن بالكامل';
+
+  @override
+  String get bulkRawSaleSilosRetry => 'إعادة تحميل الصوامع';
+
+  @override
+  String get bulkRawSaleLoad => 'الوزن والنقل';
+
+  @override
+  String get bulkRawSaleVehicle => 'رقم السيارة';
+
+  @override
+  String get bulkRawSaleDriver => 'اسم السائق';
+
+  @override
+  String get bulkRawSaleReason => 'سبب البيع';
+
+  @override
+  String get bulkRawSalePhoto => 'إرفاق صورة الميزان';
+
+  @override
+  String get bulkRawSaleChangePhoto => 'تغيير صورة الميزان';
+
+  @override
+  String get bulkRawSalePhotoRequired => 'أرفق صورة توضح قراءة الميزان.';
+
+  @override
+  String get bulkRawSalePhotoError =>
+      'تعذّر فتح الصورة. اختر صورة واضحة بصيغة JPEG أو PNG.';
+
+  @override
+  String get bulkRawSaleTon => 'طن';
+
+  @override
+  String get bulkRawSaleKg => 'كجم';
+
+  @override
+  String get bulkRawSaleQuantityInvalid =>
+      'أدخل وزنًا موجبًا بدقة جرام على الأقل.';
+
+  @override
+  String get bulkRawSaleCheckFields => 'راجع بيانات البيع المطلوبة.';
+
+  @override
+  String get bulkRawSaleSubmit => 'مراجعة البيع';
+
+  @override
+  String get bulkRawSaleReview => 'مراجعة سحب المخزون';
+
+  @override
+  String get bulkRawSaleConfirm =>
+      'عند التأكيد تُخصم الكمية من المخزون وتُنشأ مسودة فاتورة بيع.';
+
+  @override
+  String get bulkRawSaleConfirmButton => 'تأكيد البيع';
+
+  @override
+  String get bulkRawSaleUncertain =>
+      'قد تكون العملية اتسجّلت. أعد المحاولة بنفس البيانات للتأكد من نتيجتها قبل تسجيل بيع جديد.';
+
+  @override
+  String get bulkRawSaleRecorded => 'تم تسجيل البيع';
+
+  @override
+  String get bulkRawSaleCompleted => 'تم السحب من المخزون';
+
+  @override
+  String get bulkRawSaleInvoice => 'مسودة فاتورة البيع';
+
+  @override
+  String get bulkRawSaleInvoiceHint =>
+      'افتح الفاتورة المرتبطة لإدخال الأسعار وترحيلها حسب صلاحيات الحسابات.';
+
+  @override
+  String get bulkRawSaleOpenInvoice => 'فتح الفاتورة';
+
+  @override
+  String get bulkRawSaleInsufficientStock =>
+      'الرصيد المؤهل للبيع السائب في المصدر المحدد لا يكفي للوزن المدخل.';
+
+  @override
   String get appTitle => 'بيرنت ERP';
 
   @override
@@ -122,7 +360,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeNoGroups => 'لا توجد مجموعات';
 
   @override
-  String get menuOverview => 'الرئيسية';
+  String get menuOverview => 'Dashboard';
 
   @override
   String get menuInventory => 'المخزن';
@@ -805,15 +1043,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawReceivingRecordWeight => 'تسجيل وزن الميزان';
 
   @override
-  String get rawReceivingRecordStorage => 'تسجيل المخزن والـ Lot';
+  String get rawReceivingRecordStorage => 'تسجيل التخزين';
+
+  @override
+  String get rawReceivingStorageSilo => 'صومعة التخزين';
+
+  @override
+  String get rawReceivingStorageSiloHint => 'اختر صومعة التخزين';
+
+  @override
+  String get rawReceivingSiloRequired => 'اختر صومعة التخزين للخامات السائبة.';
 
   @override
   String get rawReceivingStorageConfirm =>
-      'هل تريد تأكيد المخزن ورقم تشغيلة المورد لهذا الاستلام المقبول؟';
+      'هل تريد تأكيد موقع التخزين ورقم تشغيلة المورد؟';
 
   @override
   String get rawReceivingStorageSuccess =>
-      'تم تسجيل المخزن ورقم تشغيلة المورد.';
+      'تم تسجيل موقع التخزين ورقم تشغيلة المورد.';
 
   @override
   String get rawReceivingReleaseVehicle => 'تحرير المركبة';
@@ -2516,7 +2763,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salesInvoiceNotPriced => 'غير مسعّر';
 
   @override
-  String get invoiceStatusPosted => 'مرسلة';
+  String get invoiceStatusPosted => 'مرحّلة';
 
   @override
   String get invoiceStatusDraft => 'مسودة';
@@ -2808,4 +3055,105 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get siloVisualCapacity => 'السعة';
+
+  @override
+  String get dashboardLive => 'مباشر';
+
+  @override
+  String get dashboardLastSnapshot => 'آخر بيانات متاحة';
+
+  @override
+  String dashboardUpdated(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String get dashboardReceivingToday => 'شحنات خام اليوم';
+
+  @override
+  String get dashboardReceivingPending => 'استلامات تنتظر المتابعة';
+
+  @override
+  String get dashboardProductionActive => 'أوامر إنتاج نشطة';
+
+  @override
+  String get dashboardProductionCompleted => 'أوامر إنتاج اكتملت اليوم';
+
+  @override
+  String get dashboardLabPending => 'عينات معمل معلّقة';
+
+  @override
+  String get dashboardLabCompleted => 'عينات أُنجزت اليوم';
+
+  @override
+  String get dashboardQualityDecisions => 'قرارات الجودة اليوم';
+
+  @override
+  String get dashboardQuarantine => 'خامات في الحجر';
+
+  @override
+  String get dashboardSalesToday => 'أوامر البيع اليوم';
+
+  @override
+  String get dashboardSalesBulk => 'عمليات بيع خام سائب اليوم';
+
+  @override
+  String get dashboardSalesLoading => 'أوامر بيع قيد التحميل';
+
+  @override
+  String get dashboardSalesCompleted => 'تحميلات اكتملت اليوم';
+
+  @override
+  String get dashboardLoadingDiscrepancies => 'فروق تحميل مفتوحة';
+
+  @override
+  String get dashboardCriticalStock => 'أصناف خام عند حد التنبيه';
+
+  @override
+  String get dashboardInventoryMovements => 'حركات مخزون خام اليوم';
+
+  @override
+  String get dashboardPurchasesToday => 'أوامر الشراء اليوم';
+
+  @override
+  String get dashboardPurchasesPending => 'أوامر شراء تحت المتابعة';
+
+  @override
+  String get dashboardInvoiceDraft => 'في انتظار الترحيل';
+
+  @override
+  String get dashboardInvoiceCollection => 'لها متبقي للتحصيل';
+
+  @override
+  String get dashboardInvoicePayment => 'لها متبقي للسداد';
+
+  @override
+  String get dashboardFollowUp => 'تحتاج متابعة';
+
+  @override
+  String get dashboardOperations => 'التشغيل اليوم';
+
+  @override
+  String get dashboardHealth => 'مؤشر صحة التشغيل';
+
+  @override
+  String get dashboardActivity => 'آخر النشاط';
+
+  @override
+  String get dashboardProductionChart => 'الإنتاج المخطط والفعلي';
+
+  @override
+  String get dashboardSupplierChart => 'الرفض حسب المورد';
+
+  @override
+  String get dashboardPlanned => 'المخطط';
+
+  @override
+  String get dashboardActual => 'الفعلي';
+
+  @override
+  String get dashboardRejected => 'الشحنات المرفوضة';
+
+  @override
+  String get dashboardNoShortcuts => 'لا توجد أقسام متاحة لهذا الحساب.';
 }

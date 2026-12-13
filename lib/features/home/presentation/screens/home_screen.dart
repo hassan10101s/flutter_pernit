@@ -71,7 +71,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       HomeDesktopMenu(
-                        user: widget.user,
                         sections: sections,
                         selectedIndex: selectedIndex,
                         isLoggingOut: isLoggingOut,
@@ -90,7 +89,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Column(
                           children: [
                             HomeDesktopSectionHeader(
-                              title: _labelForSection(l10n, selectedSection),
+                              title: homeMenuLabelForSection(
+                                l10n,
+                                selectedSection,
+                              ),
                               icon: homeMenuIconForSection(selectedSection),
                               actions: [
                                 NotificationBadgeWidget(
@@ -102,7 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: HomeSectionBody(
                                 section: selectedSection,
-                                user: widget.user,
+                                sections: sections,
+                                onOpenSection: (section) =>
+                                    _selectSection(sections.indexOf(section)),
                               ),
                             ),
                           ],
@@ -117,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return Scaffold(
               appBar: AppBar(
                 automaticallyImplyLeading: false,
-                title: Text(_labelForSection(l10n, selectedSection)),
+                title: Text(homeMenuLabelForSection(l10n, selectedSection)),
                 actions: [
                   NotificationBadgeWidget(
                     onTap: () => context.pushNamed(Routes.notifications),
@@ -135,7 +139,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               body: HomeSectionBody(
                 section: selectedSection,
-                user: widget.user,
+                sections: sections,
+                onOpenSection: (section) =>
+                    _selectSection(sections.indexOf(section)),
               ),
               bottomNavigationBar: HomeMobileMenu(
                 sections: sections,
@@ -150,10 +156,6 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
-  }
-
-  String _labelForSection(AppLocalizations l10n, HomeMenuSection section) {
-    return homeMenuLabelForSection(l10n, section);
   }
 
   int _indexForInitialSection(List<HomeMenuSection> sections) {

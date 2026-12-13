@@ -4,6 +4,7 @@ class Permissions {
   // Raw Materials
   static const viewReceivedRawMaterial = 'erpsystem.view_receivedrawmaterial';
   static const viewInventoryRawMaterial = 'erpsystem.view_inventoryrawmaterial';
+  static const addInventoryRawMaterial = 'erpsystem.add_inventoryrawmaterial';
   static const releaseVehicleReceivedRawMaterial =
       'erpsystem.release_vehicle_receivedrawmaterial';
   static const recordWeightReceivedRawMaterial =
@@ -48,6 +49,7 @@ class Permissions {
 
   // Sales
   static const viewSalesOrder = 'erpsystem.view_salesorder';
+  static const completeRawMaterialSale = 'erpsystem.complete_rawmaterial_sale';
   static const addSalesOrder = 'erpsystem.add_salesorder';
   static const changeSalesOrder = 'erpsystem.change_salesorder';
   static const deleteSalesOrder = 'erpsystem.delete_salesorder';
@@ -55,7 +57,10 @@ class Permissions {
   static const changeSalesOrderDetail = 'erpsystem.change_salesorderdetail';
   static const deleteSalesOrderDetail = 'erpsystem.delete_salesorderdetail';
   static const viewPurchaseInvoice = 'erpsystem.view_purchaseinvoice';
+  static const addPurchaseInvoice = 'erpsystem.add_purchaseinvoice';
+  static const postPurchaseInvoice = 'erpsystem.post_purchaseinvoice';
   static const viewSalesInvoice = 'erpsystem.view_salesinvoice';
+  static const addSalesInvoice = 'erpsystem.add_salesinvoice';
   static const changeSalesInvoice = 'erpsystem.change_salesinvoice';
   static const addPayment = 'erpsystem.add_payment';
   static const postPayment = 'erpsystem.post_payment';

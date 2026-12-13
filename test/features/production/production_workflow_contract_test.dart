@@ -185,6 +185,61 @@ void main() {
       expect(request.queryParameters, {'material_requirement': 91, 'page': 3});
     });
 
+    test(
+      'standalone load uses the silo route without order or requirement fields',
+      () async {
+        final adapter = _RecordingAdapter(
+          getPayload: const {
+            'count': 1,
+            'next': null,
+            'results': [
+              {
+                'id': 63,
+                'source_type': 'bulk_storage_silo',
+                'source_warehouse': 12,
+                'source_storage_silo': 63,
+                'available_quantity_kg': '6000',
+              },
+            ],
+          },
+        );
+        final repository = ProductionWorkflowRepositoryImpl(
+          DioProductionWorkflowRemoteDataSource(_dioWith(adapter)),
+          _Online(),
+          const ApiErrorHandler(),
+          _ConfiguredWorkflow(),
+        );
+        final sources = await repository.loadStandaloneSources(4, 10);
+        final source =
+            (sources as ApiSuccess<List<EligibleMaterialSource>>).data.single;
+        final result = await repository.loadSiloMaterial(
+          10,
+          MaterialDeliveryDraft(
+            siloId: 4,
+            source: source,
+            quantity: '4',
+            unit: 'ton',
+          ),
+          'logical-fill',
+        );
+        expect(result, isA<ApiSuccess<bool>>());
+        expect(adapter.requests.first.queryParameters, {
+          'raw_material': 10,
+          'page': 1,
+        });
+        final load = adapter.requests.last;
+        expect(load.path, ApiConstants.productionSiloLoadMaterial(4));
+        expect(load.headers[IdempotencyInterceptor.headerName], 'logical-fill');
+        expect(Map.fromEntries((load.data as FormData).fields), {
+          'raw_material': '10',
+          'unit': 'ton',
+          'source_warehouse': '12',
+          'source_storage_silo': '63',
+          'quantity': '4',
+        });
+      },
+    );
+
     test('reads unpaginated silo layers and movements', () async {
       final adapter = _RecordingAdapter(
         getPayload: const [
@@ -284,7 +339,8 @@ void main() {
 
 Dio _dioWith(HttpClientAdapter adapter) {
   return Dio(BaseOptions(baseUrl: 'https://pernit.test'))
-    ..httpClientAdapter = adapter;
+    ..httpClientAdapter = adapter
+    ..interceptors.add(IdempotencyInterceptor(IdempotencyKeyFactory()));
 }
 
 class _RecordingAdapter implements HttpClientAdapter {

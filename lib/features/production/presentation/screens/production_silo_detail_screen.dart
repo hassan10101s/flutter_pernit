@@ -72,6 +72,7 @@ class _DetailView extends StatefulWidget {
 
 class _DetailViewState extends State<_DetailView>
     with SingleTickerProviderStateMixin {
+  bool _openingLoad = false;
   late final TabController _tabController;
   late bool _showWithdraw;
 
@@ -156,8 +157,7 @@ class _DetailViewState extends State<_DetailView>
     final silo = state.silo;
     final cubit = context.read<ProductionSiloDetailCubit>();
     final canViewOrder = hasSiloPermission(Permissions.viewProductionOrder);
-    final canFill =
-        canViewOrder && hasSiloPermission(Permissions.fillProductionSilo);
+    final canFill = hasSiloPermission(Permissions.fillProductionSilo);
     final canConsume =
         canViewOrder && hasSiloPermission(Permissions.consumeProductionSilo);
     final canTransfer = hasSiloPermission(Permissions.transferProductionSilo);
@@ -197,9 +197,23 @@ class _DetailViewState extends State<_DetailView>
           _OverviewTab(
             silo: silo,
             actions: SiloActionButtons(
-              onFill: state.submitting || !canFill
+              onFill: state.submitting || !canFill || _openingLoad
                   ? null
-                  : () => openOrders(SiloOrderAction.fill),
+                  : () async {
+                      if (_openingLoad) return;
+                      setState(() => _openingLoad = true);
+                      try {
+                        final loaded = await openStandaloneSiloLoad(
+                          context,
+                          silo,
+                        );
+                        if (loaded && context.mounted) {
+                          await cubit.load(silo.id);
+                        }
+                      } finally {
+                        if (mounted) setState(() => _openingLoad = false);
+                      }
+                    },
               onWithdraw: canWithdraw
                   ? () => setState(() => _showWithdraw = !_showWithdraw)
                   : null,

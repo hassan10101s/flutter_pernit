@@ -22,6 +22,16 @@ abstract class ProductionWorkflowRemoteDataSource {
   );
   Future<void> reserve(int orderId, Map<String, dynamic> data);
   Future<void> deliver(int orderId, FormData data);
+  Future<Map<String, dynamic>> getStandaloneSources(
+    int siloId,
+    int materialId,
+    int page,
+  );
+  Future<Map<String, dynamic>> getMaterialAvailability(
+    int orderId,
+    int requirementId,
+  );
+  Future<void> loadSiloMaterial(int siloId, FormData data, String key);
   Future<void> consume(int orderId, Map<String, dynamic> data);
   Future<void> reverseConsumption(
     int orderId,
@@ -151,6 +161,45 @@ class DioProductionWorkflowRemoteDataSource
       ApiConstants.productionOrderMaterialDeliveries(orderId),
       data: data,
       options: _idempotent(),
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> getStandaloneSources(
+    int siloId,
+    int materialId,
+    int page,
+  ) async {
+    final response = await _dio.get<dynamic>(
+      ApiConstants.productionSiloLoadSources(siloId),
+      queryParameters: {'raw_material': materialId, 'page': page},
+    );
+    return _map(response.data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getMaterialAvailability(
+    int orderId,
+    int requirementId,
+  ) async {
+    final response = await _dio.get<dynamic>(
+      ApiConstants.productionMaterialAvailability(orderId),
+      queryParameters: {'material_requirement': requirementId},
+    );
+    return _map(response.data);
+  }
+
+  @override
+  Future<void> loadSiloMaterial(int siloId, FormData data, String key) async {
+    await _dio.post<dynamic>(
+      ApiConstants.productionSiloLoadMaterial(siloId),
+      data: data,
+      options: Options(
+        extra: {
+          IdempotencyInterceptor.requiredExtraKey: true,
+          IdempotencyInterceptor.valueExtraKey: key,
+        },
+      ),
     );
   }
 

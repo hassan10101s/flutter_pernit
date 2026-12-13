@@ -73,6 +73,7 @@ RawMaterialInventoryCubit _cubit(_MockRawRepository repository) {
     ReleaseRawMaterialVehicleUseCase(repository),
     RecordRawMaterialStorageUseCase(repository),
     LoadRawMaterialStorageWarehousesUseCase(repository),
+    LoadRawMaterialStorageSilosUseCase(repository),
     LoadRawMaterialStockUseCase(repository),
     LoadRawMaterialStockMovementsUseCase(repository),
     CreateRawMaterialStockMovementUseCase(repository),
@@ -220,6 +221,11 @@ class _MockRawRepository
       WorkflowInfo(progressPercent: '0', availableActions: [], blockers: []),
     );
   }
+
+  @override
+  Future<ApiResult<List<LookupOption>>> fetchStorageSilos(
+    int? warehouseId,
+  ) async => const ApiSuccess([]);
 
   @override
   Future<ApiResult<bool>> releaseVehicle(int batchId) async {

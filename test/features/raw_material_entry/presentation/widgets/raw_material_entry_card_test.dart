@@ -1,18 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter_pernit/core/data/models/workflow_info_model.dart';
 import 'package:flutter_pernit/core/localization/generated/app_localizations.dart';
 import 'package:flutter_pernit/design_system/tokens/pernit_colors.dart';
+import 'package:flutter_pernit/design_system/status_indicators/pernit_status_badge.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_entry.dart';
 import 'package:flutter_pernit/features/raw_material_entry/domain/entities/raw_material_workflow.dart';
 import 'package:flutter_pernit/features/raw_material_entry/presentation/widgets/raw_material_entry_card.dart';
+import 'package:flutter_pernit/features/raw_material_entry/presentation/widgets/raw_material_workflow_card.dart';
 
 void main() {
+  testWidgets(
+    'inventory milestones show real names and abbreviate long names',
+    (tester) async {
+      const longName = 'Amir Nakamura Bartholomew';
+      final workflow = WorkflowInfoModel.fromJson({
+        'steps': {
+          'basic_information': {
+            'completed': true,
+            'actor_id': 42,
+            'actor_name': longName,
+          },
+          'sample': {'completed': true, 'actor_id': 43, 'actor_name': 'Aya'},
+          'laboratory_tests': {'completed': true, 'actor_id': 44},
+        },
+      }).toEntity();
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(800, 600),
+          builder: (_, _) => MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: Scaffold(
+              body: RawMaterialWorkflowCard(
+                entry: _entry,
+                statusLabel: 'Accepted',
+                statusTone: PernitStatusBadgeTone.success,
+                workflow: workflow,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Amir N…'), findsOneWidget);
+      expect(find.byTooltip(longName), findsOneWidget);
+      expect(find.text('Aya'), findsOneWidget);
+      expect(find.text('User'), findsNothing);
+    },
+  );
+
   testWidgets('shows strict accepted receiving stages', (tester) async {
     await tester.pumpWidget(_app(_entry));
     await tester.pumpAndSettle();
 
-    expect(find.text('RECORD WAREHOUSE AND LOT'), findsOneWidget);
+    expect(find.text('RECORD STORAGE'), findsOneWidget);
     expect(find.text('Accepted — awaiting storage data'), findsOneWidget);
     expect(find.text('INVENTORY'), findsOneWidget);
     expect(find.text('VEHICLE EXIT'), findsOneWidget);

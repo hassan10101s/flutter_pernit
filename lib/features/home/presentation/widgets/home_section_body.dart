@@ -3,12 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/dependency_injection.dart';
-import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
-import '../../../../design_system/tokens/pernit_colors.dart';
-import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
-import '../../../auth/domain/entities/auth_user.dart';
 import '../../../orders/presentation/bloc/purchase_list_cubit.dart';
 import '../../../orders/presentation/bloc/sales_list_cubit.dart';
 import '../../../orders/presentation/screens/purchase_list_screen.dart';
@@ -24,16 +20,27 @@ import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../purchase_invoices/presentation/screens/purchase_invoice_list_screen.dart';
 import '../../../sales_invoices/presentation/screens/sales_invoice_list_screen.dart';
 import '../../domain/entities/home_menu_section.dart';
+import 'home_dashboard.dart';
 
 class HomeSectionBody extends StatelessWidget {
   final HomeMenuSection section;
-  final AuthUser user;
+  final List<HomeMenuSection> sections;
+  final ValueChanged<HomeMenuSection> onOpenSection;
 
-  const HomeSectionBody({super.key, required this.section, required this.user});
+  const HomeSectionBody({
+    super.key,
+    required this.section,
+    required this.sections,
+    required this.onOpenSection,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+
+    if (section == HomeMenuSection.overview) {
+      return HomeDashboard(sections: sections, onOpenSection: onOpenSection);
+    }
 
     if (section == HomeMenuSection.rawMaterialEntry) {
       return const RawMaterialEntryScreen();
@@ -85,7 +92,6 @@ class HomeSectionBody extends StatelessWidget {
         padding: EdgeInsets.all(20.r),
         child: SingleChildScrollView(
           child: switch (section) {
-            HomeMenuSection.overview => _OverviewPanel(user: user),
             HomeMenuSection.settings => const SettingsScreen(),
             HomeMenuSection.production => const ProductionScreen(),
             _ => _PlaceholderPanel(
@@ -130,46 +136,6 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.salesInvoices => l10n.salesInvoicesTitle,
       HomeMenuSection.settings => l10n.menuSettings,
     };
-  }
-}
-
-class _OverviewPanel extends StatelessWidget {
-  final AuthUser user;
-
-  const _OverviewPanel({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final groups = user.groups.isEmpty
-        ? l10n.homeNoGroups
-        : user.groups.join(', ');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PernitPanelHeader(
-          icon: Icons.dashboard_outlined,
-          title: l10n.homeGreeting(user.displayName),
-          subtitle: l10n.homeGroupLabel(groups),
-        ),
-        verticalSpace(16),
-        Text(
-          l10n.overviewTitle,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: PernitFontWeights.bold,
-            color: PernitColors.textStrong,
-          ),
-        ),
-        verticalSpace(8),
-        Text(
-          l10n.overviewSubtitle,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: PernitColors.textMuted),
-        ),
-      ],
-    );
   }
 }
 

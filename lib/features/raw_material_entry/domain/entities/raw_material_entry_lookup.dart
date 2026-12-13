@@ -93,12 +93,14 @@ class RawMaterialEntryDraft extends Equatable {
 class RawMaterialStorageDraft extends Equatable {
   final int batchId;
   final int warehouseId;
+  final int? storageSiloId;
   final String supplierLotNo;
   final DateTime? expiryDate;
 
   const RawMaterialStorageDraft({
     required this.batchId,
     required this.warehouseId,
+    this.storageSiloId,
     required this.supplierLotNo,
     this.expiryDate,
   });
@@ -108,5 +110,11 @@ class RawMaterialStorageDraft extends Equatable {
   }
 
   @override
-  List<Object?> get props => [batchId, warehouseId, supplierLotNo, expiryDate];
+  List<Object?> get props => [
+    batchId,
+    warehouseId,
+    storageSiloId,
+    supplierLotNo,
+    expiryDate,
+  ];
 }

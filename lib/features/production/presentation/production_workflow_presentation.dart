@@ -9,6 +9,8 @@ import '../../../core/di/dependency_injection.dart';
 import '../../../core/domain/entities/workflow_info.dart';
 import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/errors/failure_code.dart';
+import '../../../core/network/idempotency_interceptor.dart';
 import '../../../core/localization/failure_message_localizer.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/routing/routes.dart';
@@ -22,6 +24,7 @@ import '../../../design_system/tokens/pernit_colors.dart';
 import '../../../design_system/widgets/pernit_error_view.dart';
 import '../../../design_system/widgets/pernit_inline_empty.dart';
 import '../../../design_system/widgets/pernit_loading_list.dart';
+import '../../orders/domain/usecases/search_raw_materials_use_case.dart';
 import '../domain/entities/production_silo.dart';
 import '../domain/production_domain.dart';
 import '../domain/production_workflow_domain.dart';
@@ -161,6 +164,22 @@ class ProductionWorkflowCubit extends SafeCubit<ProductionWorkflowState> {
 
   Future<bool> deliver(MaterialDeliveryDraft draft) =>
       _write((id) => _repository.deliver(id, draft));
+
+  Future<ApiResult<ProductionMaterialAvailability>> checkAvailability(
+    int orderId,
+    int requirementId,
+  ) => _repository.checkMaterialAvailability(orderId, requirementId);
+
+  Future<ApiResult<List<EligibleMaterialSource>>> getStandaloneSources(
+    int siloId,
+    int materialId,
+  ) => _repository.loadStandaloneSources(siloId, materialId);
+
+  Future<ApiResult<bool>> loadSiloMaterial(
+    int materialId,
+    MaterialDeliveryDraft draft,
+    String key,
+  ) => _repository.loadSiloMaterial(materialId, draft, key);
 
   Future<bool> consume(MaterialConsumptionDraft draft) =>
       _write((id) => _repository.consume(id, draft));
@@ -778,13 +797,16 @@ class _RequirementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final reserve = _action(workflow, 'reserve_materials');
-    final deliver = _action(workflow, 'record_material_delivery');
     final consume = _action(workflow, 'record_material_consumption');
     final target = siloTarget;
-    final silos = target == null
-        ? order.silos
-        : order.silos.where((silo) => silo.id == target.siloId).toList();
+    final silos = order.silos
+        .where(
+          (silo) =>
+              (target == null || silo.id == target.siloId) &&
+              silo.rawMaterialId == requirement.rawMaterialId &&
+              ErpDecimal.tryParse(silo.availableQuantityKg)?.isPositive == true,
+        )
+        .toList();
     final canChooseSilo = silos.isNotEmpty;
     return Card(
       child: Padding(
@@ -811,25 +833,9 @@ class _RequirementCard extends StatelessWidget {
                 if (target == null)
                   _smallAction(
                     context,
-                    l10n.productionReserveMaterials,
-                    Icons.lock_outline_rounded,
-                    reserve?.allowed == true
-                        ? () => _reserveDialog(context, order, requirement)
-                        : null,
-                  ),
-                if (target?.action != SiloOrderAction.consume)
-                  _smallAction(
-                    context,
-                    l10n.productionDeliveryAction,
-                    Icons.move_to_inbox_outlined,
-                    deliver?.allowed == true && canChooseSilo
-                        ? () => _deliveryDialog(
-                            context,
-                            order,
-                            requirement,
-                            silos,
-                          )
-                        : null,
+                    l10n.productionCheckAvailability,
+                    Icons.fact_check_outlined,
+                    () => _checkAvailability(context, order, requirement),
                   ),
                 if (target?.action != SiloOrderAction.fill)
                   _smallAction(
@@ -848,24 +854,23 @@ class _RequirementCard extends StatelessWidget {
               ],
             ),
             if (target != null && !canChooseSilo) Text(l10n.productionNoSilos),
-            ...[
-                  if (target == null) reserve,
-                  if (target?.action != SiloOrderAction.consume) deliver,
-                  if (target?.action != SiloOrderAction.fill) consume,
-                ]
-                .whereType<WorkflowAction>()
-                .where((item) => !item.allowed && item.blockers.isNotEmpty)
-                .map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      item.blockers.first.message,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: PernitColors.textMuted,
-                      ),
-                    ),
+            if (target?.action != SiloOrderAction.fill &&
+                consume != null &&
+                !consume.allowed &&
+                consume.blockers.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  FailureMessageLocalizer.messageForServerCode(
+                        l10n,
+                        consume.blockers.first.code,
+                      ) ??
+                      consume.blockers.first.message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: PernitColors.textMuted,
                   ),
                 ),
+              ),
           ],
         ),
       ),
@@ -1200,72 +1205,232 @@ class _CreateLookup extends StatelessWidget {
   }
 }
 
-Future<void> _reserveDialog(
-  BuildContext context,
-  ProductionWorkflowOrder order,
-  ProductionRequirement requirement,
-) async {
-  final cubit = context.read<ProductionWorkflowCubit>();
-  final sources = (await cubit.loadSources(
-    order.id,
-    requirement.id,
-  )).where((item) => item.canReserve).toList(growable: false);
-  if (!context.mounted) return;
-  if (sources.isEmpty) {
-    PernitFeedback.warning(
-      context,
-      AppLocalizations.of(context)!.productionNoEligibleSources,
-    );
-    return;
-  }
-  final selection = await _sourceQuantityDialog(
-    context,
-    sources: sources,
-    title: AppLocalizations.of(context)!.productionReserveMaterials,
-  );
-  if (selection == null || !context.mounted) return;
-  final ok = await cubit.reserve([
-    MaterialReservationDraft(
-      requirementId: requirement.id,
-      source: selection.$1,
-      quantity: selection.$2,
-      unit: selection.$3,
-    ),
-  ]);
-  if (ok && context.mounted) _success(context);
-}
-
-Future<void> _deliveryDialog(
-  BuildContext context,
-  ProductionWorkflowOrder order,
-  ProductionRequirement requirement,
-  List<ProductionSiloBalance> silos,
-) async {
-  final cubit = context.read<ProductionWorkflowCubit>();
-  final sources = await cubit.loadSources(order.id, requirement.id);
-  if (!context.mounted) return;
-  if (sources.isEmpty || silos.isEmpty) {
-    PernitFeedback.warning(
-      context,
-      AppLocalizations.of(context)!.productionNoEligibleSources,
-    );
-    return;
-  }
-  final result = await showModalBottomSheet<MaterialDeliveryDraft>(
+Future<T?> _showProductionSheet<T>({
+  required BuildContext context,
+  required String title,
+  required WidgetBuilder builder,
+}) async {
+  ModalRoute<dynamic>? route;
+  final result = await showModalBottomSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: PernitColors.surface,
-    builder: (_) => _DeliverySheet(
-      requirement: requirement,
-      sources: sources,
-      silos: silos,
-    ),
+    backgroundColor: Colors.white,
+    builder: (sheetContext) {
+      route = ModalRoute.of(sheetContext);
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PernitSheetHeader(title: title),
+                const SizedBox(height: 16),
+                builder(sheetContext),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
-  if (result == null || !context.mounted) return;
-  final ok = await cubit.deliver(result);
-  if (ok && context.mounted) _success(context);
+  await route?.completed;
+  return result;
+}
+
+Future<void> _checkAvailability(
+  BuildContext context,
+  ProductionWorkflowOrder order,
+  ProductionRequirement requirement,
+) async {
+  final result = await context
+      .read<ProductionWorkflowCubit>()
+      .checkAvailability(order.id, requirement.id);
+  if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context)!;
+  switch (result) {
+    case ApiFailure(:final failure):
+      PernitFeedback.error(
+        context,
+        FailureMessageLocalizer.messageForFailure(l10n, failure),
+      );
+    case ApiSuccess(:final data):
+      String tons(String kilograms) =>
+          '${formatSiloTonsFromKgText(kilograms)} ${l10n.ton}';
+      await _showProductionSheet<void>(
+        context: context,
+        title: requirement.rawMaterialName,
+        builder: (sheetContext) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final line in [
+              data.sufficient
+                  ? l10n.productionAvailabilityEnough
+                  : l10n.productionAvailabilityShort,
+              l10n.productionAvailabilityRequired(tons(data.requiredKg)),
+              l10n.productionAvailabilityWarehouse(tons(data.warehouseKg)),
+              l10n.productionAvailabilitySilo(tons(data.lineSiloKg)),
+              l10n.productionAvailabilityAdvisory,
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(line),
+              ),
+            const SizedBox(height: 8),
+            PernitButton(
+              label: l10n.commonConfirm,
+              onPressed: () => Navigator.pop(sheetContext),
+            ),
+          ],
+        ),
+      );
+  }
+}
+
+Future<bool> openStandaloneSiloLoad(
+  BuildContext context,
+  ProductionSilo silo,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final materialId = silo.currentRawMaterial;
+  final material = materialId == null
+      ? await showModalBottomSheet<PernitLookupItem<int>>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          showDragHandle: true,
+          backgroundColor: PernitColors.surface,
+          builder: (sheetContext) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              0,
+              20,
+              24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PernitSheetHeader(title: l10n.productionSiloStandaloneLoad),
+                const SizedBox(height: 12),
+                PernitLookupAutocompleteField<int>(
+                  fetchItems: (query) async {
+                    final result = await sl<SearchRawMaterialsUseCase>()(
+                      search: query,
+                    );
+                    return switch (result) {
+                      ApiSuccess(:final data) => [
+                        for (final item in data)
+                          PernitLookupItem(
+                            value: item.id,
+                            label: item.label,
+                            subtitle: item.subtitle,
+                          ),
+                      ],
+                      ApiFailure(:final failure) => throw StateError(
+                        FailureMessageLocalizer.messageForFailure(
+                          l10n,
+                          failure,
+                        ),
+                      ),
+                    };
+                  },
+                  labelText: l10n.bulkRawSaleMaterial,
+                  hintText: l10n.commonSearch,
+                  emptyText: l10n.commonNoResults,
+                  errorText: l10n.failureServer,
+                  loadingText: l10n.commonLoading,
+                  retryText: l10n.commonRetry,
+                  onSelected: (selection) =>
+                      Navigator.pop(sheetContext, selection),
+                ),
+              ],
+            ),
+          ),
+        )
+      : PernitLookupItem(
+          value: materialId,
+          label: silo.rawMaterialName ?? l10n.bulkRawSaleMaterial,
+        );
+  if (material == null || !context.mounted) return false;
+  final cubit = sl<ProductionWorkflowCubit>();
+  try {
+    final result = await cubit.getStandaloneSources(silo.id, material.value);
+    if (!context.mounted) return false;
+    if (result case ApiFailure(:final failure)) {
+      PernitFeedback.error(
+        context,
+        FailureMessageLocalizer.messageForFailure(l10n, failure),
+      );
+      return false;
+    }
+    final sources = (result as ApiSuccess<List<EligibleMaterialSource>>).data;
+    if (sources.isEmpty) {
+      PernitFeedback.warning(context, l10n.productionNoEligibleSources);
+      return false;
+    }
+    final draft = await showModalBottomSheet<MaterialDeliveryDraft>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => _DeliverySheet(
+        materialName: material.label,
+        sources: sources,
+        silo: silo,
+      ),
+    );
+    if (draft == null || !context.mounted) return false;
+    final key = sl<IdempotencyKeyFactory>().startOperation().key;
+    while (context.mounted) {
+      final submitted = await cubit.loadSiloMaterial(
+        material.value,
+        draft,
+        key,
+      );
+      if (!context.mounted) return false;
+      switch (submitted) {
+        case ApiSuccess():
+          PernitFeedback.success(context, l10n.productionSiloLoadSaved);
+          return true;
+        case ApiFailure(:final failure):
+          final uncertain =
+              const {
+                FailureCode.timeout,
+                FailureCode.network,
+                FailureCode.server,
+                FailureCode.unknown,
+              }.contains(failure.code) ||
+              failure.serverCode == 'request.idempotency_in_progress';
+          if (!uncertain) {
+            PernitFeedback.error(
+              context,
+              FailureMessageLocalizer.messageForFailure(l10n, failure),
+            );
+            return false;
+          }
+          final retry = await showPernitConfirmationDialog(
+            context: context,
+            title: l10n.productionSiloStandaloneLoad,
+            message: l10n.productionSiloLoadUncertain,
+            confirmLabel: l10n.commonRetry,
+            cancelLabel: l10n.commonCancel,
+          );
+          if (!retry) return false;
+      }
+    }
+    return false;
+  } finally {
+    await cubit.close();
+  }
 }
 
 Future<void> _consumptionDialog(
@@ -1278,63 +1443,58 @@ Future<void> _consumptionDialog(
   final quantity = TextEditingController();
   ProductionSiloBalance? silo = silos.firstOrNull;
   var unit = 'kg';
-  final result = await showDialog<MaterialConsumptionDraft>(
+  final result = await _showProductionSheet<MaterialConsumptionDraft>(
     context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(l10n.productionConsumptionAction),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<ProductionSiloBalance>(
-              initialValue: silo,
-              decoration: InputDecoration(
-                labelText: l10n.productionDestinationSilo,
-              ),
-              items: silos
-                  .map(
-                    (item) =>
-                        DropdownMenuItem(value: item, child: Text(item.name)),
-                  )
-                  .toList(growable: false),
-              onChanged: silos.length == 1
-                  ? null
-                  : (value) => setState(() => silo = value),
+    title: l10n.productionConsumptionAction,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.productionSiloFifoConsumption),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<ProductionSiloBalance>(
+            initialValue: silo,
+            decoration: InputDecoration(
+              labelText: l10n.productionDestinationSilo,
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: quantity,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(labelText: l10n.productionQuantity),
-            ),
-            DropdownButton<String>(
-              value: unit,
-              items: const [
-                DropdownMenuItem(value: 'kg', child: Text('kg')),
-                DropdownMenuItem(value: 'ton', child: Text('ton')),
-              ],
-              onChanged: (value) => setState(() => unit = value ?? 'kg'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonCancel),
+            items: silos
+                .map(
+                  (item) =>
+                      DropdownMenuItem(value: item, child: Text(item.name)),
+                )
+                .toList(growable: false),
+            onChanged: silos.length == 1
+                ? null
+                : (value) => setState(() => silo = value),
           ),
-          FilledButton(
+          const SizedBox(height: 10),
+          TextField(
+            controller: quantity,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.productionQuantity),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: unit,
+            items: [
+              DropdownMenuItem(value: 'kg', child: Text(l10n.bulkRawSaleKg)),
+              DropdownMenuItem(value: 'ton', child: Text(l10n.ton)),
+            ],
+            onChanged: (value) => setState(() => unit = value ?? 'kg'),
+          ),
+          const SizedBox(height: 16),
+          PernitButton(
+            label: l10n.commonSave,
             onPressed: () {
               final draft = MaterialConsumptionDraft(
                 requirementId: requirement.id,
                 siloId: silo?.id ?? 0,
-                quantity: quantity.text,
+                quantity:
+                    ErpDecimal.tryParseLocalized(quantity.text)?.value ?? '',
                 unit: unit,
               );
-              if (draft.isValid) Navigator.pop(dialogContext, draft);
+              if (draft.isValid) Navigator.pop(sheetContext, draft);
             },
-            child: Text(l10n.commonSave),
           ),
         ],
       ),
@@ -1353,32 +1513,26 @@ Future<void> _reverseDialog(
   final l10n = AppLocalizations.of(context)!;
   final quantity = TextEditingController();
   final reason = TextEditingController();
-  final confirmed = await showDialog<bool>(
+  final confirmed = await _showProductionSheet<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.productionReverseAction),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: quantity,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: l10n.productionQuantity),
-          ),
-          TextField(
-            controller: reason,
-            decoration: InputDecoration(labelText: l10n.productionReason),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(l10n.commonCancel),
+    title: l10n.productionReverseAction,
+    builder: (sheetContext) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: quantity,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: l10n.productionQuantity),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: Text(l10n.productionReverseAction),
+        const SizedBox(height: 10),
+        TextField(
+          controller: reason,
+          decoration: InputDecoration(labelText: l10n.productionReason),
+        ),
+        const SizedBox(height: 16),
+        PernitButton(
+          label: l10n.productionReverseAction,
+          onPressed: () => Navigator.pop(sheetContext, true),
         ),
       ],
     ),
@@ -1396,85 +1550,15 @@ Future<void> _reverseDialog(
   reason.dispose();
 }
 
-Future<(EligibleMaterialSource, String, String)?> _sourceQuantityDialog(
-  BuildContext context, {
-  required List<EligibleMaterialSource> sources,
-  required String title,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  EligibleMaterialSource source = sources.first;
-  final quantity = TextEditingController();
-  var unit = 'kg';
-  final result = await showDialog<(EligibleMaterialSource, String, String)>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<EligibleMaterialSource>(
-              initialValue: source,
-              isExpanded: true,
-              items: sources
-                  .map(
-                    (item) => DropdownMenuItem(
-                      value: item,
-                      child: Text(
-                        '${item.label} — ${item.availableQuantityKg} kg',
-                      ),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: (value) => setState(() => source = value ?? source),
-            ),
-            TextField(
-              controller: quantity,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(labelText: l10n.productionQuantity),
-            ),
-            DropdownButton<String>(
-              value: unit,
-              items: const [
-                DropdownMenuItem(value: 'kg', child: Text('kg')),
-                DropdownMenuItem(value: 'ton', child: Text('ton')),
-              ],
-              onChanged: (value) => setState(() => unit = value ?? 'kg'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if ((double.tryParse(quantity.text) ?? 0) > 0) {
-                Navigator.pop(dialogContext, (source, quantity.text, unit));
-              }
-            },
-            child: Text(l10n.commonSave),
-          ),
-        ],
-      ),
-    ),
-  );
-  quantity.dispose();
-  return result;
-}
-
 class _DeliverySheet extends StatefulWidget {
-  final ProductionRequirement requirement;
+  final String materialName;
   final List<EligibleMaterialSource> sources;
-  final List<ProductionSiloBalance> silos;
+  final ProductionSilo silo;
 
   const _DeliverySheet({
-    required this.requirement,
+    required this.materialName,
     required this.sources,
-    required this.silos,
+    required this.silo,
   });
 
   @override
@@ -1483,7 +1567,6 @@ class _DeliverySheet extends StatefulWidget {
 
 class _DeliverySheetState extends State<_DeliverySheet> {
   late EligibleMaterialSource _source;
-  late ProductionSiloBalance _silo;
   final _weight = TextEditingController();
   final _bags = TextEditingController();
   XFile? _image;
@@ -1492,7 +1575,6 @@ class _DeliverySheetState extends State<_DeliverySheet> {
   void initState() {
     super.initState();
     _source = widget.sources.first;
-    _silo = widget.silos.first;
   }
 
   @override
@@ -1519,36 +1601,20 @@ class _DeliverySheetState extends State<_DeliverySheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PernitSheetHeader(
-                title: l10n.productionDeliveryAction,
-                subtitle: Text(widget.requirement.rawMaterialName),
+                title: l10n.productionSiloStandaloneLoad,
+                subtitle: Text(widget.materialName),
               ),
               const SizedBox(height: 18),
-              if (widget.silos.length == 1)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.storage_rounded),
-                  title: Text(_silo.name),
-                  subtitle: Text(
-                    l10n.siloStockTons(
-                      formatSiloTonsFromKgText(_silo.availableQuantityKg),
-                    ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.storage_rounded),
+                title: Text(widget.silo.name),
+                subtitle: Text(
+                  l10n.siloStockTons(
+                    formatSiloTons(widget.silo.totalQuantityKg ?? 0),
                   ),
-                )
-              else
-                DropdownButtonFormField<ProductionSiloBalance>(
-                  initialValue: _silo,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.productionDestinationSilo,
-                  ),
-                  items: [
-                    for (final silo in widget.silos)
-                      DropdownMenuItem(value: silo, child: Text(silo.name)),
-                  ],
-                  onChanged: (silo) {
-                    if (silo != null) setState(() => _silo = silo);
-                  },
                 ),
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<EligibleMaterialSource>(
                 initialValue: _source,
@@ -1630,7 +1696,7 @@ class _DeliverySheetState extends State<_DeliverySheet> {
                 ),
               const SizedBox(height: 18),
               PernitButton(
-                label: l10n.productionDeliveryAction,
+                label: l10n.productionSiloStandaloneLoad,
                 icon: Icons.move_to_inbox_outlined,
                 onPressed: _submit,
               ),
@@ -1642,12 +1708,11 @@ class _DeliverySheetState extends State<_DeliverySheet> {
   }
 
   void _submit() {
-    final value = ErpDecimal.tryParse(_weight.text);
+    final value = ErpDecimal.tryParseLocalized(_weight.text);
     final isRework = _source.sourceType == 'rework_lot';
     final quantity = value?.toJson() ?? '';
     final draft = MaterialDeliveryDraft(
-      requirementId: widget.requirement.id,
-      siloId: _silo.id,
+      siloId: widget.silo.id,
       source: _source,
       quantity: isRework ? '' : quantity,
       unit: 'ton',
@@ -1655,7 +1720,7 @@ class _DeliverySheetState extends State<_DeliverySheet> {
       actualQuantity: isRework ? quantity : null,
       weightImagePath: _image?.path,
     );
-    if (draft.isValid) {
+    if (draft.isValidLoad) {
       Navigator.pop(context, draft);
     } else {
       PernitFeedback.warning(

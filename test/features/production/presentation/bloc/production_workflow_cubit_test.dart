@@ -403,6 +403,31 @@ class _FakeProductionWorkflowRepository
       Future.value(actionResult ?? const ApiSuccess(true));
 
   @override
+  Future<ApiResult<List<EligibleMaterialSource>>> loadStandaloneSources(
+    int siloId,
+    int materialId,
+  ) async => const ApiSuccess([]);
+
+  @override
+  Future<ApiResult<bool>> loadSiloMaterial(
+    int materialId,
+    MaterialDeliveryDraft draft,
+    String key,
+  ) async => actionResult ?? const ApiSuccess(true);
+
+  @override
+  Future<ApiResult<ProductionMaterialAvailability>> checkMaterialAvailability(
+    int orderId,
+    int requirementId,
+  ) async => const ApiSuccess((
+    requiredKg: '10',
+    warehouseKg: '10',
+    lineSiloKg: '0',
+    availableKg: '10',
+    sufficient: true,
+  ));
+
+  @override
   Future<ApiResult<bool>> consume(
     int orderId,
     MaterialConsumptionDraft draft,

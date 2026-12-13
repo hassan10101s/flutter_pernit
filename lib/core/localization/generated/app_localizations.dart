@@ -98,6 +98,432 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @productionCheckAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Check availability'**
+  String get productionCheckAvailability;
+
+  /// No description provided for @productionAvailabilityEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared stock covers the remaining requirement.'**
+  String get productionAvailabilityEnough;
+
+  /// No description provided for @productionAvailabilityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared stock is below the remaining requirement.'**
+  String get productionAvailabilityShort;
+
+  /// No description provided for @productionAvailabilityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining requirement: {quantity}'**
+  String productionAvailabilityRequired(String quantity);
+
+  /// No description provided for @productionAvailabilityWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from warehouses and rework: {quantity}'**
+  String productionAvailabilityWarehouse(String quantity);
+
+  /// No description provided for @productionAvailabilitySilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in this line\'s silos: {quantity}'**
+  String productionAvailabilitySilo(String quantity);
+
+  /// No description provided for @productionAvailabilityAdvisory.
+  ///
+  /// In en, this message translates to:
+  /// **'This check does not hold stock. Actual consumption is recorded from the selected silo.'**
+  String get productionAvailabilityAdvisory;
+
+  /// No description provided for @productionSiloStandaloneLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load silo'**
+  String get productionSiloStandaloneLoad;
+
+  /// No description provided for @productionSiloLoadSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The silo load was recorded.'**
+  String get productionSiloLoadSaved;
+
+  /// No description provided for @productionSiloLoadUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'The load may have been recorded. Retry the same submission to check its outcome.'**
+  String get productionSiloLoadUncertain;
+
+  /// No description provided for @productionSiloFifoConsumption.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected silo is consumed oldest eligible layer first.'**
+  String get productionSiloFifoConsumption;
+
+  /// No description provided for @externalPurchasePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post external purchase invoice'**
+  String get externalPurchasePost;
+
+  /// No description provided for @externalDebitAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit account'**
+  String get externalDebitAccount;
+
+  /// No description provided for @externalOperatingExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating expenses'**
+  String get externalOperatingExpense;
+
+  /// No description provided for @externalRawMaterialAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material inventory'**
+  String get externalRawMaterialAccount;
+
+  /// No description provided for @externalFinishedGoodsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods inventory'**
+  String get externalFinishedGoodsAccount;
+
+  /// No description provided for @externalCostOfSalesAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of sales'**
+  String get externalCostOfSalesAccount;
+
+  /// No description provided for @externalPurchasePostNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting records the chosen debit account and the supplier payable. Stock quantities stay as recorded.'**
+  String get externalPurchasePostNote;
+
+  /// No description provided for @pendingPurchaseReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts awaiting supplier invoices'**
+  String get pendingPurchaseReceipts;
+
+  /// No description provided for @noPendingPurchaseReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'No released receipts are awaiting a supplier invoice.'**
+  String get noPendingPurchaseReceipts;
+
+  /// No description provided for @confirmPurchaseReceiptInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm supplier invoice'**
+  String get confirmPurchaseReceiptInvoice;
+
+  /// No description provided for @confirmPurchaseReceiptInvoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The supplier invoice will be posted using the verified scale quantity and the price and tax entered here.'**
+  String get confirmPurchaseReceiptInvoiceMessage;
+
+  /// No description provided for @sourceInvoiceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Source invoice number'**
+  String get sourceInvoiceReference;
+
+  /// No description provided for @receiptInvoiceUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per purchase unit'**
+  String get receiptInvoiceUnitPrice;
+
+  /// No description provided for @externalSalesInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record external sales invoice'**
+  String get externalSalesInvoice;
+
+  /// No description provided for @externalPurchaseInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record external purchase invoice'**
+  String get externalPurchaseInvoice;
+
+  /// No description provided for @externalInvoiceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice description'**
+  String get externalInvoiceDescription;
+
+  /// No description provided for @externalInvoiceSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal after discounts (EGP)'**
+  String get externalInvoiceSubtotal;
+
+  /// No description provided for @externalInvoiceTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax amount (EGP)'**
+  String get externalInvoiceTax;
+
+  /// No description provided for @externalInvoiceSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save invoice draft'**
+  String get externalInvoiceSaveDraft;
+
+  /// No description provided for @externalInvoiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'External invoice'**
+  String get externalInvoiceLabel;
+
+  /// No description provided for @saleInvoiceBulkSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk raw-material sale'**
+  String get saleInvoiceBulkSource;
+
+  /// No description provided for @rawStorageSiloCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a raw-material storage silo'**
+  String get rawStorageSiloCreate;
+
+  /// No description provided for @rawStorageSiloPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Belongs to a raw-material warehouse. Used for bulk receiving, storage and sale.'**
+  String get rawStorageSiloPurpose;
+
+  /// No description provided for @rawStorageSiloWarehouseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by warehouse name'**
+  String get rawStorageSiloWarehouseHint;
+
+  /// No description provided for @rawStorageSiloNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, North storage silo'**
+  String get rawStorageSiloNameHint;
+
+  /// No description provided for @rawStorageSiloCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity (optional)'**
+  String get rawStorageSiloCapacity;
+
+  /// No description provided for @rawStorageSiloCapacityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid positive capacity in tons.'**
+  String get rawStorageSiloCapacityError;
+
+  /// No description provided for @rawStorageSiloSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage silo added. It can now be selected on bulk receipts.'**
+  String get rawStorageSiloSaved;
+
+  /// No description provided for @productionSiloSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production silos'**
+  String get productionSiloSettingsTitle;
+
+  /// No description provided for @productionSiloPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Belong to production lines and supply active production orders.'**
+  String get productionSiloPurpose;
+
+  /// No description provided for @rawReceivingNoStorageSilos.
+  ///
+  /// In en, this message translates to:
+  /// **'No raw-material silos are registered. Add a silo in Settings and retry.'**
+  String get rawReceivingNoStorageSilos;
+
+  /// No description provided for @bulkRawSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk raw-material sale'**
+  String get bulkRawSaleTitle;
+
+  /// No description provided for @bulkRawSaleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer and stock source'**
+  String get bulkRawSaleSource;
+
+  /// No description provided for @bulkRawSaleMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw material'**
+  String get bulkRawSaleMaterial;
+
+  /// No description provided for @bulkRawSaleSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Source silo (optional)'**
+  String get bulkRawSaleSilo;
+
+  /// No description provided for @bulkRawSaleWarehouseWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire warehouse'**
+  String get bulkRawSaleWarehouseWide;
+
+  /// No description provided for @bulkRawSaleSilosRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload source silos'**
+  String get bulkRawSaleSilosRetry;
+
+  /// No description provided for @bulkRawSaleLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight and transport'**
+  String get bulkRawSaleLoad;
+
+  /// No description provided for @bulkRawSaleVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle plate number'**
+  String get bulkRawSaleVehicle;
+
+  /// No description provided for @bulkRawSaleDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver name'**
+  String get bulkRawSaleDriver;
+
+  /// No description provided for @bulkRawSaleReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for sale'**
+  String get bulkRawSaleReason;
+
+  /// No description provided for @bulkRawSalePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach scale photo'**
+  String get bulkRawSalePhoto;
+
+  /// No description provided for @bulkRawSaleChangePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change scale photo'**
+  String get bulkRawSaleChangePhoto;
+
+  /// No description provided for @bulkRawSalePhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a photo of the scale reading.'**
+  String get bulkRawSalePhotoRequired;
+
+  /// No description provided for @bulkRawSalePhotoError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this image. Choose a clear JPEG or PNG.'**
+  String get bulkRawSalePhotoError;
+
+  /// No description provided for @bulkRawSaleTon.
+  ///
+  /// In en, this message translates to:
+  /// **'ton'**
+  String get bulkRawSaleTon;
+
+  /// No description provided for @bulkRawSaleKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get bulkRawSaleKg;
+
+  /// No description provided for @bulkRawSaleQuantityInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive weight in whole grams or larger.'**
+  String get bulkRawSaleQuantityInvalid;
+
+  /// No description provided for @bulkRawSaleCheckFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the required sale details.'**
+  String get bulkRawSaleCheckFields;
+
+  /// No description provided for @bulkRawSaleSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Review sale'**
+  String get bulkRawSaleSubmit;
+
+  /// No description provided for @bulkRawSaleReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review stock withdrawal'**
+  String get bulkRawSaleReview;
+
+  /// No description provided for @bulkRawSaleConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming withdraws this weight from stock and creates a draft sales invoice.'**
+  String get bulkRawSaleConfirm;
+
+  /// No description provided for @bulkRawSaleConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm sale'**
+  String get bulkRawSaleConfirmButton;
+
+  /// No description provided for @bulkRawSaleUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale may have been recorded. Retry this same submission to confirm its status before entering a new sale.'**
+  String get bulkRawSaleUncertain;
+
+  /// No description provided for @bulkRawSaleRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale recorded'**
+  String get bulkRawSaleRecorded;
+
+  /// No description provided for @bulkRawSaleCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock withdrawn'**
+  String get bulkRawSaleCompleted;
+
+  /// No description provided for @bulkRawSaleInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft sales invoice'**
+  String get bulkRawSaleInvoice;
+
+  /// No description provided for @bulkRawSaleInvoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the linked invoice to enter prices and post it with the accounting permissions.'**
+  String get bulkRawSaleInvoiceHint;
+
+  /// No description provided for @bulkRawSaleOpenInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Open invoice'**
+  String get bulkRawSaleOpenInvoice;
+
+  /// No description provided for @bulkRawSaleInsufficientStock.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected source has insufficient eligible bulk stock for this weight.'**
+  String get bulkRawSaleInsufficientStock;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -305,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuOverview.
   ///
   /// In en, this message translates to:
-  /// **'Overview'**
+  /// **'Dashboard'**
   String get menuOverview;
 
   /// No description provided for @menuInventory.
@@ -1529,19 +1955,37 @@ abstract class AppLocalizations {
   /// No description provided for @rawReceivingRecordStorage.
   ///
   /// In en, this message translates to:
-  /// **'Record warehouse and lot'**
+  /// **'Record storage'**
   String get rawReceivingRecordStorage;
+
+  /// No description provided for @rawReceivingStorageSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage silo'**
+  String get rawReceivingStorageSilo;
+
+  /// No description provided for @rawReceivingStorageSiloHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a storage silo'**
+  String get rawReceivingStorageSiloHint;
+
+  /// No description provided for @rawReceivingSiloRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a storage silo for bulk raw materials.'**
+  String get rawReceivingSiloRequired;
 
   /// No description provided for @rawReceivingStorageConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Confirm the warehouse and supplier lot for this accepted receipt?'**
+  /// **'Confirm the storage location and supplier lot?'**
   String get rawReceivingStorageConfirm;
 
   /// No description provided for @rawReceivingStorageSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Warehouse and supplier lot were recorded.'**
+  /// **'Storage location and supplier lot were recorded.'**
   String get rawReceivingStorageSuccess;
 
   /// No description provided for @rawReceivingReleaseVehicle.
@@ -5316,6 +5760,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Capacity'**
   String get siloVisualCapacity;
+
+  /// No description provided for @dashboardLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get dashboardLive;
+
+  /// No description provided for @dashboardLastSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Last available data'**
+  String get dashboardLastSnapshot;
+
+  /// No description provided for @dashboardUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String dashboardUpdated(String time);
+
+  /// No description provided for @dashboardReceivingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw receipts today'**
+  String get dashboardReceivingToday;
+
+  /// No description provided for @dashboardReceivingPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts awaiting follow-up'**
+  String get dashboardReceivingPending;
+
+  /// No description provided for @dashboardProductionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active production orders'**
+  String get dashboardProductionActive;
+
+  /// No description provided for @dashboardProductionCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Production orders completed today'**
+  String get dashboardProductionCompleted;
+
+  /// No description provided for @dashboardLabPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending lab samples'**
+  String get dashboardLabPending;
+
+  /// No description provided for @dashboardLabCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab samples completed today'**
+  String get dashboardLabCompleted;
+
+  /// No description provided for @dashboardQualityDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality decisions today'**
+  String get dashboardQualityDecisions;
+
+  /// No description provided for @dashboardQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw materials in quarantine'**
+  String get dashboardQuarantine;
+
+  /// No description provided for @dashboardSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders today'**
+  String get dashboardSalesToday;
+
+  /// No description provided for @dashboardSalesBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk raw-material sales today'**
+  String get dashboardSalesBulk;
+
+  /// No description provided for @dashboardSalesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders loading'**
+  String get dashboardSalesLoading;
+
+  /// No description provided for @dashboardSalesCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Loadings completed today'**
+  String get dashboardSalesCompleted;
+
+  /// No description provided for @dashboardLoadingDiscrepancies.
+  ///
+  /// In en, this message translates to:
+  /// **'Open loading discrepancies'**
+  String get dashboardLoadingDiscrepancies;
+
+  /// No description provided for @dashboardCriticalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw stock at alert level'**
+  String get dashboardCriticalStock;
+
+  /// No description provided for @dashboardInventoryMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw stock movements today'**
+  String get dashboardInventoryMovements;
+
+  /// No description provided for @dashboardPurchasesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase orders today'**
+  String get dashboardPurchasesToday;
+
+  /// No description provided for @dashboardPurchasesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase orders awaiting follow-up'**
+  String get dashboardPurchasesPending;
+
+  /// No description provided for @dashboardInvoiceDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting posting'**
+  String get dashboardInvoiceDraft;
+
+  /// No description provided for @dashboardInvoiceCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance due from customers'**
+  String get dashboardInvoiceCollection;
+
+  /// No description provided for @dashboardInvoicePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance due to suppliers'**
+  String get dashboardInvoicePayment;
+
+  /// No description provided for @dashboardFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get dashboardFollowUp;
+
+  /// No description provided for @dashboardOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations today'**
+  String get dashboardOperations;
+
+  /// No description provided for @dashboardHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational health score'**
+  String get dashboardHealth;
+
+  /// No description provided for @dashboardActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get dashboardActivity;
+
+  /// No description provided for @dashboardProductionChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned and actual production'**
+  String get dashboardProductionChart;
+
+  /// No description provided for @dashboardSupplierChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejections by supplier'**
+  String get dashboardSupplierChart;
+
+  /// No description provided for @dashboardPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get dashboardPlanned;
+
+  /// No description provided for @dashboardActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get dashboardActual;
+
+  /// No description provided for @dashboardRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected receipts'**
+  String get dashboardRejected;
+
+  /// No description provided for @dashboardNoShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no sections available.'**
+  String get dashboardNoShortcuts;
 }
 
 class _AppLocalizationsDelegate

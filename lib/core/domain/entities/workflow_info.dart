@@ -65,11 +65,17 @@ class WorkflowStep extends Equatable {
   final bool completed;
   final DateTime? at;
   final int? actorId;
+  final String? actorName;
 
-  const WorkflowStep({required this.completed, this.at, this.actorId});
+  const WorkflowStep({
+    required this.completed,
+    this.at,
+    this.actorId,
+    this.actorName,
+  });
 
   @override
-  List<Object?> get props => [completed, at, actorId];
+  List<Object?> get props => [completed, at, actorId, actorName];
 }
 
 class WorkflowAction extends Equatable {

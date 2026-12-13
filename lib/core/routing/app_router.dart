@@ -15,6 +15,7 @@ import '../../features/home/presentation/widgets/home_mobile_menu.dart';
 import '../../features/notifications/presentation/bloc/notification_cubit.dart';
 import '../../features/notifications/presentation/screens/notification_screen.dart';
 import '../../features/orders/orders_feature.dart';
+import '../../features/orders/presentation/screens/bulk_raw_sale_screen.dart';
 import '../../features/catalog/catalog_feature.dart';
 import '../../features/production/production_feature.dart';
 import '../../features/production/presentation/screens/production_screen.dart';
@@ -26,10 +27,15 @@ import '../../features/quality/presentation/screens/quality_screen.dart';
 import '../../features/quality/presentation/screens/raw_material_quality_screen.dart';
 import '../../features/payments/presentation/screens/payment_list_screen.dart';
 import '../../features/purchase_invoices/presentation/screens/purchase_invoice_list_screen.dart';
+import '../../features/purchase_invoices/domain/invoice_intake.dart';
+import '../../features/purchase_invoices/presentation/screens/invoice_intake_screens.dart';
 import '../../features/sales_invoices/presentation/screens/sales_invoice_list_screen.dart';
+import '../../features/sales_invoices/presentation/screens/sales_invoice_detail_screen.dart';
+import '../../features/sales_invoices/presentation/bloc/sales_invoice_detail_cubit.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_entry_screen.dart';
 import '../../features/raw_material_entry/presentation/screens/raw_material_inventory_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/settings/presentation/screens/raw_storage_silo_form.dart';
 import '../../design_system/tokens/pernit_colors.dart';
 import '../localization/generated/app_localizations.dart';
 import '../di/dependency_injection.dart';
@@ -226,6 +232,37 @@ class AppRouter {
       Routes.salesOrders => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _withBottomMenu(settings.name, const SalesListScreen()),
+      ),
+      Routes.bulkRawSale => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const BulkRawSaleScreen(),
+      ),
+      Routes.pendingPurchaseReceipts => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const PendingPurchaseReceiptsScreen(),
+      ),
+      Routes.externalSalesInvoice || Routes.externalPurchaseInvoice => MaterialPageRoute<bool>(
+        settings: settings,
+        builder: (_) => ExternalInvoiceFormScreen(
+          kind: settings.name == Routes.externalSalesInvoice
+              ? ExternalInvoiceKind.sales : ExternalInvoiceKind.purchases,
+        ),
+      ),
+      Routes.rawStorageSiloForm => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const RawStorageSiloForm(),
+      ),
+      Routes.salesInvoiceDetail => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) {
+          if (arguments is! int || arguments <= 0) {
+            return const SalesInvoiceListScreen();
+          }
+          return BlocProvider(
+            create: (_) => sl<SalesInvoiceDetailCubit>()..load(arguments),
+            child: SalesInvoiceDetailScreen(invoiceId: arguments),
+          );
+        },
       ),
       Routes.salesOrderForm => MaterialPageRoute<void>(
         settings: settings,
