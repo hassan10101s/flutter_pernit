@@ -1,3 +1,4 @@
+import 'package:flutter_pernit/features/production/domain/entities/packing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_pernit/core/domain/entities/workflow_info.dart';
@@ -351,6 +352,28 @@ void main() {
 
 class _FakeProductionWorkflowRepository
     implements ProductionWorkflowRepository {
+  @override
+  Future<ApiResult<PackingBoard>> packingBoard() async =>
+      (const ApiSuccess<PackingBoard>((
+        silos: [],
+        orders: [],
+        specs: [],
+        warehouses: [],
+        fill: false,
+        draw: false,
+        create: false,
+      )));
+  @override
+  Future<ApiResult<List<PackingEvent>>> packingHistory(int id) async =>
+      const ApiSuccess([]);
+  @override
+  Future<ApiResult<bool>> packingWrite(
+    int? id,
+    String action,
+    Map<String, dynamic> data,
+    String key,
+  ) async => const ApiSuccess(true);
+
   final ApiResult<PaginatedPage<EligibleMaterialSource>>? eligibleSourcesResult;
   final ApiResult<bool>? actionResult;
 

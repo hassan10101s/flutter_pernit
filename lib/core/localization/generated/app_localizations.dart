@@ -4376,6 +4376,78 @@ abstract class AppLocalizations {
   /// **'All available output has been recorded'**
   String get packAllocated;
 
+  /// No description provided for @qcQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected quantity'**
+  String get qcQty;
+
+  /// No description provided for @qcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial rejection • weigh only accepted material. The difference from supplier weight is rejected.'**
+  String get qcHint;
+
+  /// No description provided for @qcNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a follow-up note before confirming'**
+  String get qcNote;
+
+  /// No description provided for @qcAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight already posted. Refresh the receipt to check stock.'**
+  String get qcAlready;
+
+  /// No description provided for @qcAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial rejection requires a weight below supplier weight'**
+  String get qcAbove;
+
+  /// No description provided for @qcLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase order exceeds its one-ton total allowance.'**
+  String get qcLimit;
+
+  /// No description provided for @qcDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'This silo holds a different material. Choose an empty or matching silo.'**
+  String get qcDifferent;
+
+  /// No description provided for @qcCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free silo capacity'**
+  String get qcCapacity;
+
+  /// No description provided for @qcRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Request changed. Refresh the receipt and check the weight before resubmitting.'**
+  String get qcRetry;
+
+  /// No description provided for @qcBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier request is processing. Wait and refresh the receipt.'**
+  String get qcBusy;
+
+  /// No description provided for @qcTol.
+  ///
+  /// In en, this message translates to:
+  /// **'Full acceptance allows one ton above or below supplier weight'**
+  String get qcTol;
+
+  /// No description provided for @qcActual.
+  ///
+  /// In en, this message translates to:
+  /// **'For stock and invoice'**
+  String get qcActual;
+
   /// No description provided for @packTitle.
   ///
   /// In en, this message translates to:

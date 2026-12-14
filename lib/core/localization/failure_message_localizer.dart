@@ -30,6 +30,14 @@ class FailureMessageLocalizer {
     String? serverCode,
   ) {
     return switch (serverCode) {
+      'inventory.weight_already_recorded' => l10n.qcAlready,
+      'inventory.weight_outside_tolerance' => l10n.qcTol,
+      'quality.weight_above_accepted_quantity' => l10n.qcAbove,
+      'inventory.purchase_order_quantity_exceeded' => l10n.qcLimit,
+      'inventory.raw_storage_silo_material_mismatch' => l10n.qcDifferent,
+      'inventory.raw_storage_silo_capacity_exceeded' => l10n.qcCapacity,
+      'request.idempotency_conflict' => l10n.qcRetry,
+      'request.idempotency_in_progress' => l10n.qcBusy,
       'production.receiving_quality_acceptance_required' =>
         l10n.failureReceivingQualityAcceptanceRequired,
       'production.receiving_step_out_of_order' =>

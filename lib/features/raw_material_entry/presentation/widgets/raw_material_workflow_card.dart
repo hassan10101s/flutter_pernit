@@ -96,6 +96,19 @@ class RawMaterialWorkflowCard extends StatelessWidget {
               PernitStatusBadge(label: statusLabel, tone: statusTone),
             ],
           ),
+          if (entry.partiallyRejected)
+            Text(
+              entry.isInStock
+                  ? "${l10n.qcQty} • ${_quantity(entry.rejectedQuantity ?? 0, entry.oneTon == 1 ? l10n.ton : l10n.bulkRawSaleKg)}"
+                  : l10n.qcHint,
+              style: TextStyle(color: PernitColors.amberDark),
+            ),
+          if (entry.metadata?.qcHistory.lastOrNull?.qcStatus ==
+              'accepted_with_follow_up')
+            Text(
+              "${l10n.rawQualityFollowUp} • ${entry.metadata!.qcHistory.last.comments ?? ''}",
+              style: TextStyle(color: PernitColors.amberDark),
+            ),
           SizedBox(height: 14.h),
           LayoutBuilder(
             builder: (context, constraints) {

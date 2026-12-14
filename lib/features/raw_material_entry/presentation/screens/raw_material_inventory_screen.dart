@@ -1340,6 +1340,29 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
                 ),
                 SizedBox(height: 12.h),
                 _SupplierWeightTile(entry: widget.entry),
+                Text(
+                  widget.entry.partiallyRejected ? l10n.qcHint : l10n.qcTol,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (widget.entry.partiallyRejected &&
+                    variance != null &&
+                    variance < 0)
+                  Text(
+                    '${l10n.qcQty}   ${_scaleNumber(-variance)} ${widget.entry.oneTon == 1 ? l10n.ton : l10n.bulkRawSaleKg}',
+                    style: TextStyle(
+                      color: PernitColors.amberDark,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                if (state is RawMaterialInventoryError &&
+                    state.activeBatchId == widget.entry.id)
+                  Text(
+                    FailureMessageLocalizer.messageForFailure(
+                      l10n,
+                      state.failure,
+                    ),
+                    style: TextStyle(color: PernitColors.danger),
+                  ),
                 SizedBox(height: 10.h),
                 TextField(
                   controller: _weightController,
@@ -1364,7 +1387,7 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
                     suffixText: widget.entry.unitName,
                   ),
                 ),
-                if (variance != null) ...[
+                if (variance != null && !widget.entry.partiallyRejected) ...[
                   SizedBox(height: 6.h),
                   Text(
                     l10n.rawInventoryVariance(
@@ -1462,6 +1485,13 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
       setState(() => _error = l10n.rawInventoryWeightRequired);
       return;
     }
+    if (!widget.entry.acceptsWeight(actualWeight)) {
+      setState(
+        () =>
+            _error = widget.entry.partiallyRejected ? l10n.qcAbove : l10n.qcTol,
+      );
+      return;
+    }
     if (_scaleImage == null) {
       setState(() => _error = l10n.rawInventoryImageRequired);
       return;
@@ -1469,7 +1499,12 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
     final confirmed = await showPernitConfirmationDialog(
       context: context,
       title: l10n.rawInventoryActualWeight,
-      message: l10n.rawInventoryConfirm,
+      message: [
+        l10n.rawInventoryConfirm,
+        '${l10n.qcActual}  ${_scaleNumber(actualWeight)} ${widget.entry.oneTon == 1 ? l10n.ton : l10n.bulkRawSaleKg}',
+        if (widget.entry.partiallyRejected)
+          '${l10n.qcQty}  ${_scaleNumber(widget.entry.quantityFromSupplier - actualWeight)} ${widget.entry.oneTon == 1 ? l10n.ton : l10n.bulkRawSaleKg}',
+      ].join('\n'),
       cancelLabel: l10n.screenCancelAction,
       confirmLabel: l10n.commonConfirm,
     );
@@ -1815,3 +1850,6 @@ class RawSiloCard extends StatelessWidget {
     );
   }
 }
+
+String _scaleNumber(double v) =>
+    v.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');

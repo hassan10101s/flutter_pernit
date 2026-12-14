@@ -2347,6 +2347,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packAllocated => 'All available output has been recorded';
 
   @override
+  String get qcQty => 'Rejected quantity';
+
+  @override
+  String get qcHint =>
+      'Partial rejection • weigh only accepted material. The difference from supplier weight is rejected.';
+
+  @override
+  String get qcNote => 'Enter a follow-up note before confirming';
+
+  @override
+  String get qcAlready =>
+      'Weight already posted. Refresh the receipt to check stock.';
+
+  @override
+  String get qcAbove =>
+      'Partial rejection requires a weight below supplier weight';
+
+  @override
+  String get qcLimit =>
+      'The purchase order exceeds its one-ton total allowance.';
+
+  @override
+  String get qcDifferent =>
+      'This silo holds a different material. Choose an empty or matching silo.';
+
+  @override
+  String get qcCapacity => 'Not enough free silo capacity';
+
+  @override
+  String get qcRetry =>
+      'Request changed. Refresh the receipt and check the weight before resubmitting.';
+
+  @override
+  String get qcBusy =>
+      'An earlier request is processing. Wait and refresh the receipt.';
+
+  @override
+  String get qcTol =>
+      'Full acceptance allows one ton above or below supplier weight';
+
+  @override
+  String get qcActual => 'For stock and invoice';
+
+  @override
   String get packTitle => 'Packing silos';
 
   @override

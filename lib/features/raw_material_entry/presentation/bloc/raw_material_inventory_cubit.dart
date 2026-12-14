@@ -214,6 +214,7 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
     required double measuredQuantity,
     required String measuredImagePath,
   }) async {
+    if(state is RawMaterialInventoryWorking)return false;
     _emitWorking(
       RawMaterialInventoryAction.recordingWeight,
       activeBatchId: batchId,

@@ -689,6 +689,14 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
         message = l10n.rawQualityFollowUpConfirm;
         danger = false;
     }
+    if (decision == RawMaterialQualityDecision.acceptedWithFollowUp &&
+        _commentsController.text.trim().isEmpty) {
+      PernitFeedback.warning(context, l10n.qcNote);
+      return;
+    }
+    if (decision == RawMaterialQualityDecision.partialRejected) {
+      message = l10n.qcHint;
+    }
     final confirmed = await showPernitConfirmationDialog(
       context: context,
       title: l10n.rawQualityDecisionTitle,

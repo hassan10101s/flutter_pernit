@@ -2330,6 +2330,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packAllocated => 'تم تسجيل كامل الكمية المتاحة من التشغيل';
 
   @override
+  String get qcQty => 'الكمية المرفوضة';
+
+  @override
+  String get qcHint =>
+      'رفض جزئي • زِن المقبول فقط. المرفوض يُحسب تلقائيًا من فرق وزن المورد والميزان.';
+
+  @override
+  String get qcNote => 'اكتب ملاحظة المتابعة قبل التأكيد';
+
+  @override
+  String get qcAlready => 'الوزن مسجل بالفعل. حدّث الدفعة لمراجعة الرصيد.';
+
+  @override
+  String get qcAbove =>
+      'في الرفض الجزئي يجب أن يكون وزن الميزان أقل من وزن المورد';
+
+  @override
+  String get qcLimit =>
+      'الوزن يتجاوز سماحية الطن الواحد لأمر الشراء بالكامل. راجع الرصيد والوحدة.';
+
+  @override
+  String get qcDifferent =>
+      'الصومعة تحتوي على خامة مختلفة. اختر صومعة فارغة أو بنفس الخامة.';
+
+  @override
+  String get qcCapacity => 'السعة المتبقية في الصومعة لا تكفي';
+
+  @override
+  String get qcRetry =>
+      'بيانات الطلب اتغيّرت. حدّث الدفعة وراجع الوزن قبل التأكيد من جديد.';
+
+  @override
+  String get qcBusy => 'طلب تسجيل سابق قيد التنفيذ. انتظر ثم حدّث الدفعة.';
+
+  @override
+  String get qcTol =>
+      'القبول الكامل يسمح بفرق طن واحد بالزيادة أو النقص عن وزن المورد';
+
+  @override
+  String get qcActual => 'للمخزون والفاتورة';
+
+  @override
   String get packTitle => 'صوامع التعبئة';
 
   @override

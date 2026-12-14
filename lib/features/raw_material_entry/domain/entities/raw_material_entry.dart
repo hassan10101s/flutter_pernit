@@ -87,6 +87,20 @@ class RawMaterialEntry extends Equatable {
   final int? vehicleReleasedById;
   final int? receivingDurationSeconds;
   final EntryMetadata? metadata;
+  bool get partiallyRejected =>
+      isQcDone &&
+      metadata?.qcHistory.lastOrNull?.qcStatus == 'partial_rejected';
+  double get oneTon =>
+      unitName?.toLowerCase().startsWith('kg') == true ||
+          unitName?.toLowerCase().startsWith('kilogram') == true
+      ? 1000
+      : 1;
+  bool acceptsWeight(double weight) =>
+      weight.isFinite &&
+      weight > 0 &&
+      (partiallyRejected
+          ? weight < quantityFromSupplier
+          : (weight - quantityFromSupplier).abs() <= oneTon + 1e-9);
 
   const RawMaterialEntry({
     required this.id,

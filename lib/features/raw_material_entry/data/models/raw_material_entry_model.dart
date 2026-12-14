@@ -65,7 +65,9 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       rawMaterialName: rawMaterialName,
       supplierName: readString(json['supplier_name']),
       quantityFromSupplier: readDouble(json['quantity_from_supplier']) ?? 0,
-      unitName: readString(json['unit_name']),
+      unitName:
+          readString(json['entered_unit'])?.toLowerCase() ??
+          readString(json['unit_name']),
       warehouseName: readString(json['warehouse_name']),
       storageSiloName: readString(readMap(json['storage_silo_detail'])['name']),
       status: RawMaterialEntryStatus.fromApiValue(readString(json['status'])),
@@ -94,7 +96,10 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       measuredById: readInt(json['measured_by']),
       vehicleReleasedById: readInt(json['vehicle_released_by']),
       receivingDurationSeconds: readInt(json['receiving_duration_seconds']),
-      metadata: _parseMetadata(readMap(json['metadata'])),
+      metadata: _parseMetadata({
+        ...?readMap(json['metadata']),
+        if (json['qc_history'] != null) 'qc_history': json['qc_history'],
+      }),
     );
   }
 

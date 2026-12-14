@@ -289,6 +289,10 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState>
     String? comments,
   }) async {
     final batchId = state.activeBatchId;
+    if (state is RawMaterialQualityWorking) return false;
+    if (decision == RawMaterialQualityDecision.acceptedWithFollowUp &&
+        (comments ?? '').trim().isEmpty)
+      return false;
     if (batchId == null ||
         state.reviewWorkspaces.isEmpty ||
         state.reviewWorkspaces.any((workspace) => !workspace.isComplete)) {
