@@ -21,7 +21,7 @@ class RawMaterialEntryCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderSoft),
         boxShadow: const [
           BoxShadow(

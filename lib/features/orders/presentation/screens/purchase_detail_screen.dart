@@ -180,7 +180,7 @@ class _PurchaseOrderHeader extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -217,7 +217,7 @@ class _PurchaseOrderHeader extends StatelessWidget {
                 '${l10n.purchaseOrderTotalAmount}: ${order.totalAmount}',
               ),
               if (order.createdByUsername != null)
-SmallInfo(
+                SmallInfo(
                   '${l10n.purchaseOrderCreatedBy}: ${order.createdByUsername}',
                 ),
             ],

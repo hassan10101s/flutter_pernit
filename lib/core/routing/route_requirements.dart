@@ -154,6 +154,7 @@ const routeRequirements = <String, RouteRequirement>{
     requiresLogin: true,
     requiredPermissions: [Permissions.viewFormula],
   ),
+  Routes.packingSilos: RouteRequirement(routeName:Routes.packingSilos,requiresLogin:true,requiredPermissions:[Permissions.viewProductionOrder]),
   Routes.productionSilos: RouteRequirement(
     routeName: Routes.productionSilos,
     requiresLogin: true,

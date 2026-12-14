@@ -253,8 +253,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Welcome back';
 
   @override
-  String get loginSubtitle =>
-      'Sign in to continue to the Pernit ERP workspace.';
+  String get loginSubtitle => 'Sign in to your company.';
+
+  @override
+  String get allSections => 'All sections';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
 
   @override
   String get usernameLabel => 'Username';
@@ -1087,6 +1095,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rawReceivingReleaseSuccess =>
       'The vehicle was released and the receiving workflow was completed.';
+
+  @override
+  String get rawSilosTab => 'Silos';
+
+  @override
+  String get rawSilosEmpty => 'No raw material storage silos';
+
+  @override
+  String get rawLayerBlocked => 'Unavailable for withdrawal';
 
   @override
   String get rawInventoryCurrentTab => 'Current stock';
@@ -2324,7 +2341,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productionActualQuantity => 'Actual measured weight';
 
   @override
-  String get productionBagCount => 'Bag count';
+  String get packShare => 'Order share';
+
+  @override
+  String get packAllocated => 'All available output has been recorded';
+
+  @override
+  String get packTitle => 'Packing silos';
+
+  @override
+  String get packHint =>
+      'Fill from production and receive bulk or packaged output';
+
+  @override
+  String get packInside => 'In silos';
+
+  @override
+  String get packFinish => 'Release line';
+
+  @override
+  String get packFinishHint =>
+      'End filling and free the line for another order. Discharge remains available. Record all output first.';
+
+  @override
+  String get packEmpty => 'Empty silo';
+
+  @override
+  String get packDraw => 'Discharge';
+
+  @override
+  String get packAdd => 'New packing silo';
+
+  @override
+  String get packNone => 'No packing silos for this warehouse';
+
+  @override
+  String get packAvailable => 'Available from order';
+
+  @override
+  String get packSpace => 'Free capacity';
+
+  @override
+  String get packNoOrder =>
+      'Filling requires an active order for this product and warehouse with unused consumed material.';
+
+  @override
+  String get packMismatch => 'Different product • empty the silo first';
+
+  @override
+  String get packQuantity => 'Quantity in tons';
+
+  @override
+  String get packFifo => 'Oldest layers first';
+
+  @override
+  String get packCheck => 'Review movement';
+
+  @override
+  String get packWarehouse => 'Finished goods warehouse';
+
+  @override
+  String get packDone => 'Movement recorded and balance updated';
+
+  @override
+  String get packHistory => 'Latest 100 movements';
+
+  @override
+  String get packNoSpec => 'No active package spec for this product';
+
+  @override
+  String get packWait => 'Awaiting discharge or closure';
+
+  @override
+  String get packInvalid =>
+      'Check stock, capacity and a positive quantity in whole grams';
+
+  @override
+  String get packFull => 'Silo full';
+
+  @override
+  String get packAfter => 'Balance after movement';
+
+  @override
+  String get packWeight => 'Package weight';
+
+  @override
+  String get packQC => 'Receive into quality hold';
+
+  @override
+  String get packBulk => 'Receive directly into warehouse stock';
+
+  @override
+  String get packConflict =>
+      'Movement refused. Check refreshed silo and order balances.';
+
+  @override
+  String get packNoHistory => 'No movements yet';
+
+  @override
+  String get productionBagCount => 'Package count';
 
   @override
   String get productionScaleImage => 'Scale image';
@@ -2511,19 +2626,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qualityDecisionFollowUp => 'Accepted with follow-up';
 
   @override
-  String get qualityAffectedBags => 'Affected bags';
+  String get qualityAffectedBags => 'Affected packages';
 
   @override
-  String get qualityAcceptedBags => 'Accepted bags';
+  String get qualityAcceptedBags => 'Accepted packages';
 
   @override
-  String get qualityRejectedBags => 'Rejected bags';
+  String get qualityRejectedBags => 'Rejected packages';
 
   @override
   String get qualityRejectionReason => 'Rejection reason';
 
   @override
-  String get qualityDisposition => 'Rejected-bag disposition';
+  String get qualityDisposition => 'Rejected-package disposition';
 
   @override
   String get qualityDispositionHold => 'Keep on hold';
@@ -2557,7 +2672,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityQuarantineConfirm =>
-      'Move the batch\'s available bags to quarantine?';
+      'Move the batch\'s available packages to quarantine?';
 
   @override
   String get qualityTrace => 'Batch trace';
@@ -2584,10 +2699,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityDecisionValidation =>
-      'Complete every batch decision and make bag totals match before saving.';
+      'Complete every batch decision and make package totals match before saving.';
 
   @override
-  String get qualityBlockerNoBatch => 'No batch has quality-hold bags.';
+  String get qualityBlockerNoBatch => 'No batch has quality-hold packages.';
 
   @override
   String get qualityBlockerSampleRequired =>
@@ -2618,6 +2733,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentNo => 'Payment No';
+
+  @override
+  String get paymentIncoming => 'Incoming';
+
+  @override
+  String get paymentOutgoing => 'Outgoing';
 
   @override
   String get paymentType => 'Type';
@@ -3198,4 +3319,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardNoShortcuts => 'This account has no sections available.';
+
+  @override
+  String get productionActiveHint => 'Running and partially received orders';
+
+  @override
+  String get prodMode => 'Output type';
+
+  @override
+  String get prodPacked => 'Packed';
+
+  @override
+  String get prodLoose => 'Bulk';
+
+  @override
+  String get prodReceiveLoose => 'Receive bulk';
+
+  @override
+  String get prodApproved => 'Accepted';
+
+  @override
+  String get prodRejected => 'Rejected';
+
+  @override
+  String get prodHold => 'Quarantined';
+
+  @override
+  String get prodHoldStore => 'Quarantine warehouse';
+
+  @override
+  String get prodMeasured => 'Actual weight in kg (optional)';
+
+  @override
+  String get prodNoPacks => 'Add an active package for this product first';
+
+  @override
+  String get prodLossReason => 'Approval reason for loss over 5%';
+
+  @override
+  String get prodGap => 'Weight difference';
+
+  @override
+  String get prodOutput => 'Recorded output';
+
+  @override
+  String get prodInput => 'Net consumption';
+
+  @override
+  String get prodPlan => 'Planned';
+
+  @override
+  String get prodStopped => 'Stopped';
+
+  @override
+  String get prodRun => 'Running';
+
+  @override
+  String get prodPartial => 'Partially received';
+
+  @override
+  String get prodDone => 'Completed';
+
+  @override
+  String get prodCancelled => 'Cancelled';
+
+  @override
+  String get prodAborted => 'Aborted';
+
+  @override
+  String get prodBusy => 'Line occupied by another order';
+
+  @override
+  String get prodStartFirst => 'Start the line to record consumption';
+
+  @override
+  String get prodConsumeFirst => 'Record consumption before receiving output';
+
+  @override
+  String get prodReview => 'Awaiting quality decision';
+
+  @override
+  String get prodLimit =>
+      'Closing requires consumption between 90% and 105% of plan';
+
+  @override
+  String get prodRemain => 'Remaining';
+
+  @override
+  String get prodSource => 'Source silo';
+
+  @override
+  String get prodPhysical => 'Physical stock';
+
+  @override
+  String get prodPending =>
+      'Complete the pending sample or enter a reason for excluding it';
+
+  @override
+  String get prodAvailable => 'Available to withdraw';
+
+  @override
+  String get prodNominal => 'Nominal weight';
+
+  @override
+  String get prodInvalid => 'Check quantity and required fields';
+
+  @override
+  String get prodCloseHint =>
+      'Production manager reviews the difference and closes the order';
+
+  @override
+  String get prodEvents => 'Activity log';
+
+  @override
+  String get prodNeedSilo =>
+      'Load this material into a silo on this line first';
+
+  @override
+  String get prodLoss => 'Loss';
+
+  @override
+  String get prodReversible => 'Reversible amount';
 }

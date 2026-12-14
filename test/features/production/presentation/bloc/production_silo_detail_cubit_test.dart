@@ -18,7 +18,7 @@ import 'package:flutter_pernit/features/production/presentation/bloc/production_
 
 void main() {
   test(
-    'searches every silo page without restricting production line',
+    'searches all pages for same-line destinations and excludes source',
     () async {
       final siloRepository = _SiloRepository();
       final cubit = _createCubit(siloRepository, _WarehouseRepository());
@@ -26,25 +26,29 @@ void main() {
 
       final silos = await cubit.searchSilos('');
 
-      expect(silos.map((silo) => silo.id), [1, 2]);
+      expect(silos.map((silo) => silo.id), [3]);
       expect(siloRepository.requestedPages, [1, 2]);
-      expect(siloRepository.requestedProductionLines, [null, null]);
+      expect(siloRepository.requestedProductionLines, [17, 17]);
       await cubit.close();
     },
   );
 
-  test('excludes raw-material and finished-goods warehouses', () async {
-    final cubit = _createCubit(_SiloRepository(), _WarehouseRepository());
+  test(
+    'allows raw-material returns and excludes finished-goods warehouses',
+    () async {
+      final cubit = _createCubit(_SiloRepository(), _WarehouseRepository());
 
-    final warehouses = await cubit.searchWarehouses('');
+      final warehouses = await cubit.searchWarehouses('');
 
-    expect(warehouses.map((warehouse) => warehouse.label), [
-      'Production WIP',
-      'Quarantine',
-      'Rework',
-    ]);
-    await cubit.close();
-  });
+      expect(warehouses.map((warehouse) => warehouse.label), [
+        'Raw Materials',
+        'Production WIP',
+        'Quarantine',
+        'Rework',
+      ]);
+      await cubit.close();
+    },
+  );
 }
 
 ProductionSiloDetailCubit _createCubit(
@@ -101,9 +105,9 @@ class _SiloRepository implements ProductionSiloRepository {
     requestedProductionLines.add(productionLine);
     return ApiSuccess(
       PaginatedPage(
-        items: [_silo(page, page == 1 ? 17 : 29)],
+        items: [_silo(page, page == 1 ? 17 : 29), if (page == 2) _silo(3, 17)],
         page: page,
-        totalCount: 2,
+        totalCount: 3,
         hasMore: page == 1,
       ),
     );

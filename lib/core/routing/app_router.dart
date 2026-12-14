@@ -341,22 +341,15 @@ class AppRouter {
         },
       ),
       Routes.productionMaterials => MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) {
-          final orderId = arguments is int ? arguments : null;
-          return _withBottomMenu(
-            settings.name,
-            orderId == null
-                ? const ProductionMaterialsScreen()
-                : ProductionMaterialsScreen(orderId: orderId),
-          );
-        },
-      ),
+          settings:settings,builder: (_) => _withBottomMenu(settings.name,
+          arguments is int ? ProductionWorkflowScreen(orderId:arguments) : const ProductionListScreen())),
       Routes.productionCurrent => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) =>
             _withBottomMenu(settings.name, const ProductionCurrentScreen()),
       ),
+      Routes.packingSilos => MaterialPageRoute<void>(settings:settings,builder:(_)=>_withBottomMenu(settings.name,
+ _standalonePage(PackingScreen(order:arguments is ProductionWorkflowOrder?arguments:null)))),
       Routes.productionSilos => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _withBottomMenu(
@@ -372,17 +365,8 @@ class AppRouter {
         ),
       ),
       Routes.productionStatus => MaterialPageRoute<void>(
-        settings: settings,
-        builder: (_) {
-          final orderId = arguments is int ? arguments : null;
-          return _withBottomMenu(
-            settings.name,
-            orderId == null
-                ? const ProductionStatusScreen()
-                : ProductionStatusScreen(orderId: orderId),
-          );
-        },
-      ),
+          settings:settings,builder: (_) => _withBottomMenu(settings.name,
+          arguments is int ? ProductionWorkflowScreen(orderId:arguments) : const ProductionListScreen())),
       _ => MaterialPageRoute<void>(
         settings: const RouteSettings(name: Routes.login),
         builder: (_) => BlocProvider(
@@ -489,6 +473,7 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.productionOrderDetail ||
       Routes.productionMaterials ||
       Routes.productionCurrent ||
+      Routes.packingSilos ||
       Routes.productionSilos ||
       Routes.productionLines ||
       Routes.productionStatus => HomeMenuSection.production,

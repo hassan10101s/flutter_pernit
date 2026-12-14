@@ -2,9 +2,19 @@ import 'package:equatable/equatable.dart';
 
 import 'raw_material_entry.dart';
 
+typedef StorageLayer = ({
+  int id,
+  String? batch,
+  String material,
+  double kg,
+  bool eligible,
+  String? expiry,
+});
+
 class LookupOption extends Equatable {
   final int id;
   final String label;
+  final List<StorageLayer> layers;
   final String? subtitle;
   final Map<String, String> metadata;
 
@@ -13,6 +23,7 @@ class LookupOption extends Equatable {
     required this.label,
     this.subtitle,
     this.metadata = const {},
+    this.layers = const [],
   });
 
   String? get rawMaterialName => metadata['rawMaterialName'];
@@ -26,7 +37,7 @@ class LookupOption extends Equatable {
   String? get availableQuantity => metadata['availableQuantity'];
 
   @override
-  List<Object?> get props => [id, label, subtitle, metadata];
+  List<Object?> get props => [id, label, subtitle, metadata, layers];
 }
 
 class RawMaterialEntryLookups extends Equatable {

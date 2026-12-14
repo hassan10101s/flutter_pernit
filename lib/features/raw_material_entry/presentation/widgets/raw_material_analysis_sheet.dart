@@ -398,7 +398,7 @@ class _CompactParameterField extends StatelessWidget {
       padding: EdgeInsets.all(9.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(

@@ -224,7 +224,7 @@ class DioRawMaterialEntryRemoteDataSource
         queryParameters: {
           'ordering': 'name',
           'page': page,
-          if (warehouseId != null) 'warehouse': warehouseId,
+          'warehouse': ?warehouseId,
         },
         cancelToken: cancelToken,
       );
@@ -687,7 +687,7 @@ class DioRawMaterialEntryRemoteDataSource
     ProductionFinishedGoodsReceiveDraft draft,
   ) async {
     await _dio.post<dynamic>(
-      ApiConstants.productionOrderReceiveFinishedBatch(draft.productionOrderId),
+      ApiConstants.productionOrderAction(draft.productionOrderId,'receive-bulk'),
       data: {
         'accepted_quantity': draft.acceptedQuantity.toString(),
         'rejected_quantity': '0',

@@ -1,3 +1,4 @@
+import '../../../design_system/status_indicators/order_status_label.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,6 +24,7 @@ import '../../../design_system/widgets/pernit_action_icon_button.dart';
 import '../../../design_system/widgets/pernit_button.dart';
 import '../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../../design_system/widgets/pernit_sheet_header.dart';
+import '../../../design_system/widgets/pernit_icon_disc.dart';
 import '../domain/production_domain.dart';
 import 'production_workflow_presentation.dart';
 
@@ -230,6 +232,7 @@ class ProductionListCubit extends SafeCubit<ProductionListState> {
   ProductionListCubit(this._loadOrders, this._deleteOrder)
     : super(const ProductionListInitial());
 
+  Future<void> refreshOrders() => load(status: _status);
   Future<void> load({String? status, int page = 1, int? productionLine}) async {
     _productionLine = productionLine ?? _productionLine;
     _status = status;
@@ -242,7 +245,11 @@ class ProductionListCubit extends SafeCubit<ProductionListState> {
       ),
     );
     final result = await _loadOrders(
-      ProductionOrderQuery(page: page, status: _status, productionLine: _productionLine),
+      ProductionOrderQuery(
+        page: page,
+        status: _status,
+        productionLine: _productionLine,
+      ),
     );
     if (requestId != _requestId || isClosed) {
       return;
@@ -268,34 +275,7 @@ class ProductionListCubit extends SafeCubit<ProductionListState> {
     }
   }
 
-  Future<void> loadCurrent() async {
-    final requestId = ++_requestId;
-    safeEmit(ProductionListLoading(items: state.items));
-    final reserved = await _loadOrders(
-      const ProductionOrderQuery(status: 'reserved'),
-    );
-    final inProgress = await _loadOrders(
-      const ProductionOrderQuery(status: 'in_progress'),
-    );
-    if (requestId != _requestId || isClosed) {
-      return;
-    }
-
-    final failures = [
-      if (reserved case ApiFailure(:final failure)) failure,
-      if (inProgress case ApiFailure(:final failure)) failure,
-    ];
-    if (failures.length == 2) {
-      safeEmit(ProductionListFailure(failures.first, items: state.items));
-      return;
-    }
-
-    final items = [
-      if (reserved case ApiSuccess(:final data)) ...data.items,
-      if (inProgress case ApiSuccess(:final data)) ...data.items,
-    ];
-    safeEmit(ProductionListLoaded(items: items, page: 1, hasMore: false));
-  }
+  Future<void> loadCurrent() => load(status: 'active');
 
   Future<void> loadMore() async {
     if (!state.hasMore ||
@@ -641,7 +621,11 @@ class ProductionListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<ProductionListCubit>()..load(productionLine: siloTarget?.productionLine),
+      create: (_) => sl<ProductionListCubit>()
+        ..load(
+          status: siloTarget == null ? null : 'active',
+          productionLine: siloTarget?.productionLine,
+        ),
       child: _ProductionListView(siloTarget: siloTarget),
     );
   }
@@ -655,8 +639,15 @@ class _ProductionListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(siloTarget == null ? l10n.productionOrdersTitle : l10n.siloSelectOrder)),
-      floatingActionButton: siloTarget == null && _hasPermission(Permissions.addProductionOrder)
+      appBar: AppBar(
+        title: Text(
+          siloTarget == null
+              ? l10n.productionOrdersTitle
+              : l10n.siloSelectOrder,
+        ),
+      ),
+      floatingActionButton:
+          siloTarget == null && _hasPermission(Permissions.addProductionOrder)
           ? PernitFloatingActionButton(
               heroTag: 'production-list-create',
               tooltip: l10n.productionCreateOrder,
@@ -675,7 +666,9 @@ class _ProductionListView extends StatelessWidget {
       body: _ProductionListBody(
         emptyText: l10n.productionNoOrders,
         siloTarget: siloTarget,
-        onRefresh: () => context.read<ProductionListCubit>().load(),
+        onRefresh: () => context.read<ProductionListCubit>().load(
+          status: siloTarget == null ? null : 'active',
+        ),
         onLoadMore: () => context.read<ProductionListCubit>().loadMore(),
       ),
     );
@@ -806,12 +799,28 @@ class _ProductionOrderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final title = order.displayOrderNo ??
-        (order.orderNo.isEmpty ? l10n.entryIdPrefix(order.id.toString()) : order.orderNo);
+    final title =
+        order.displayOrderNo ??
+        (order.orderNo.isEmpty
+            ? l10n.entryIdPrefix(order.id.toString())
+            : order.orderNo);
     final subtitle = [
+      if (order.productName != null) order.productName!,
       if (order.formulaName != null) order.formulaName!,
       '${l10n.productionTotalTons}: ${order.totalTons}',
     ].join(' | ');
+
+    Future<void> openOrder() async {
+      final cubit = context.read<ProductionListCubit>();
+      await Navigator.pushNamed(
+        context,
+        Routes.productionOrderDetail,
+        arguments: siloTarget == null ? order.id : (order.id, siloTarget!),
+      );
+      if (context.mounted) {
+        await cubit.refreshOrders();
+      }
+    }
 
     return _EntityCard(
       title: title,
@@ -827,20 +836,12 @@ class _ProductionOrderTile extends StatelessWidget {
           : [
               PernitActionIconButton(
                 tooltip: l10n.productionWorkflowTitle,
-                onPressed: () => Navigator.pushNamed(
-                  context,
-                  Routes.productionOrderDetail,
-                  arguments: order.id,
-                ),
+                onPressed: openOrder,
                 icon: Icons.dashboard_customize_outlined,
               ),
             ],
       onTap: targetRoute == null
-          ? () => Navigator.pushNamed(
-              context,
-              Routes.productionOrderDetail,
-              arguments: siloTarget == null ? order.id : (order.id, siloTarget!),
-            )
+          ? openOrder
           : () => Navigator.pushReplacementNamed(
               context,
               targetRoute!,
@@ -1041,7 +1042,15 @@ class _ProductionFormViewState extends State<_ProductionFormView> {
                   ),
                   items: [
                     for (final status in _statuses)
-                      DropdownMenuItem(value: status, child: Text(status)),
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(
+                          orderStatusLabel(
+                            AppLocalizations.of(context)!,
+                            status,
+                          ),
+                        ),
+                      ),
                   ],
                   onChanged: (value) =>
                       setState(() => _status = value ?? 'planned'),
@@ -1351,7 +1360,15 @@ class _ProductionStatusViewState extends State<_ProductionStatusView> {
                   ),
                   items: [
                     for (final status in _statuses)
-                      DropdownMenuItem(value: status, child: Text(status)),
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(
+                          orderStatusLabel(
+                            AppLocalizations.of(context)!,
+                            status,
+                          ),
+                        ),
+                      ),
                   ],
                   onChanged: isStatusSubmitting
                       ? null
@@ -1608,7 +1625,7 @@ class _EntityCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 10.h),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: const [
           BoxShadow(
@@ -1631,20 +1648,7 @@ class _EntityCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 42.r,
-                      height: 42.r,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: PernitColors.primary.withValues(alpha: 0.09),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        leading,
-                        color: PernitColors.primary,
-                        size: 21.r,
-                      ),
-                    ),
+                    PernitIconDisc(leading),
                     SizedBox(width: 10.w),
                     Expanded(
                       child: Column(
@@ -1720,12 +1724,15 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = switch (status) {
-      'completed' || 'reserved' => PernitStatusBadgeTone.success,
+      'completed' => PernitStatusBadgeTone.success,
       'cancelled' => PernitStatusBadgeTone.danger,
       'in_progress' => PernitStatusBadgeTone.neutral,
       _ => PernitStatusBadgeTone.pending,
     };
-    return PernitStatusBadge(label: status, tone: tone);
+    return PernitStatusBadge(
+      label: orderStatusLabel(AppLocalizations.of(context)!, status),
+      tone: tone,
+    );
   }
 }
 
@@ -1736,13 +1743,11 @@ class _SmallInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(6.r),
-      ),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+    return Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
     );
   }
 }
@@ -1758,7 +1763,7 @@ class _EmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(

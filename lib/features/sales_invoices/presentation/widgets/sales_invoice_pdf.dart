@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../../core/helpers/display_decimal.dart';
 import '../../../../core/export/invoice_pdf.dart';
 import '../../../../core/helpers/json_helpers.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -10,7 +11,8 @@ Future<Uint8List> buildSalesInvoicePdf(
   AppLocalizations l10n,
   ByteData fontData,
 ) {
-  String money(String value) => '$value ${invoice.currencyCode}';
+  String money(String value) =>
+      '${displayDecimal(value)} ${invoice.currencyCode}';
 
   final totals = <(String, String)>[
     (l10n.salesInvoiceSubtotal, money(invoice.totalAmount)),
@@ -26,7 +28,10 @@ Future<Uint8List> buildSalesInvoicePdf(
     if (invoice.currencyCode != 'EGP') ...[
       if (invoice.exchangeRate case final rate?)
         (l10n.salesInvoiceExchangeRate, rate),
-      (l10n.salesInvoiceBaseNet, '${invoice.baseNetAmount} EGP'),
+      (
+        l10n.salesInvoiceBaseNet,
+        '${displayDecimal(invoice.baseNetAmount)} EGP',
+      ),
     ],
     if (invoice.paidAmount case final paid?)
       (l10n.salesInvoicePaid, money(paid)),
@@ -61,7 +66,7 @@ Future<Uint8List> buildSalesInvoicePdf(
         [
           line.description,
           line.quantityTons,
-          line.unitPrice ?? '—',
+          displayDecimal(line.unitPrice ?? '—'),
           money(line.netAmount),
         ],
     ],

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/extensions/navigation_extensions.dart';
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/localization/generated/app_localizations.dart';
+
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
-import '../../../../design_system/tokens/pernit_font_weights.dart';
+
 import '../bloc/auth_session_cubit.dart';
 import '../bloc/auth_session_state.dart';
 
@@ -19,9 +17,12 @@ class StartupScreen extends StatefulWidget {
 }
 
 class _StartupScreenState extends State<StartupScreen> {
+  late final Future<void> _brandDisplay;
+
   @override
   void initState() {
     super.initState();
+    _brandDisplay = Future<void>.delayed(const Duration(milliseconds: 850));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<AuthSessionCubit>().checkSession();
@@ -31,10 +32,16 @@ class _StartupScreenState extends State<StartupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return BlocListener<AuthSessionCubit, AuthSessionState>(
-      listener: (context, state) {
+      listenWhen: (_, state) =>
+          state is AuthSessionAuthenticated ||
+          state is AuthSessionUnauthenticated,
+      listener: (context, state) async {
+        await _brandDisplay;
+        if (!context.mounted ||
+            context.read<AuthSessionCubit>().state != state) {
+          return;
+        }
         switch (state) {
           case AuthSessionAuthenticated(session: final session):
             context.pushNamedAndRemoveAll(Routes.home, arguments: session.user);
@@ -45,41 +52,50 @@ class _StartupScreenState extends State<StartupScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: PernitColors.background,
+        backgroundColor: PernitColors.surface,
         body: SafeArea(
           child: Center(
-            child: Padding(
-              padding: EdgeInsets.all(28.r),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 68.r,
-                    height: 68.r,
-                    decoration: BoxDecoration(
-                      color: PernitColors.surface,
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(color: PernitColors.border),
-                    ),
-                    child: Icon(
-                      Icons.verified_user_outlined,
-                      color: PernitColors.primary,
-                      size: 34.r,
-                    ),
-                  ),
-                  verticalSpace(18),
-                  Text(
-                    l10n.appTitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: PernitColors.textStrong,
-                      fontWeight: PernitFontWeights.bold,
+                  Expanded(
+                    flex: 4,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: SizedBox(
+                          width: 320,
+                          child: Image.asset(
+                            'assets/branding/bield_logo.png',
+                            fit: BoxFit.contain,
+                            semanticLabel: 'Bield ERP',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  verticalSpace(20),
-                  SizedBox(
-                    width: 144.w,
-                    child: const LinearProgressIndicator(minHeight: 3),
+                  Center(
+                    child: SizedBox(
+                      width: 64,
+                      child: LinearProgressIndicator(
+                        minHeight: 2,
+                        borderRadius: BorderRadius.circular(1),
+                        color: PernitColors.primary,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 6,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                      child: Image.asset(
+                        'assets/branding/bield_silos.png',
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                   ),
                 ],
               ),

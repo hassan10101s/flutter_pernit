@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../../core/helpers/display_decimal.dart';
 import '../../../../core/export/invoice_pdf.dart';
 import '../../../../core/helpers/json_helpers.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -7,7 +8,7 @@ import '../../../../core/value_objects/erp_decimal.dart';
 import '../../domain/entities/purchase_invoice.dart';
 
 String purchaseAmount(String value) =>
-    ErpDecimal.tryParse(value)?.value ?? value;
+    displayDecimal(ErpDecimal.tryParse(value)?.value ?? value);
 
 String purchaseLineUnit(AppLocalizations l10n, PurchaseInvoiceLine line) =>
     switch (line.unitCode.trim().toLowerCase()) {

@@ -27,6 +27,9 @@ class ProductionSilo extends Equatable {
   final double? maxCapacityKg;
   final List<SiloStockLayer> stockLayers;
   final double? totalQuantityKg;
+  final double? consumableQuantityKg;
+  double get availableForProductionKg =>
+      consumableQuantityKg ?? totalQuantityKg ?? 0;
   final double? totalQuantityTon;
   final String? createdAt;
   final String? updatedAt;
@@ -44,6 +47,7 @@ class ProductionSilo extends Equatable {
     this.maxCapacityKg,
     this.stockLayers = const [],
     this.totalQuantityKg,
+    this.consumableQuantityKg,
     this.totalQuantityTon,
     this.createdAt,
     this.updatedAt,
@@ -63,6 +67,7 @@ class ProductionSilo extends Equatable {
     maxCapacityKg,
     stockLayers,
     totalQuantityKg,
+    consumableQuantityKg,
     totalQuantityTon,
     createdAt,
     updatedAt,

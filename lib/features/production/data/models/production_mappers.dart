@@ -34,8 +34,9 @@ ProductionOrder productionOrderFromJson(Map<String, dynamic> json) {
     id: readInt(json, const ['id']) ?? 0,
     orderNo: readString(json, 'order_no') ?? '',
     displayOrderNo: productionOrderDisplayNo(json),
-    productId: readInt(json, const ['product_name']) ?? 0,
+    productId: readInt(json, const ['product', 'product_name']) ?? 0,
     productName:
+        readString(json, 'product_name_display') ??
         readString(json, 'product_name_name') ??
         readString(json, 'product_name_label'),
     formulaId: readInt(json, const ['formula']) ?? 0,
@@ -65,9 +66,10 @@ ProductionMaterial productionMaterialFromJson(Map<String, dynamic> json) {
         readString(json, 'raw_material_name') ??
         readString(json, 'raw_material_detail') ??
         '',
-    quantityTons:
-        readString(json, 'required_quantity_kg') ??
-        readString(json, 'quantity_tons'),
+    quantityTons: json['required_quantity_kg'] == null
+        ? readString(json, 'quantity_tons')
+        : (double.parse(json['required_quantity_kg'].toString()) / 1000)
+              .toString(),
     createdAt: readDate(json, 'created_at'),
     updatedAt: readDate(json, 'updated_at'),
   );

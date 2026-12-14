@@ -92,6 +92,7 @@ class ProductQualityWorkflowCubit
             decisionVersion: current.currentRevision,
             lines: draft.lines,
             comments: draft.comments,
+            exclusions: draft.exclusions,
           );
     return _refreshAfter(result, workspace.productionOrderId);
   }
@@ -280,7 +281,7 @@ class _WorkspaceHeader extends StatelessWidget {
     padding: EdgeInsets.all(16.r),
     decoration: BoxDecoration(
       color: PernitColors.surface,
-      borderRadius: BorderRadius.circular(12.r),
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(color: PernitColors.borderMuted),
     ),
     child: Row(
@@ -559,6 +560,7 @@ class _DecisionForm extends StatefulWidget {
 
 class _DecisionFormState extends State<_DecisionForm> {
   final _comments = TextEditingController();
+  final _exclusions = <int, String>{};
   final Map<int, _EditableBatchDecision> _values = {};
   String _overallDecision = 'accepted';
 
@@ -580,6 +582,7 @@ class _DecisionFormState extends State<_DecisionForm> {
     _overallDecision =
         widget.workspace.currentDecision?.overallDecision ?? 'accepted';
     final isRevision = widget.workspace.currentDecision != null;
+    _exclusions.clear();
     _values
       ..clear()
       ..addEntries(
@@ -639,8 +642,7 @@ class _DecisionFormState extends State<_DecisionForm> {
                   ),
                 ),
               )
-            else
-              if (_values.isEmpty)
+            else if (_values.isEmpty)
               Padding(
                 padding: EdgeInsets.only(top: 10.h),
                 child: PernitInlineEmpty(
@@ -651,40 +653,53 @@ class _DecisionFormState extends State<_DecisionForm> {
             else ...[
               SizedBox(height: 12.h),
               DropdownButtonFormField<String>(
-              initialValue: _overallDecision,
-              decoration: InputDecoration(
-                labelText: l10n.qualityOverallDecision,
-              ),
-              items: _decisionItems(l10n),
-              onChanged: canSave && widget.workspace.currentDecision == null
-                  ? (value) => setState(() => _overallDecision = value!)
-                  : null,
-            ),
-            for (final batch in widget.workspace.batches)
-              if (_values[batch.id] case final value?) ...[
-                SizedBox(height: 16.h),
-                _BatchDecisionFields(
-                  batch: batch,
-                  value: value,
-                  enabled: canSave,
-                  onChanged: () => setState(() {}),
+                initialValue: _overallDecision,
+                decoration: InputDecoration(
+                  labelText: l10n.qualityOverallDecision,
                 ),
-              ],
-            SizedBox(height: 12.h),
-            TextField(
-              controller: _comments,
-              enabled: canSave,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: l10n.qualityComments),
-            ),
-            SizedBox(height: 16.h),
-            PernitButton(
-              label: widget.workspace.currentDecision == null
-                  ? l10n.qualityCreateDecision
-                  : l10n.qualityReviseDecision,
-              icon: Icons.save_outlined,
-              onPressed: canSave ? _submit : null,
-            ),
+                items: _decisionItems(l10n),
+                onChanged: canSave && widget.workspace.currentDecision == null
+                    ? (value) => setState(() => _overallDecision = value!)
+                    : null,
+              ),
+              for (final batch in widget.workspace.batches)
+                if (_values[batch.id] case final value?) ...[
+                  SizedBox(height: 16.h),
+                  _BatchDecisionFields(
+                    batch: batch,
+                    value: value,
+                    enabled: canSave,
+                    onChanged: () => setState(() {}),
+                  ),
+                ],
+              SizedBox(height: 12.h),
+              for (final sample in widget.workspace.samples.where(
+                (s) => s.status == 'pending',
+              ))
+                TextFormField(
+                  key: ValueKey((widget.workspace, sample.id)),
+                  enabled: canSave,
+                  decoration: InputDecoration(
+                    labelText: sample.sampleNo,
+                    helperText: l10n.prodPending,
+                    helperMaxLines: 2,
+                  ),
+                  onChanged: (v) => _exclusions[sample.id] = v.trim(),
+                ),
+              TextField(
+                controller: _comments,
+                enabled: canSave,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: l10n.qualityComments),
+              ),
+              SizedBox(height: 16.h),
+              PernitButton(
+                label: widget.workspace.currentDecision == null
+                    ? l10n.qualityCreateDecision
+                    : l10n.qualityReviseDecision,
+                icon: Icons.save_outlined,
+                onPressed: canSave ? _submit : null,
+              ),
             ],
           ],
         ),
@@ -694,6 +709,12 @@ class _DecisionFormState extends State<_DecisionForm> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
+    if (widget.workspace.samples.any(
+      (s) => s.status == 'pending' && (_exclusions[s.id] ?? '').isEmpty,
+    )) {
+      PernitFeedback.warning(context, l10n.prodPending);
+      return;
+    }
     final hasOutOfSpec = widget.workspace.samples.any(
       (sample) => sample.hasOutOfSpec,
     );
@@ -720,6 +741,7 @@ class _DecisionFormState extends State<_DecisionForm> {
             overallDecision: _overallDecision,
             lines: drafts,
             comments: _comments.text,
+            exclusions: Map.of(_exclusions),
           ),
         );
     if (saved && mounted) {

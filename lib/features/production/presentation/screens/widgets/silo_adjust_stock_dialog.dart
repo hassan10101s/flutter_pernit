@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/generated/app_localizations.dart';
@@ -19,6 +20,8 @@ Future<SiloAdjustmentDraft?> showSiloAdjustStockDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        icon: const Center(child: PernitIconDisc(Icons.tune_rounded)),
+        actionsOverflowButtonSpacing: 8,
         title: Text(l10n.productionAdjustStock),
         content: SingleChildScrollView(
           child: Column(
@@ -49,7 +52,9 @@ Future<SiloAdjustmentDraft?> showSiloAdjustStockDialog(
               SizedBox(height: 12.h),
               TextField(
                 controller: quantity,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
                   labelText: l10n.siloTransferQuantity,

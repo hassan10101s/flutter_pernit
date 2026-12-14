@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/helpers/display_decimal.dart';
 import '../../../../core/constants/permissions.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
@@ -352,19 +353,19 @@ class _InvoiceLineCard extends StatelessWidget {
               label: l10n.salesInvoiceUnitPrice,
               value: line.unitPrice == null
                   ? l10n.salesInvoiceNotPriced
-                  : '${line.unitPrice} $currencyCode',
+                  : '${displayDecimal(line.unitPrice!)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineNet,
-              value: '${line.netAmount} $currencyCode',
+              value: '${displayDecimal(line.netAmount)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineDiscount,
-              value: '${line.discountAmount} $currencyCode',
+              value: '${displayDecimal(line.discountAmount)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineTax,
-              value: '${line.taxAmount} $currencyCode',
+              value: '${displayDecimal(line.taxAmount)} $currencyCode',
             ),
           ],
         ),
@@ -396,57 +397,60 @@ class _InvoiceTotals extends StatelessWidget {
             SizedBox(height: 8.h),
             _InvoiceFact(
               label: l10n.salesInvoiceSubtotal,
-              value: '${invoice.totalAmount} ${invoice.currencyCode}',
+              value:
+                  '${displayDecimal(invoice.totalAmount)} ${invoice.currencyCode}',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceDiscount,
               value:
-                  '${invoice.discountAmount} ${invoice.currencyCode} '
+                  '${displayDecimal(invoice.discountAmount)} ${invoice.currencyCode} '
                   '(${invoice.discountPercentage}%)',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceTax,
               value:
-                  '${invoice.taxAmount} ${invoice.currencyCode} '
+                  '${displayDecimal(invoice.taxAmount)} ${invoice.currencyCode} '
                   '(${invoice.taxPercentage}%)',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceNet,
-              value: '${invoice.netAmount} ${invoice.currencyCode}',
+              value:
+                  '${displayDecimal(invoice.netAmount)} ${invoice.currencyCode}',
             ),
             if (invoice.status == 'posted') ...[
               if (invoice.paidAmount case final paid?)
                 _InvoiceFact(
                   label: l10n.salesInvoicePaid,
-                  value: '$paid ${invoice.currencyCode}',
+                  value: '${displayDecimal(paid)} ${invoice.currencyCode}',
                 ),
               if (invoice.creditedAmount case final credit?)
                 _InvoiceFact(
                   label: l10n.salesInvoiceCredits,
-                  value: '$credit ${invoice.currencyCode}',
+                  value: '${displayDecimal(credit)} ${invoice.currencyCode}',
                 ),
               if (invoice.outstandingAmount case final outstanding?)
                 _InvoiceFact(
                   label: l10n.salesInvoiceOutstanding,
-                  value: '$outstanding ${invoice.currencyCode}',
+                  value:
+                      '${displayDecimal(outstanding)} ${invoice.currencyCode}',
                 ),
             ],
             if (invoice.currencyCode != 'EGP') ...[
               _InvoiceFact(
                 label: l10n.salesInvoiceSubtotalEgp,
-                value: '${invoice.baseTotalAmount} EGP',
+                value: '${displayDecimal(invoice.baseTotalAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceDiscountEgp,
-                value: '${invoice.baseDiscountAmount} EGP',
+                value: '${displayDecimal(invoice.baseDiscountAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceTaxEgp,
-                value: '${invoice.baseTaxAmount} EGP',
+                value: '${displayDecimal(invoice.baseTaxAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceBaseNet,
-                value: '${invoice.baseNetAmount} EGP',
+                value: '${displayDecimal(invoice.baseNetAmount)} EGP',
               ),
             ],
           ],
@@ -465,7 +469,7 @@ class _InvoiceFact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 3.h),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -484,7 +488,16 @@ class _InvoiceFact extends StatelessWidget {
               child: Text(
                 value,
                 textAlign: TextAlign.end,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color:
+                      label ==
+                              AppLocalizations.of(
+                                context,
+                              )!.salesInvoiceOutstanding ||
+                          label == AppLocalizations.of(context)!.salesInvoiceNet
+                      ? PernitColors.primary
+                      : PernitColors.primaryDark,
+                ),
               ),
             ),
           ),

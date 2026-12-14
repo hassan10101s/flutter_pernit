@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 class DowntimeRecord extends Equatable {
   final int id;
+  final String operatorName;
   final String category;
   final String reason;
   final DateTime startedAt;
@@ -10,6 +11,7 @@ class DowntimeRecord extends Equatable {
 
   const DowntimeRecord({
     required this.id,
+    this.operatorName = '',
     required this.category,
     required this.reason,
     required this.startedAt,
@@ -20,6 +22,7 @@ class DowntimeRecord extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    operatorName,
     category,
     reason,
     startedAt,

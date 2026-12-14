@@ -57,7 +57,10 @@ class DioProductionOrderRemoteDataSource
         'ordering': '-created_at',
         if (query.search != null && query.search!.trim().isNotEmpty)
           'search': query.search!.trim(),
-        if (query.status != null && query.status!.trim().isNotEmpty)
+        'summary': 'true',
+        if (query.status == 'active')
+          'active': 'true'
+        else if (query.status != null && query.status!.trim().isNotEmpty)
           'status': query.status!.trim(),
       },
       cancelToken: _ordersToken,

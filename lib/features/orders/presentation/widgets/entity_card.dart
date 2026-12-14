@@ -1,4 +1,6 @@
+import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
@@ -30,34 +32,30 @@ class EntityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.only(bottom: 10.h),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8.r),
+
         child: Padding(
-          padding: EdgeInsets.all(12.r),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(leading, color: PernitColors.primary),
-                  SizedBox(width: 10.w),
+                  PernitIconDisc(leading),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Directionality(
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textDirection: TextDirection.ltr,
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(color: PernitColors.primaryDark),
                         ),
                         SizedBox(height: 3.h),
                         Text(
@@ -120,7 +118,10 @@ class StatusBadge extends StatelessWidget {
       'cancelled' => PernitStatusBadgeTone.danger,
       _ => PernitStatusBadgeTone.pending,
     };
-    return PernitStatusBadge(label: status, tone: tone);
+    return PernitStatusBadge(
+      label: orderStatusLabel(AppLocalizations.of(context)!, status),
+      tone: tone,
+    );
   }
 }
 
@@ -131,13 +132,11 @@ class SmallInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(6.r),
-      ),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+    return Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
     );
   }
 }
@@ -153,7 +152,7 @@ class EmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(

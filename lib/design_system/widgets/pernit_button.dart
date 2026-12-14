@@ -27,7 +27,7 @@ class PernitButton extends StatelessWidget {
     this.variant = PernitButtonVariant.filled,
     this.fullWidth = true,
     this.height = 52,
-    this.borderRadius = 8,
+    this.borderRadius = 12,
     this.tone = PernitButtonTone.primary,
   });
 
@@ -71,7 +71,7 @@ class PernitButton extends StatelessWidget {
 
     return SizedBox(
       width: fullWidth ? double.infinity : null,
-      height: height.h,
+      height: height.h.clamp(height * 0.93, height * 1.15).toDouble(),
       child: button,
     );
   }

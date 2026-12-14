@@ -37,7 +37,7 @@ class ScreenRecordFeatureSection extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: const [
           BoxShadow(

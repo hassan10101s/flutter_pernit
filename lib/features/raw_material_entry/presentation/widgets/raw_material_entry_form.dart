@@ -55,7 +55,7 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.border),
       ),
       child: Column(

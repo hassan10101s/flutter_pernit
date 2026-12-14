@@ -74,13 +74,13 @@ class _BarItem extends StatelessWidget {
     final isActive = isSelected && item.enabled;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10.r),
+      borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
         decoration: BoxDecoration(
           color: isActive ? PernitColors.primary : PernitColors.transparent,
-          borderRadius: BorderRadius.circular(10.r),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -94,7 +94,7 @@ class _BarItem extends StatelessWidget {
               offset: Offset(10.w, -8.h),
               child: Icon(
                 item.icon,
-                size: 20.r,
+                size: 20,
                 color: !item.enabled
                     ? PernitColors.textSubtle
                     : isActive
@@ -105,7 +105,8 @@ class _BarItem extends StatelessWidget {
             SizedBox(height: 2.h),
             Text(
               item.label,
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: !item.enabled

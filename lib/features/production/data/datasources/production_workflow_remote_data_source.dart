@@ -6,6 +6,13 @@ import '../../domain/production_workflow_domain.dart';
 import '../models/production_workflow_mappers.dart';
 
 abstract class ProductionWorkflowRemoteDataSource {
+  Future<Map<String, dynamic>> getPacking({int? id});
+  Future<void> postPacking(
+    int? id,
+    String action,
+    Map<String, dynamic> data,
+    String key,
+  );
   Future<Map<String, dynamic>> getOrder(int id);
   Future<Map<String, dynamic>> getWorkflow(int id);
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> data);
@@ -54,6 +61,33 @@ class DioProductionWorkflowRemoteDataSource
   final Map<ProductionWorkflowLookupType, CancelToken> _lookupTokens = {};
 
   DioProductionWorkflowRemoteDataSource(this._dio);
+  @override
+  Future<Map<String, dynamic>> getPacking({int? id}) async {
+    final path = ApiConstants.packingSilos;
+    return _map(
+      (await _dio.get<dynamic>(id == null ? path : '$path$id/history/')).data,
+    );
+  }
+
+  @override
+  Future<void> postPacking(
+    int? id,
+    String action,
+    Map<String, dynamic> data,
+    String key,
+  ) async {
+    final path = ApiConstants.packingSilos;
+    await _dio.post<dynamic>(
+      id == null ? path : '$path$id/$action/',
+      data: data,
+      options: Options(
+        extra: {
+          IdempotencyInterceptor.requiredExtraKey: true,
+          IdempotencyInterceptor.valueExtraKey: key,
+        },
+      ),
+    );
+  }
 
   @override
   Future<Map<String, dynamic>> getOrder(int id) async {
@@ -111,6 +145,8 @@ class DioProductionWorkflowRemoteDataSource
       endpoint,
       queryParameters: {
         'page': 1,
+        if (type == ProductionWorkflowLookupType.packageSpecs)
+          'is_active': 'true',
         if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
         if (type == ProductionWorkflowLookupType.formulas) 'status': 'approved',
         if (productId != null &&

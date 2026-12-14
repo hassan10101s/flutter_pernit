@@ -21,6 +21,10 @@ class ProductionWorkflowOrder extends Equatable {
   final int warehouseId;
   final String warehouseName;
   final String plannedQuantityKg;
+  final String acceptedTons;
+  final String rejectedTons;
+  final String heldTons;
+  final double packingFilledKg, packingRemainingKg;
   final String outputMode;
   final String status;
   final String runtimeStatus;
@@ -47,7 +51,12 @@ class ProductionWorkflowOrder extends Equatable {
     required this.warehouseId,
     required this.warehouseName,
     required this.plannedQuantityKg,
+    this.acceptedTons = '0',
+    this.rejectedTons = '0',
+    this.heldTons = '0',
     this.outputMode = 'packed',
+    this.packingFilledKg = 0,
+    this.packingRemainingKg = 0,
     required this.status,
     required this.runtimeStatus,
     required this.totalDeliveredKg,
@@ -80,7 +89,12 @@ class ProductionWorkflowOrder extends Equatable {
     warehouseId,
     warehouseName,
     plannedQuantityKg,
+    acceptedTons,
+    rejectedTons,
+    heldTons,
     outputMode,
+    packingFilledKg,
+    packingRemainingKg,
     status,
     runtimeStatus,
     totalDeliveredKg,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -29,7 +30,7 @@ class QualityAnalysisSamplesCard extends StatelessWidget {
       key: const ValueKey('qualityAnalysisSamplesCard'),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: [
           BoxShadow(
@@ -47,18 +48,9 @@ class QualityAnalysisSamplesCard extends StatelessWidget {
             padding: EdgeInsets.all(14.r),
             child: Row(
               children: [
-                Container(
-                  width: 44.r,
-                  height: 44.r,
-                  decoration: BoxDecoration(
-                    color: PernitColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Icon(
-                    Icons.biotech_outlined,
-                    color: PernitColors.primary,
-                    size: 24.r,
-                  ),
+                const PernitIconDisc(
+                  Icons.biotech_outlined,
+                  color: PernitColors.violet,
                 ),
                 SizedBox(width: 11.w),
                 Expanded(

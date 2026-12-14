@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../tokens/pernit_colors.dart';
+import '../widgets/pernit_icon_disc.dart';
 
 class PernitErrorView extends StatelessWidget {
   final String message;
@@ -23,9 +24,9 @@ class PernitErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const PernitIconDisc(
               Icons.error_outline_rounded,
-              size: 54.r,
+              size: 68,
               color: PernitColors.danger,
             ),
             SizedBox(height: 12.h),

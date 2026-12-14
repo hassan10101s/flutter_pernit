@@ -243,9 +243,7 @@ class _StrictQualityCard extends StatelessWidget {
         if (!isWorking && (hasSample || sampleAction?.allowed == true))
           'sample',
         if (!isWorking && hasSample) 'laboratory_tests',
-        if (!isWorking &&
-            testsComplete &&
-            decisionAction?.allowed == true)
+        if (!isWorking && testsComplete && decisionAction?.allowed == true)
           'quality_acceptance',
       },
       onAction:
@@ -322,9 +320,8 @@ class _StrictQualityCard extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
-      builder: (_) => _AdditionalSampleConfirmationSheet(
-        sampleCount: batchSamples.length,
-      ),
+      builder: (_) =>
+          _AdditionalSampleConfirmationSheet(sampleCount: batchSamples.length),
     );
     if (confirmed == true && context.mounted) {
       await _takeSample(context);
@@ -440,9 +437,9 @@ class _AdditionalSampleConfirmationSheet extends StatelessWidget {
               child: Text(
                 l10n.rawQualitySampleCountConfirmation(sampleCount),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: PernitColors.textMuted,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: PernitColors.textMuted),
               ),
             ),
             PernitButton(
@@ -807,7 +804,7 @@ class _EmptyQualityState extends StatelessWidget {
           padding: EdgeInsets.all(24.r),
           decoration: BoxDecoration(
             color: PernitColors.surface,
-            borderRadius: BorderRadius.circular(8.r),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: PernitColors.borderMuted),
           ),
           child: Column(

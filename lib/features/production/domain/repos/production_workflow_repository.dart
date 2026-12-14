@@ -1,3 +1,4 @@
+import '../entities/packing.dart';
 import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/pagination/paginated_page.dart';
@@ -19,6 +20,14 @@ typedef ProductionMaterialAvailability = ({
 });
 
 abstract class ProductionWorkflowRepository {
+  Future<ApiResult<PackingBoard>> packingBoard();
+  Future<ApiResult<List<PackingEvent>>> packingHistory(int id);
+  Future<ApiResult<bool>> packingWrite(
+    int? id,
+    String action,
+    Map<String, dynamic> data,
+    String key,
+  );
   Future<ApiResult<ProductionWorkflowOrder>> loadOrder(int id);
   Future<ApiResult<WorkflowInfo>> loadWorkflow(int id);
   Future<ApiResult<ProductionWorkflowOrder>> createOrder(

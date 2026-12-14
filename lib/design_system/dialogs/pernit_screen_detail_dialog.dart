@@ -158,7 +158,7 @@ class _PernitScreenDetailDialogState extends State<PernitScreenDetailDialog> {
                     label: Text(l10n.screenAddAction),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8.r),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -309,7 +309,7 @@ class _PernitScreenDetailDialogState extends State<PernitScreenDetailDialog> {
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+        borderRadius: BorderRadius.vertical(top: const Radius.circular(24)),
       ),
       clipBehavior: Clip.antiAlias,
       builder: (sheetContext) => Padding(
@@ -486,15 +486,18 @@ class _RecordListTile extends StatelessWidget {
         padding: EdgeInsetsDirectional.only(end: 16.w),
         decoration: BoxDecoration(
           color: PernitColors.danger,
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(14),
         ),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+        child: const Icon(
+          Icons.delete_outline,
+          color: PernitColors.textInverse,
+        ),
       ),
       child: Container(
         padding: EdgeInsets.all(12.r),
         decoration: BoxDecoration(
           color: PernitColors.background,
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: PernitColors.border),
         ),
         child: Row(
@@ -608,7 +611,7 @@ class _InlineRecordEditorState extends State<_InlineRecordEditor> {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: PernitColors.primary, width: 1.2),
       ),
       child: Column(

@@ -35,10 +35,77 @@ class PernitApp extends StatelessWidget {
             colorScheme: ColorScheme.fromSeed(
               seedColor: PernitColors.primary,
               brightness: Brightness.light,
+              primary: PernitColors.primary,
+              onPrimary: PernitColors.textInverse,
+              surface: PernitColors.surface,
+              onSurface: PernitColors.textStrong,
+              outlineVariant: PernitColors.borderMuted,
+              error: PernitColors.danger,
+            ),
+            dividerTheme: const DividerThemeData(
+              color: PernitColors.borderMuted,
+              thickness: 1,
+              space: 1,
+            ),
+            cardTheme: const CardThemeData(
+              color: PernitColors.surface,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: PernitColors.borderMuted),
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+              ),
+            ),
+            listTileTheme: ListTileThemeData(
+              titleTextStyle: textTheme.titleSmall?.copyWith(
+                color: PernitColors.primaryDark,
+              ),
+              subtitleTextStyle: textTheme.bodySmall?.copyWith(
+                color: PernitColors.textMuted,
+                height: 1.55,
+              ),
+              iconColor: PernitColors.textMuted,
+              horizontalTitleGap: 12,
+            ),
+            bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: PernitColors.surface,
+              surfaceTintColor: PernitColors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+            ),
+            dialogTheme: const DialogThemeData(
+              backgroundColor: PernitColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(20)),
+              ),
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: PernitColors.border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            expansionTileTheme: const ExpansionTileThemeData(
+              shape: Border(),
+              collapsedShape: Border(),
+              iconColor: PernitColors.primary,
+              collapsedIconColor: PernitColors.textMuted,
             ),
             scaffoldBackgroundColor: PernitColors.background,
             appBarTheme: AppBarTheme(
               centerTitle: false,
+              shape: const Border(
+                bottom: BorderSide(color: PernitColors.borderMuted),
+              ),
               elevation: 0,
               scrolledUnderElevation: 0,
               backgroundColor: PernitColors.surface,
@@ -51,6 +118,24 @@ class PernitApp extends StatelessWidget {
             ),
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
+              prefixIconColor: WidgetStateColor.resolveWith(
+                (states) => states.contains(WidgetState.error)
+                    ? PernitColors.danger
+                    : states.contains(WidgetState.focused)
+                    ? PernitColors.primary
+                    : PernitColors.textMuted,
+              ),
+              floatingLabelStyle: textTheme.bodyMedium?.copyWith(
+                color: PernitColors.primary,
+              ),
+              errorMaxLines: 3,
+              errorStyle: textTheme.bodySmall?.copyWith(
+                color: PernitColors.danger,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 15,
+              ),
               fillColor: PernitColors.surface,
               labelStyle: textTheme.bodyMedium?.copyWith(
                 color: PernitColors.textMuted,
@@ -59,7 +144,15 @@ class PernitApp extends StatelessWidget {
                 color: PernitColors.textMuted,
               ),
               border: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(8)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+              ),
+              enabledBorder: const OutlineInputBorder(
+                borderSide: BorderSide(color: PernitColors.border),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+              ),
+              focusedBorder: const OutlineInputBorder(
+                borderSide: BorderSide(color: PernitColors.primary, width: 2),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
             ),
             navigationBarTheme: NavigationBarThemeData(

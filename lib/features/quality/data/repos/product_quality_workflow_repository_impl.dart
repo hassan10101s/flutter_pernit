@@ -39,6 +39,8 @@ class ProductQualityWorkflowRepositoryImpl
       await _remote.createDecision({
         'production_order': draft.productionOrderId,
         'overall_decision': draft.overallDecision,
+        if (draft.exclusions.isNotEmpty)
+          'excluded_pending_samples': _excluded(draft.exclusions),
         'batch_lines': draft.lines.map(linePayload).toList(growable: false),
         if (draft.comments.trim().isNotEmpty) 'comments': draft.comments.trim(),
       }),
@@ -49,6 +51,7 @@ class ProductQualityWorkflowRepositoryImpl
   Future<ApiResult<ProductQualityDecision>> reviseDecision({
     required int decisionId,
     required int decisionVersion,
+    Map<int, String> exclusions = const {},
     required List<QualityDecisionBatchDraft> lines,
     String comments = '',
   }) => _validated(
@@ -59,6 +62,8 @@ class ProductQualityWorkflowRepositoryImpl
     () async => decisionFromJson(
       await _remote.reviseDecision(decisionId, {
         'decision_version': decisionVersion,
+        if (exclusions.isNotEmpty)
+          'excluded_pending_samples': _excluded(exclusions),
         'batch_lines': lines.map(linePayload).toList(growable: false),
         if (comments.trim().isNotEmpty) 'comments': comments.trim(),
       }),
@@ -133,3 +138,8 @@ class ProductQualityWorkflowRepositoryImpl
     }
   }
 }
+
+List<Map<String, Object>> _excluded(Map<int, String> exclusions) => [
+  for (final item in exclusions.entries)
+    {'sample': item.key, 'reason': item.value.trim()},
+];

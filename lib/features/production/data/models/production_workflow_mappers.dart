@@ -19,6 +19,11 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
     warehouseId: parseInt(json['warehouse_finished_goods']) ?? 0,
     warehouseName: _display(json['warehouse_finished_goods_detail']),
     plannedQuantityKg: _text(json['planned_quantity_kg']),
+    acceptedTons: _text(json['accepted_quantity'] ?? 0),
+    rejectedTons: _text(json['rejected_quantity'] ?? 0),
+    heldTons: _text(json['quarantine_quantity'] ?? 0),
+    packingFilledKg: _kg(json['packing_filled_kg'] ?? 0),
+    packingRemainingKg: _kg(json['packing_remaining_kg'] ?? 0),
     outputMode: _nullableText(json['output_mode']) ?? 'packed',
     status: _text(json['status']),
     runtimeStatus: _text(json['runtime_status']),
@@ -33,6 +38,9 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
             code: _text(item['code']),
             name: _text(item['name']),
             rawMaterialId: parseInt(item['current_raw_material']),
+            physicalKg: _text(
+              item['physical_quantity_kg'] ?? item['available_quantity_kg'],
+            ),
             availableQuantityKg: _text(item['available_quantity_kg']),
           ),
         )
@@ -47,7 +55,7 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
       json['finished_goods_batches'],
     ).map(parseBatchSummary).toList(growable: false),
     downtimes: _maps(
-      json['downtime_records'],
+      json['downtimes'] ?? json['downtime_records'],
     ).map(parseDowntime).toList(growable: false),
   );
 }
@@ -107,17 +115,21 @@ ProductionConsumption parseConsumption(Map<String, dynamic> json) {
 ProductionBatchSummary parseBatchSummary(Map<String, dynamic> json) =>
     ProductionBatchSummary(
       id: parseInt(json['id']) ?? 0,
+      ownerOrder: parseInt(json["production_order"]),
+      shareKg: _nullableText(json["order_share_kg"]),
       batchCode: _text(json['batch_code']),
+      weightKg: _text(json['received_weight_kg'] ?? 0),
       bagCount: parseInt(json['total_bags']) ?? 0,
       qcStatus: _text(json['qc_status']),
     );
 
 DowntimeRecord parseDowntime(Map<String, dynamic> json) => DowntimeRecord(
   id: parseInt(json['id']) ?? 0,
+  operatorName: _text(json['stopped_by_name']),
   category: _text(json['category']),
   reason: _text(json['reason']),
-  startedAt: _date(json['started_at']) ?? DateTime(0),
-  endedAt: _date(json['ended_at']),
+  startedAt: _date(json['stopped_at'] ?? json['started_at']) ?? DateTime(0),
+  endedAt: _date(json['resumed_at'] ?? json['ended_at']),
   durationSeconds: parseInt(json['duration_seconds']),
 );
 
@@ -158,7 +170,9 @@ ProductionLookup parseLookup(
   return ProductionLookup(
     id: parseInt(json['id']) ?? 0,
     label: label,
-    subtitle: _nullableText(json['short_code'] ?? json['code']),
+    subtitle: _nullableText(
+      json['package_weight_kg'] ?? json['short_code'] ?? json['code'],
+    ),
   );
 }
 
@@ -217,3 +231,69 @@ String? _nullableText(Object? value) {
 }
 
 DateTime? _date(Object? value) => DateTime.tryParse(_text(value));
+double _kg(dynamic v) => double.parse(v.toString());
+PackingBoard parsePacking(Map<String, dynamic> json) => (
+  create: json['can_create'] == true,
+  fill: json['can_fill'] == true,
+  draw: json['can_draw'] == true,
+  warehouses: [
+    for (final w in _maps(json['warehouses']))
+      (id: w['id'] as int, name: _text(w['name'])),
+  ],
+  orders: [
+    for (final o in _maps(json['orders']))
+      (
+        id: o['id'] as int,
+        label: _text(o['label']),
+        line: _text(o['line']),
+        product: _text(o['product']),
+        productId: o['product_id'] as int,
+        warehouse: o['warehouse'] as int,
+        kg: _kg(o['kg']),
+      ),
+  ],
+  specs: [
+    for (final p in _maps(json['packages']))
+      (
+        id: p['id'] as int,
+        productId: p['product_id'] as int,
+        name: _text(p['name']),
+        kg: _text(p['package_weight_kg']),
+      ),
+  ],
+  silos: [
+    for (final s in _maps(json['silos']))
+      PackingBin(
+        id: s['id'],
+        warehouse: s['warehouse'],
+        revision: s['revision'],
+        productId: s['product_id'],
+        name: _text(s['name']),
+        code: _text(s['code']),
+        warehouseName: _text(s['warehouse_name']),
+        product: _text(s['product']),
+        capacity: _kg(s['capacity_kg']),
+        layers: [
+          for (final row in _maps(s['layers']))
+            (
+              id: row['id'] as int,
+              orderId: row['order_id'] as int,
+              order: _text(row['order']),
+              kg: _kg(row['kg']),
+            ),
+        ],
+      ),
+  ],
+);
+List<PackingEvent> parsePackingEvents(Map<String, dynamic> json) => [
+  for (final e in _maps(json['events']))
+    (
+      order: _text(e['order']),
+      orderId: e['order_id'] as int,
+      at: _text(e['at']),
+      actor: _text(e['operator']),
+      kind: _text(e['kind']),
+      reference: _text(e['reference']),
+      kg: _kg(e['kg']),
+    ),
+];

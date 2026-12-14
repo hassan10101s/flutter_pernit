@@ -90,7 +90,7 @@ class _LoadingTile extends StatelessWidget {
       height: 254,
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderSoft),
         boxShadow: const [
           BoxShadow(
@@ -196,7 +196,7 @@ class _StatePanel extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderSoft),
       ),
       child: Column(

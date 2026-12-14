@@ -34,7 +34,7 @@ class HomeDesktopMenu extends StatelessWidget {
     return Container(
       width: 276.w.clamp(244, 304).toDouble(),
       color: PernitColors.surface,
-      padding: EdgeInsets.fromLTRB(14.w, 16.h, 14.w, 14.h),
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -43,7 +43,7 @@ class HomeDesktopMenu extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               itemCount: sections.length,
-              separatorBuilder: (_, _) => verticalSpace(6),
+              separatorBuilder: (_, _) => const SizedBox(height: 4),
               itemBuilder: (context, index) {
                 final section = sections[index];
                 return _DesktopMenuItem(
@@ -75,28 +75,28 @@ class _MenuBrand extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return Container(
-      padding: EdgeInsets.all(14.r),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: PernitColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: PernitColors.primary.withValues(alpha: 0.16)),
       ),
       child: Row(
         children: [
           Container(
-            width: 42.r,
-            height: 42.r,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
               color: PernitColors.primary,
-              borderRadius: BorderRadius.circular(8.r),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               Icons.grid_view_rounded,
               color: PernitColors.surface,
-              size: 22.r,
+              size: 22,
             ),
           ),
-          horizontalSpace(10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               l10n.appTitle,
@@ -138,17 +138,17 @@ class _DesktopMenuItem extends StatelessWidget {
       child: Material(
         color: PernitColors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
               color: selected
-                  ? PernitColors.primary.withValues(alpha: 0.1)
+                  ? PernitColors.primarySurface
                   : PernitColors.transparent,
-              borderRadius: BorderRadius.circular(8.r),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected
                     ? PernitColors.primary.withValues(alpha: 0.18)
@@ -157,23 +157,12 @@ class _DesktopMenuItem extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 34.r,
-                  height: 34.r,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? PernitColors.surface
-                        : PernitColors.background,
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: PernitColors.border),
-                  ),
-                  child: Icon(icon, color: foreground, size: 19.r),
-                ),
-                horizontalSpace(10),
+                Icon(icon, color: foreground, size: 22),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 14.sp.clamp(12, 16).toDouble(),

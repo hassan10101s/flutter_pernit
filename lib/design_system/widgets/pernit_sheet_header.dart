@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../tokens/pernit_colors.dart';
 import 'pernit_action_icon_button.dart';
 
 class PernitSheetHeader extends StatelessWidget {
@@ -26,13 +27,19 @@ class PernitSheetHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: PernitColors.primaryDark,
+                ),
+              ),
               ?subtitle,
             ],
           ),
         ),
         PernitActionIconButton(
           icon: Icons.close_rounded,
+          variant: PernitIconButtonVariant.filledTonal,
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: canClose ? () => Navigator.of(context).pop() : null,
         ),

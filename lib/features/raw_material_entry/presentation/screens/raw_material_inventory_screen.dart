@@ -1,6 +1,11 @@
+import '../../../../core/errors/api_result.dart';
+import '../../../production/presentation/screens/widgets/silo_visual.dart';
+import '../../../production/domain/entities/production_silo.dart';
+import '../../../production/presentation/silo_mass_formatter.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -24,6 +29,7 @@ import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../bloc/raw_material_inventory_cubit.dart';
 import '../bloc/raw_material_inventory_state.dart';
 import '../widgets/inventory_pdf_fab.dart';
+import '../widgets/inventory_summary.dart';
 import '../widgets/raw_material_workflow_card.dart';
 
 class RawMaterialInventoryScreen extends StatelessWidget {
@@ -67,32 +73,42 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _InventoryHeader(state: state),
+            if (_selectedTab != 3)
+              InventorySummary(
+                count: l10n.rawInventoryCurrentCount(state.stockTotalCount),
+                lastLoaded: state.lastLoadedAt,
+                warning: state.stockWasTruncated
+                    ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
+                    : null,
+              ),
             Expanded(
               child: Stack(
                 children: [
-                  RefreshIndicator(
-                    onRefresh: cubit.load,
-                    child: switch (state) {
-                      RawMaterialInventoryLoading(
-                        :final entries,
-                        :final stockItems,
-                      )
-                          when entries.isEmpty && stockItems.isEmpty =>
-                        const _InventoryLoadingList(),
-                      _ => switch (_selectedTab) {
-                        0 => _CurrentStockTab(state: state),
-                        1 => _RawMaterialReceivingTab(
-                          state: state,
-                          cubit: cubit,
-                        ),
-                        _ => _RawMaterialManualMovementTab(
-                          state: state,
-                          cubit: cubit,
-                        ),
+                  if (_selectedTab == 3)
+                    const _StorageSilosTab()
+                  else
+                    RefreshIndicator(
+                      onRefresh: cubit.load,
+                      child: switch (state) {
+                        RawMaterialInventoryLoading(
+                          :final entries,
+                          :final stockItems,
+                        )
+                            when entries.isEmpty && stockItems.isEmpty =>
+                          const _InventoryLoadingList(),
+                        _ => switch (_selectedTab) {
+                          0 => _CurrentStockTab(state: state),
+                          1 => _RawMaterialReceivingTab(
+                            state: state,
+                            cubit: cubit,
+                          ),
+                          _ => _RawMaterialManualMovementTab(
+                            state: state,
+                            cubit: cubit,
+                          ),
+                        },
                       },
-                    },
-                  ),
+                    ),
                   if (_selectedTab == 0)
                     PositionedDirectional(
                       end: 16.w,
@@ -204,61 +220,9 @@ class _RawBottomBar extends StatelessWidget {
           icon: Icons.swap_horiz_rounded,
           label: l10n.rawInventoryManualMovementTab,
         ),
-      ],
-    );
-  }
-}
-
-class _InventoryHeader extends StatelessWidget {
-  final RawMaterialInventoryState state;
-
-  const _InventoryHeader({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final count = state.stockTotalCount;
-    final loadedStr = state.lastLoadedAt != null
-        ? DateFormat('HH:mm').format(state.lastLoadedAt!)
-        : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (state.stockWasTruncated)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: Text(
-              l10n.inventoryTruncatedWarning(state.stockTotalCount),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: PernitColors.warning),
-            ),
-          ),
-        Padding(
-          padding: EdgeInsets.only(bottom: 8.h),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.rawInventoryCurrentCount(count),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PernitColors.textMuted,
-                  ),
-                ),
-              ),
-              if (loadedStr != null)
-                Padding(
-                  padding: EdgeInsets.only(right: 8.w),
-                  child: Text(
-                    '${l10n.inventoryLastLoaded}: $loadedStr',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: PernitColors.textSubtle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        PernitBottomSegmentedBarItem(
+          icon: Icons.storage_rounded,
+          label: l10n.rawSilosTab,
         ),
       ],
     );
@@ -289,7 +253,7 @@ class _CurrentStockTab extends StatelessWidget {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.only(bottom: 76.h),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 84),
       children: [
         for (final warehouse in byWarehouse.entries) ...[
           _WarehouseStockCard(
@@ -330,7 +294,7 @@ class _WarehouseStockCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -340,10 +304,7 @@ class _WarehouseStockCard extends StatelessWidget {
             padding: EdgeInsets.all(12.r),
             child: Row(
               children: [
-                const Icon(
-                  Icons.warehouse_outlined,
-                  color: PernitColors.primary,
-                ),
+                const PernitIconDisc(Icons.warehouse_outlined, size: 36),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
@@ -385,73 +346,33 @@ class _StockRow extends StatelessWidget {
     return InkWell(
       onTap: () => _openRawMovementHistorySheet(context, item),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.rawMaterialName),
-                  SizedBox(height: 2.h),
-                  Wrap(
-                    spacing: 6.w,
-                    runSpacing: 4.h,
-                    children: [
-                      _DetailChip(
-                        label:
-                            '${l10n.inventoryTotal}: ${inTons(item.quantity)}',
-                      ),
-                      _DetailChip(
-                        label:
-                            '${l10n.inventoryAvailable}: ${inTons(item.availableQuantity)}',
-                        color: PernitColors.success,
-                      ),
-                      _DetailChip(
-                        label:
-                            '${l10n.inventoryReserved}: ${inTons(item.reservedQuantity)}',
-                        color: PernitColors.warning,
-                      ),
-                    ],
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.rawMaterialName,
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: PernitColors.textMuted,
+                ),
+              ],
             ),
-            Directionality(
-              textDirection: ui.TextDirection.ltr,
-              child: Text(
-                inTons(item.availableQuantity),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: PernitColors.success),
-              ),
+            const SizedBox(height: 8),
+            StockQuantities(
+              total: inTons(item.quantity),
+              available: inTons(item.availableQuantity),
+              reserved: inTons(item.reservedQuantity),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailChip extends StatelessWidget {
-  final String label;
-  final Color? color;
-
-  const _DetailChip({required this.label, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: (color ?? PernitColors.textSubtle).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4.r),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9.sp,
-          color: color ?? PernitColors.textSubtle,
         ),
       ),
     );
@@ -588,7 +509,7 @@ class _RawMovementTile extends StatelessWidget {
       padding: EdgeInsets.all(10.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -624,12 +545,14 @@ class _RawMovementTile extends StatelessWidget {
             runSpacing: 4.h,
             children: [
               if (createdAt != null)
-                _DetailChip(label: '${l10n.inventoryMovementTime}: $createdAt'),
-              _DetailChip(
+                InventoryDetail(
+                  label: '${l10n.inventoryMovementTime}: $createdAt',
+                ),
+              InventoryDetail(
                 label:
                     '${l10n.inventoryMovementUser}: ${movement.userName ?? '-'}',
               ),
-              _DetailChip(
+              InventoryDetail(
                 label:
                     '${l10n.inventoryMovementReference}: ${_referenceLabel(l10n, movement.referenceType, movement.referenceId)}',
               ),
@@ -684,7 +607,7 @@ class _RawMaterialManualMovementTabState
           padding: EdgeInsets.all(12.r),
           decoration: BoxDecoration(
             color: PernitColors.surface,
-            borderRadius: BorderRadius.circular(8.r),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: PernitColors.borderMuted),
           ),
           child: Column(
@@ -1618,7 +1541,7 @@ class _ScaleImagePicker extends StatelessWidget {
         padding: EdgeInsets.all(10.r),
         decoration: BoxDecoration(
           color: PernitColors.surface,
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: image == null ? PernitColors.warning : PernitColors.success,
           ),
@@ -1681,7 +1604,7 @@ class _InventoryEmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -1736,4 +1659,159 @@ T? _validDropdownValue<T>(T? value, Iterable<T> allowedValues) {
     }
   }
   return matches == 1 ? value : null;
+}
+
+class _StorageSilosTab extends StatefulWidget {
+  const _StorageSilosTab();
+  @override
+  State<_StorageSilosTab> createState() => _StorageSilosTabState();
+}
+
+class _StorageSilosTabState extends State<_StorageSilosTab> {
+  late Future<ApiResult<List<LookupOption>>> result;
+  @override
+  void initState() {
+    super.initState();
+    result = context.read<RawMaterialInventoryCubit>().fetchSiloBalances();
+  }
+
+  Future<void> refresh() async {
+    setState(() {
+      result = context.read<RawMaterialInventoryCubit>().fetchSiloBalances();
+    });
+    await result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return FutureBuilder(
+      future: result,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final response = snapshot.data;
+        if (response is! ApiSuccess<List<LookupOption>>) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (response is ApiFailure<List<LookupOption>>)
+                  Text(
+                    FailureMessageLocalizer.messageForFailure(
+                      l,
+                      response.failure,
+                    ),
+                  ),
+                TextButton.icon(
+                  onPressed: refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l.commonRetry),
+                ),
+              ],
+            ),
+          );
+        }
+        final list = response.data;
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(14),
+            itemCount: list.isEmpty ? 1 : list.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (context, index) => list.isEmpty
+                ? Center(child: Text(l.rawSilosEmpty))
+                : RawSiloCard(item: list[index]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class RawSiloCard extends StatelessWidget {
+  final LookupOption item;
+  const RawSiloCard({super.key, required this.item});
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final available = double.tryParse(item.availableQuantity ?? '');
+    final layers = item.layers;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(item.label, style: Theme.of(context).textTheme.titleMedium),
+            if (item.subtitle != null) Text(item.subtitle!),
+            const SizedBox(height: 8),
+            SiloVisual.storage(
+              material: layers.isEmpty ? '—' : layers.first.material,
+              stockKg: double.tryParse(item.metadata['physical'] ?? ''),
+              capacityKg: double.tryParse(item.metadata['capacity'] ?? ''),
+              layersData: [
+                for (final row in layers)
+                  SiloStockLayer(
+                    id: row.id,
+                    silo: item.id,
+                    sourceType: 'receipt',
+                    receiptBatchCode: row.batch,
+                    receivedQuantityKg: row.kg,
+                    availableQuantityKg: row.kg,
+
+                    isLegacy: false,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: Text(l.prodAvailable)),
+                Text(
+                  available == null
+                      ? '—'
+                      : '${formatSiloTons(available)} ${l.ton}',
+                  style: TextStyle(
+                    color: PernitColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            if (layers.isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(l.siloStockLayers),
+                children: [
+                  for (final layer in layers)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${layer.batch ?? ''} #${layer.id}',
+                        textDirection: ui.TextDirection.ltr,
+                      ),
+                      subtitle: Text(
+                        [
+                          if (!layer.eligible) l.rawLayerBlocked,
+                          if (layer.expiry != null)
+                            '${l.entryExpiryDate} ${layer.expiry}',
+                        ].join(' • '),
+                        style: TextStyle(
+                          color: layer.eligible ? null : PernitColors.danger,
+                        ),
+                      ),
+                      trailing: Text('${formatSiloTons(layer.kg)} ${l.ton}'),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

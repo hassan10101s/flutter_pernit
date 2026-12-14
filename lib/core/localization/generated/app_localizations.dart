@@ -539,8 +539,26 @@ abstract class AppLocalizations {
   /// No description provided for @loginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to continue to the Pernit ERP workspace.'**
+  /// **'Sign in to your company.'**
   String get loginSubtitle;
+
+  /// No description provided for @allSections.
+  ///
+  /// In en, this message translates to:
+  /// **'All sections'**
+  String get allSections;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
 
   /// No description provided for @usernameLabel.
   ///
@@ -2011,6 +2029,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The vehicle was released and the receiving workflow was completed.'**
   String get rawReceivingReleaseSuccess;
+
+  /// No description provided for @rawSilosTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Silos'**
+  String get rawSilosTab;
+
+  /// No description provided for @rawSilosEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No raw material storage silos'**
+  String get rawSilosEmpty;
+
+  /// No description provided for @rawLayerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable for withdrawal'**
+  String get rawLayerBlocked;
 
   /// No description provided for @rawInventoryCurrentTab.
   ///
@@ -4328,10 +4364,196 @@ abstract class AppLocalizations {
   /// **'Actual measured weight'**
   String get productionActualQuantity;
 
+  /// No description provided for @packShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Order share'**
+  String get packShare;
+
+  /// No description provided for @packAllocated.
+  ///
+  /// In en, this message translates to:
+  /// **'All available output has been recorded'**
+  String get packAllocated;
+
+  /// No description provided for @packTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing silos'**
+  String get packTitle;
+
+  /// No description provided for @packHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill from production and receive bulk or packaged output'**
+  String get packHint;
+
+  /// No description provided for @packInside.
+  ///
+  /// In en, this message translates to:
+  /// **'In silos'**
+  String get packInside;
+
+  /// No description provided for @packFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Release line'**
+  String get packFinish;
+
+  /// No description provided for @packFinishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'End filling and free the line for another order. Discharge remains available. Record all output first.'**
+  String get packFinishHint;
+
+  /// No description provided for @packEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty silo'**
+  String get packEmpty;
+
+  /// No description provided for @packDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Discharge'**
+  String get packDraw;
+
+  /// No description provided for @packAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New packing silo'**
+  String get packAdd;
+
+  /// No description provided for @packNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No packing silos for this warehouse'**
+  String get packNone;
+
+  /// No description provided for @packAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from order'**
+  String get packAvailable;
+
+  /// No description provided for @packSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Free capacity'**
+  String get packSpace;
+
+  /// No description provided for @packNoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Filling requires an active order for this product and warehouse with unused consumed material.'**
+  String get packNoOrder;
+
+  /// No description provided for @packMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Different product • empty the silo first'**
+  String get packMismatch;
+
+  /// No description provided for @packQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity in tons'**
+  String get packQuantity;
+
+  /// No description provided for @packFifo.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest layers first'**
+  String get packFifo;
+
+  /// No description provided for @packCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Review movement'**
+  String get packCheck;
+
+  /// No description provided for @packWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods warehouse'**
+  String get packWarehouse;
+
+  /// No description provided for @packDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement recorded and balance updated'**
+  String get packDone;
+
+  /// No description provided for @packHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest 100 movements'**
+  String get packHistory;
+
+  /// No description provided for @packNoSpec.
+  ///
+  /// In en, this message translates to:
+  /// **'No active package spec for this product'**
+  String get packNoSpec;
+
+  /// No description provided for @packWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting discharge or closure'**
+  String get packWait;
+
+  /// No description provided for @packInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check stock, capacity and a positive quantity in whole grams'**
+  String get packInvalid;
+
+  /// No description provided for @packFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Silo full'**
+  String get packFull;
+
+  /// No description provided for @packAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance after movement'**
+  String get packAfter;
+
+  /// No description provided for @packWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Package weight'**
+  String get packWeight;
+
+  /// No description provided for @packQC.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive into quality hold'**
+  String get packQC;
+
+  /// No description provided for @packBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive directly into warehouse stock'**
+  String get packBulk;
+
+  /// No description provided for @packConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement refused. Check refreshed silo and order balances.'**
+  String get packConflict;
+
+  /// No description provided for @packNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements yet'**
+  String get packNoHistory;
+
   /// No description provided for @productionBagCount.
   ///
   /// In en, this message translates to:
-  /// **'Bag count'**
+  /// **'Package count'**
   String get productionBagCount;
 
   /// No description provided for @productionScaleImage.
@@ -4672,19 +4894,19 @@ abstract class AppLocalizations {
   /// No description provided for @qualityAffectedBags.
   ///
   /// In en, this message translates to:
-  /// **'Affected bags'**
+  /// **'Affected packages'**
   String get qualityAffectedBags;
 
   /// No description provided for @qualityAcceptedBags.
   ///
   /// In en, this message translates to:
-  /// **'Accepted bags'**
+  /// **'Accepted packages'**
   String get qualityAcceptedBags;
 
   /// No description provided for @qualityRejectedBags.
   ///
   /// In en, this message translates to:
-  /// **'Rejected bags'**
+  /// **'Rejected packages'**
   String get qualityRejectedBags;
 
   /// No description provided for @qualityRejectionReason.
@@ -4696,7 +4918,7 @@ abstract class AppLocalizations {
   /// No description provided for @qualityDisposition.
   ///
   /// In en, this message translates to:
-  /// **'Rejected-bag disposition'**
+  /// **'Rejected-package disposition'**
   String get qualityDisposition;
 
   /// No description provided for @qualityDispositionHold.
@@ -4762,7 +4984,7 @@ abstract class AppLocalizations {
   /// No description provided for @qualityQuarantineConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Move the batch\'s available bags to quarantine?'**
+  /// **'Move the batch\'s available packages to quarantine?'**
   String get qualityQuarantineConfirm;
 
   /// No description provided for @qualityTrace.
@@ -4810,13 +5032,13 @@ abstract class AppLocalizations {
   /// No description provided for @qualityDecisionValidation.
   ///
   /// In en, this message translates to:
-  /// **'Complete every batch decision and make bag totals match before saving.'**
+  /// **'Complete every batch decision and make package totals match before saving.'**
   String get qualityDecisionValidation;
 
   /// No description provided for @qualityBlockerNoBatch.
   ///
   /// In en, this message translates to:
-  /// **'No batch has quality-hold bags.'**
+  /// **'No batch has quality-hold packages.'**
   String get qualityBlockerNoBatch;
 
   /// No description provided for @qualityBlockerSampleRequired.
@@ -4872,6 +5094,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment No'**
   String get paymentNo;
+
+  /// No description provided for @paymentIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get paymentIncoming;
+
+  /// No description provided for @paymentOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get paymentOutgoing;
 
   /// No description provided for @paymentType.
   ///
@@ -5982,6 +6216,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account has no sections available.'**
   String get dashboardNoShortcuts;
+
+  /// No description provided for @productionActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Running and partially received orders'**
+  String get productionActiveHint;
+
+  /// No description provided for @prodMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Output type'**
+  String get prodMode;
+
+  /// No description provided for @prodPacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Packed'**
+  String get prodPacked;
+
+  /// No description provided for @prodLoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk'**
+  String get prodLoose;
+
+  /// No description provided for @prodReceiveLoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive bulk'**
+  String get prodReceiveLoose;
+
+  /// No description provided for @prodApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get prodApproved;
+
+  /// No description provided for @prodRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get prodRejected;
+
+  /// No description provided for @prodHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantined'**
+  String get prodHold;
+
+  /// No description provided for @prodHoldStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine warehouse'**
+  String get prodHoldStore;
+
+  /// No description provided for @prodMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual weight in kg (optional)'**
+  String get prodMeasured;
+
+  /// No description provided for @prodNoPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an active package for this product first'**
+  String get prodNoPacks;
+
+  /// No description provided for @prodLossReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval reason for loss over 5%'**
+  String get prodLossReason;
+
+  /// No description provided for @prodGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight difference'**
+  String get prodGap;
+
+  /// No description provided for @prodOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded output'**
+  String get prodOutput;
+
+  /// No description provided for @prodInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Net consumption'**
+  String get prodInput;
+
+  /// No description provided for @prodPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get prodPlan;
+
+  /// No description provided for @prodStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get prodStopped;
+
+  /// No description provided for @prodRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get prodRun;
+
+  /// No description provided for @prodPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially received'**
+  String get prodPartial;
+
+  /// No description provided for @prodDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get prodDone;
+
+  /// No description provided for @prodCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get prodCancelled;
+
+  /// No description provided for @prodAborted.
+  ///
+  /// In en, this message translates to:
+  /// **'Aborted'**
+  String get prodAborted;
+
+  /// No description provided for @prodBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Line occupied by another order'**
+  String get prodBusy;
+
+  /// No description provided for @prodStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the line to record consumption'**
+  String get prodStartFirst;
+
+  /// No description provided for @prodConsumeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Record consumption before receiving output'**
+  String get prodConsumeFirst;
+
+  /// No description provided for @prodReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting quality decision'**
+  String get prodReview;
+
+  /// No description provided for @prodLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing requires consumption between 90% and 105% of plan'**
+  String get prodLimit;
+
+  /// No description provided for @prodRemain.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get prodRemain;
+
+  /// No description provided for @prodSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source silo'**
+  String get prodSource;
+
+  /// No description provided for @prodPhysical.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical stock'**
+  String get prodPhysical;
+
+  /// No description provided for @prodPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the pending sample or enter a reason for excluding it'**
+  String get prodPending;
+
+  /// No description provided for @prodAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get prodAvailable;
+
+  /// No description provided for @prodNominal.
+  ///
+  /// In en, this message translates to:
+  /// **'Nominal weight'**
+  String get prodNominal;
+
+  /// No description provided for @prodInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check quantity and required fields'**
+  String get prodInvalid;
+
+  /// No description provided for @prodCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Production manager reviews the difference and closes the order'**
+  String get prodCloseHint;
+
+  /// No description provided for @prodEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity log'**
+  String get prodEvents;
+
+  /// No description provided for @prodNeedSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Load this material into a silo on this line first'**
+  String get prodNeedSilo;
+
+  /// No description provided for @prodLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss'**
+  String get prodLoss;
+
+  /// No description provided for @prodReversible.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversible amount'**
+  String get prodReversible;
 }
 
 class _AppLocalizationsDelegate

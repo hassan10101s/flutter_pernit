@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -242,6 +243,9 @@ class _PurchaseInvoiceTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.only(bottom: 8.h),
       child: ListTile(
+        leading: MediaQuery.sizeOf(context).width >= 375
+            ? const PernitIconDisc(Icons.receipt_long_outlined)
+            : null,
         title: Text(invoice.invoiceNo),
         onTap: onOpen,
         trailing: onPost == null

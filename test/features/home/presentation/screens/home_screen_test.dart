@@ -65,6 +65,21 @@ void main() {
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
   });
 
+  testWidgets('Arabic section picker opens and closes on a narrow phone', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpHome(adminUser, locale: const Locale('ar'));
+    await tester.tap(find.text('كل الأقسام'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.check_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
+    expect(find.text('الرئيسية'), findsWidgets);
+  });
+
   testWidgets('mobile home layout uses compact bottom menu', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -79,7 +94,10 @@ void main() {
 }
 
 extension on WidgetTester {
-  Future<void> pumpHome(AuthUser user) async {
+  Future<void> pumpHome(
+    AuthUser user, {
+    Locale locale = const Locale('en'),
+  }) async {
     sl.registerLazySingleton<NotificationWebSocketService>(
       () => _FakeWsService(),
     );
@@ -104,7 +122,7 @@ extension on WidgetTester {
                 seedColor: PernitColors.primary,
               ),
             ),
-            locale: const Locale('en'),
+            locale: locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             routes: {

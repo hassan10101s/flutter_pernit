@@ -269,6 +269,9 @@ class RawMaterialInventoryCubit extends SafeCubit<RawMaterialInventoryState> {
     }
   }
 
+  Future<ApiResult<List<LookupOption>>> fetchSiloBalances() =>
+      _loadStorageSilos(null);
+
   Future<bool> loadStorageSilos({
     required int batchId,
     int? warehouseId,

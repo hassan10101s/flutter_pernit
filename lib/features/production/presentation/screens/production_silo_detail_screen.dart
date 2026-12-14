@@ -159,7 +159,9 @@ class _DetailViewState extends State<_DetailView>
     final canViewOrder = hasSiloPermission(Permissions.viewProductionOrder);
     final canFill = hasSiloPermission(Permissions.fillProductionSilo);
     final canConsume =
-        canViewOrder && hasSiloPermission(Permissions.consumeProductionSilo);
+        silo.availableForProductionKg > 0 &&
+        canViewOrder &&
+        hasSiloPermission(Permissions.consumeProductionSilo);
     final canTransfer = hasSiloPermission(Permissions.transferProductionSilo);
     final canReturn = hasSiloPermission(Permissions.returnProductionSilo);
     final canWithdraw =

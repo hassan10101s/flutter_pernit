@@ -826,6 +826,7 @@ void configureDependencies() {
     ..registerLazySingleton<ProductionWorkflowRepository>(
       () => ProductionWorkflowRepositoryImpl(sl(), sl(), sl(), sl()),
     )
+    ..registerFactory<PackingCubit>(()=>PackingCubit(sl()))
     ..registerLazySingleton<LoadProductionWorkflowUseCase>(
       () => LoadProductionWorkflowUseCase(sl()),
     )

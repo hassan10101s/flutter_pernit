@@ -7,6 +7,7 @@ class LookupOptionModel extends LookupOption {
     required super.label,
     super.subtitle,
     super.metadata,
+    super.layers,
   });
 
   factory LookupOptionModel.rawMaterial(Map<String, dynamic> json) {
@@ -45,10 +46,7 @@ class LookupOptionModel extends LookupOption {
       id: readInt(json['id']) ?? 0,
       label: firstString(json, const ['name']) ?? 'Warehouse',
       subtitle: firstString(json, const ['location']),
-      metadata: {
-        if (readString(json['warehouse_type']) case final type?)
-          'warehouseType': type,
-      },
+      metadata: {'warehouseType': ?readString(json['warehouse_type'])},
     );
   }
 
@@ -59,7 +57,24 @@ class LookupOptionModel extends LookupOption {
       id: readInt(json['id']) ?? 0,
       label: joinLabel(code, name ?? 'Storage silo'),
       subtitle: firstString(json, const ['warehouse_name']),
-      metadata: _cleanMetadata({'warehouseId': readString(json['warehouse'])}),
+      metadata: _cleanMetadata({
+        'warehouseId': readString(json['warehouse']),
+        'capacity': readString(json['max_capacity_kg']),
+        'physical': readString(json['current_quantity_kg']),
+        'availableQuantity': readString(json['available_quantity_kg']),
+      }),
+      layers: [
+        for (final row
+            in (json['stock_layers'] as List? ?? const []).whereType<Map>())
+          (
+            id: readInt(row['id']) ?? 0,
+            batch: readString(row['receipt_batch_code']),
+            material: readString(row['material_name']) ?? '',
+            kg: double.tryParse(row['quantity_kg'].toString()) ?? 0,
+            eligible: row['eligible'] == true,
+            expiry: readString(row['expiry_date']),
+          ),
+      ],
     );
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../tokens/pernit_colors.dart';
+import '../widgets/pernit_icon_disc.dart';
 
 class PernitInlineEmpty extends StatelessWidget {
   final IconData icon;
@@ -18,22 +19,23 @@ class PernitInlineEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 12.r, vertical: 14.h),
+      padding:
+          padding ?? EdgeInsets.symmetric(horizontal: 12.r, vertical: 14.h),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20.r, color: PernitColors.textSubtle),
+          PernitIconDisc(icon, size: 36),
           SizedBox(width: 10.w),
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: PernitColors.textMuted,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
             ),
           ),
         ],

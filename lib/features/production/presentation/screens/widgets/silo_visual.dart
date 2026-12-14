@@ -8,43 +8,63 @@ import '../../silo_mass_formatter.dart';
 Color siloLayerColor(ColorScheme scheme, int id) {
   final colors = [
     scheme.primary,
-    scheme.tertiary,
-    scheme.secondary,
-    scheme.inversePrimary,
+    PernitColors.teal,
+    PernitColors.violet,
+    PernitColors.amberDark,
+    PernitColors.successInk,
   ];
   return colors[id % colors.length];
 }
 
 class SiloVisual extends StatelessWidget {
-  final ProductionSilo silo;
+  final ProductionSilo? silo;
+  final String? material;
+  final double? stockKg;
+  final double? capacityKg;
+  final List<SiloStockLayer>? layersData;
 
-  const SiloVisual({super.key, required this.silo});
+  const SiloVisual({super.key, required ProductionSilo this.silo})
+    : material = null,
+      stockKg = null,
+      capacityKg = null,
+      layersData = null;
+  const SiloVisual.storage({
+    super.key,
+    required this.material,
+    required this.stockKg,
+    required this.capacityKg,
+    required this.layersData,
+  }) : silo = null;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final quantity = silo.totalQuantityKg;
-    final capacity = silo.maxCapacityKg;
+    final quantity = silo?.totalQuantityKg ?? stockKg;
+    final capacity = silo?.maxCapacityKg ?? capacityKg;
     final knownCapacity = capacity != null && capacity > 0;
     final stockedKg =
         quantity ??
-        (silo.totalQuantityTon == null ? null : silo.totalQuantityTon! * 1000);
+        (silo?.totalQuantityTon == null
+            ? null
+            : silo!.totalQuantityTon! * 1000);
     final quantityLabel = stockedKg == null
         ? '—'
         : '${formatSiloTons(stockedKg)} ${l10n.ton}';
     final capacityLabel = knownCapacity
         ? '${formatSiloTons(capacity)} ${l10n.ton}'
         : '—';
-    final layers =
-        silo.stockLayers
-            .where((layer) => layer.availableQuantityKg > 0)
-            .toList()
-          ..sort((a, b) {
-            final time = (a.receivedAt ?? '').compareTo(b.receivedAt ?? '');
-            return time == 0 ? a.id.compareTo(b.id) : time;
-          });
+    final layers = (layersData ?? silo!.stockLayers)
+        .where((layer) => layer.availableQuantityKg > 0)
+        .toList();
+    // Storage layers already follow the warehouse FIFO order from the API.
+    if (layersData == null) {
+      layers.sort((a, b) {
+        final time = (a.receivedAt ?? '').compareTo(b.receivedAt ?? '');
+        return time == 0 ? a.id.compareTo(b.id) : time;
+      });
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -58,27 +78,49 @@ class SiloVisual extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                if (silo.rawMaterialName case final name?)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(name, style: theme.textTheme.titleSmall),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        material ?? silo?.rawMaterialName ?? silo!.code,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                    if (knownCapacity && stockedKg != null)
+                      Text(
+                        '${(stockedKg * 100 / capacity).toStringAsFixed(1)}%',
+                        textDirection: TextDirection.ltr,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: stockedKg > capacity
+                              ? PernitColors.danger
+                              : PernitColors.primary,
+                        ),
+                      ),
+                  ],
+                ),
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 225),
+                    constraints: const BoxConstraints(maxWidth: 258),
                     child: AspectRatio(
-                      aspectRatio: 1.25,
+                      aspectRatio: 1.07,
                       child: Semantics(
                         label: l10n.siloStockLayers,
-                        child: CustomPaint(
-                          painter: _SiloPainter(
-                            scheme,
-                            layers,
-                            stockedKg ?? 0,
-                            knownCapacity ? capacity : null,
-                            l10n.ton,
-                            Directionality.of(context),
-                            theme.textTheme.bodySmall?.fontFamily,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 950),
+                          builder: (_, shine, _) => CustomPaint(
+                            painter: _SiloPainter(
+                              shine,
+                              scheme,
+                              layers,
+                              stockedKg ?? 0,
+                              knownCapacity ? capacity : null,
+                              l10n.ton,
+                              Directionality.of(context),
+                              theme.textTheme.bodySmall?.fontFamily,
+                            ),
                           ),
                         ),
                       ),
@@ -88,7 +130,7 @@ class SiloVisual extends StatelessWidget {
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: PernitColors.surface,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -119,58 +161,54 @@ class SiloVisual extends StatelessWidget {
             ),
           ),
         ),
-        if (layers.isNotEmpty) ...[
+        if (silo?.consumableQuantityKg != null &&
+            silo!.consumableQuantityKg != stockedKg)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.productionConsumptionAction} • ${l10n.prodAvailable} ${formatSiloTons(silo!.availableForProductionKg)} ${l10n.ton}',
+              style: TextStyle(color: PernitColors.danger),
+            ),
+          ),
+        if (layersData == null && layers.isNotEmpty) ...[
           const SizedBox(height: 10),
           Semantics(
             label: l10n.siloStockLayers,
-            child: SizedBox(
-              height: 36,
-              child: ListView.separated(
-                primary: false,
-                scrollDirection: Axis.horizontal,
-                itemCount: layers.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  final layer = layers[index];
-                  return Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: PernitColors.background,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: PernitColors.borderSoft),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircleAvatar(
-                              radius: 4,
-                              backgroundColor: siloLayerColor(scheme, layer.id),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              layer.recordReference,
-                              style: theme.textTheme.bodySmall,
-                              textDirection: TextDirection.ltr,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${formatSiloTons(layer.availableQuantityKg)} ${l10n.ton}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: PernitColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+            child: Column(
+              children: [
+                for (final layer in layers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: 10,
                     ),
-                  );
-                },
-              ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.circle,
+                          size: 9,
+                          color: siloLayerColor(scheme, layer.id),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            layer.recordReference,
+                            textDirection: TextDirection.ltr,
+                            textAlign:
+                                Directionality.of(context) == TextDirection.rtl
+                                ? TextAlign.end
+                                : TextAlign.start,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          '${formatSiloTons(layer.availableQuantityKg)} ${l10n.ton}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -226,7 +264,10 @@ class _SiloPainter extends CustomPainter {
   final TextDirection direction;
   final String? fontFamily;
 
+  final double shine;
+
   const _SiloPainter(
+    this.shine,
     this.scheme,
     this.layers,
     this.quantity,
@@ -242,21 +283,95 @@ class _SiloPainter extends CustomPainter {
     final halfWidth = size.width * .36;
     final left = center - halfWidth;
     final right = center + halfWidth;
-    const top = 7.0;
-    final bottom = size.height * .93;
+    final top = size.height * .055;
+    final bottom = size.height * .81;
+    final frame = Rect.fromLTRB(left, top, right, bottom);
     final body = Path()
-      ..moveTo(left, top)
-      ..lineTo(right, top)
-      ..lineTo(right, size.height * .73)
-      ..lineTo(center + halfWidth * .19, bottom)
-      ..lineTo(center - halfWidth * .19, bottom)
-      ..lineTo(left, size.height * .73)
-      ..lineTo(left, top)
-      ..close();
-    canvas.drawPath(body, Paint()..color = scheme.surfaceContainerHigh);
+      ..addRRect(RRect.fromRectAndRadius(frame, const Radius.circular(5)));
+    final steel = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          scheme.outline,
+          scheme.surfaceContainerHighest,
+          scheme.surface,
+          scheme.outlineVariant,
+          scheme.outline,
+        ],
+        stops: const [0, .18, .33, .72, 1],
+      ).createShader(frame);
+    final rail = Paint()
+      ..color = scheme.outline
+      ..strokeWidth = 1.3;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(center, size.height * .963),
+        width: halfWidth * 2.1,
+        height: 9,
+      ),
+      Paint()..color = PernitColors.shadowSoft,
+    );
+    for (final x in [left + 9, right - 9]) {
+      canvas.drawRect(
+        Rect.fromLTRB(x - 3, bottom - 3, x + 3, size.height * .96),
+        rail,
+      );
+      canvas.drawRect(
+        Rect.fromLTRB(x - 7, size.height * .95, x + 7, size.height * .967),
+        rail,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(left - 3, top - 5, right + 3, top + 2),
+        const Radius.circular(2),
+      ),
+      steel,
+    );
+    canvas.drawLine(
+      Offset(left - 2, top - 5),
+      Offset(right + 2, top - 5),
+      rail,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(left, bottom - 2)
+        ..lineTo(center - 13, size.height * .925)
+        ..lineTo(center + 13, size.height * .925)
+        ..lineTo(right, bottom - 2)
+        ..close(),
+      steel,
+    );
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset(center, size.height * .93),
+        width: 29,
+        height: 6,
+      ),
+      rail,
+    );
+    for (var i = 0; i <= 20; i++) {
+      final y = top + frame.height * i / 20;
+      canvas.drawLine(
+        Offset(right + 6, y),
+        Offset(right + (i % 5 == 0 ? 16 : 10), y),
+        rail,
+      );
+    }
+    canvas.drawPath(body, Paint()..color = scheme.surfaceContainerLow);
     canvas.save();
     canvas.clipPath(body);
     final scale = capacity ?? quantity;
+    if (scale > 0 && layers.isEmpty && quantity > 0 && capacity != null) {
+      canvas.drawRect(
+        Rect.fromLTRB(
+          left,
+          bottom - frame.height * (quantity / scale).clamp(0, 1),
+          right,
+          bottom,
+        ),
+        Paint()..color = scheme.primary,
+      );
+    }
     if (scale > 0) {
       var lower = bottom;
       for (final layer in layers) {
@@ -281,7 +396,7 @@ class _SiloPainter extends CustomPainter {
         }
         final height = lower - upper;
         if (height >= 14) {
-          final twoLines = height >= 30;
+          final twoLines = height >= 40;
           final fill = siloLayerColor(scheme, layer.id);
           final foreground = fill.computeLuminance() > .44
               ? Colors.black
@@ -291,7 +406,8 @@ class _SiloPainter extends CustomPainter {
               style: TextStyle(
                 color: foreground,
                 fontFamily: fontFamily,
-                fontSize: twoLines ? 10 : 9,
+                fontSize: twoLines ? 11 : 10,
+                height: 1.25,
                 fontWeight: FontWeight.w600,
               ),
               text: twoLines
@@ -302,7 +418,7 @@ class _SiloPainter extends CustomPainter {
             textDirection: direction,
             maxLines: twoLines ? 2 : 1,
             ellipsis: '…',
-          )..layout(maxWidth: halfWidth * 1.22);
+          )..layout(maxWidth: halfWidth * 1.78);
           label.paint(
             canvas,
             Offset(
@@ -314,6 +430,31 @@ class _SiloPainter extends CustomPainter {
         }
         lower = upper;
       }
+    }
+    canvas.drawRect(
+      frame,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0x44000000),
+            Color(0x12FFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x00000000),
+            Color(0x49000000),
+          ],
+          stops: [0, .15, .32, .7, 1],
+        ).createShader(frame),
+    );
+    if (shine < 1) {
+      final x = left - 55 + shine * (frame.width + 110);
+      final glint = Rect.fromLTRB(x - 26, top, x + 26, bottom);
+      canvas.drawRect(
+        glint,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0x00FFFFFF), Color(0x44FFFFFF), Color(0x00FFFFFF)],
+          ).createShader(glint),
+      );
     }
     canvas.restore();
     canvas.drawPath(
@@ -328,6 +469,7 @@ class _SiloPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SiloPainter oldDelegate) =>
+      oldDelegate.shine != shine ||
       oldDelegate.scheme != scheme ||
       oldDelegate.layers != layers ||
       oldDelegate.quantity != quantity ||

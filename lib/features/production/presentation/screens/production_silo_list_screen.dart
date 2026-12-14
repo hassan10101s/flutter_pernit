@@ -193,7 +193,10 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
                         : null,
                     onWithdraw:
                         (silo.totalQuantityKg ?? 0) > 0 &&
-                            (canWithdraw || canTransfer || canReturn)
+                            ((canWithdraw &&
+                                    silo.availableForProductionKg > 0) ||
+                                canTransfer ||
+                                canReturn)
                         ? () => _openDetail(context, silo, showWithdraw: true)
                         : null,
                     onHistory: () =>

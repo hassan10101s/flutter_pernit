@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/helpers/spacing.dart';
+import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/tokens/pernit_font_weights.dart';
 import '../../domain/entities/home_menu_section.dart';
@@ -24,54 +24,83 @@ class HomeMobileMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scrollable = sections.length > 4;
-
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
-        decoration: const BoxDecoration(
-          color: PernitColors.surface,
-          border: Border(top: BorderSide(color: PernitColors.border)),
-        ),
-        child: SizedBox(
-          height: 62.h.clamp(58, 68).toDouble(),
-          child: scrollable
-              ? ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: sections.length,
-                  separatorBuilder: (_, _) => horizontalSpace(8),
-                  itemBuilder: (context, index) {
-                    final section = sections[index];
-                    return SizedBox(
-                      width: 86.w.clamp(78, 96).toDouble(),
-                      child: _MobileMenuItem(
-                        icon: iconForSection(section),
-                        label: labelForSection(section),
-                        selected: index == selectedIndex,
-                        onTap: () => onSelected(index),
-                      ),
-                    );
-                  },
-                )
-              : Row(
-                  children: [
-                    for (var index = 0; index < sections.length; index++) ...[
-                      Expanded(
-                        child: _MobileMenuItem(
-                          icon: iconForSection(sections[index]),
-                          label: labelForSection(sections[index]),
-                          selected: index == selectedIndex,
-                          onTap: () => onSelected(index),
-                        ),
-                      ),
-                      if (index != sections.length - 1) horizontalSpace(8),
-                    ],
-                  ],
-                ),
+    if (sections.length < 2) return const SizedBox.shrink();
+    final overflow = sections.length > 4;
+    final count = overflow ? 3 : sections.length;
+    final all = AppLocalizations.of(context)!.allSections;
+    return Material(
+      color: PernitColors.surface,
+      shape: const Border(top: BorderSide(color: PernitColors.borderMuted)),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (var i = 0; i < count; i++)
+              _MobileMenuItem(
+                icon: iconForSection(sections[i]),
+                label: labelForSection(sections[i]),
+                selected: i == selectedIndex,
+                onTap: () => onSelected(i),
+              ),
+            if (overflow)
+              _MobileMenuItem(
+                icon: Icons.apps_rounded,
+                label: all,
+                selected: selectedIndex >= count,
+                onTap: () => _showSections(context, all),
+              ),
+          ],
         ),
       ),
     );
+  }
+
+  Future<void> _showSections(BuildContext context, String title) async {
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (context) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .78,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PernitSheetHeader(title: title),
+                const Divider(),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: sections.length,
+                    itemBuilder: (context, i) => ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      selected: selectedIndex == i,
+                      selectedTileColor: PernitColors.primarySurface,
+                      leading: Icon(iconForSection(sections[i])),
+                      title: Text(labelForSection(sections[i])),
+                      trailing: selectedIndex == i
+                          ? const Icon(Icons.check_rounded)
+                          : null,
+                      onTap: () => Navigator.pop(context, i),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (context.mounted && choice != null) onSelected(choice);
   }
 }
 
@@ -91,44 +120,37 @@ class _MobileMenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = selected ? PernitColors.primary : PernitColors.textMuted;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: PernitColors.transparent,
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8.r),
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 7.h),
-            decoration: BoxDecoration(
-              color: selected
-                  ? PernitColors.primary.withValues(alpha: 0.1)
-                  : PernitColors.background,
-              borderRadius: BorderRadius.circular(8.r),
-              border: Border.all(
-                color: selected
-                    ? PernitColors.primary.withValues(alpha: 0.18)
-                    : PernitColors.border,
-              ),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: foreground, size: 21.r),
-                verticalSpace(3),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 52,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? PernitColors.primarySurface
+                        : PernitColors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, color: foreground, size: 22),
+                ),
+                const SizedBox(height: 3),
                 Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 11.sp.clamp(10, 12).toDouble(),
-                    color: selected
-                        ? PernitColors.textStrong
-                        : PernitColors.textMuted,
+                    color: foreground,
                     fontWeight: PernitFontWeights.bold,
                   ),
                 ),

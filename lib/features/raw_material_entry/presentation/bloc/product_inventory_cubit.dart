@@ -68,16 +68,15 @@ class ProductInventoryCubit extends SafeCubit<ProductInventoryState> {
 
     final productsResult = await _loadLookups.products();
     final warehousesResult = await _loadLookups.warehouses();
-    final receiveResult = await _loadReceiveCandidates(page: 1);
+
     if (requestId != _loadRequestId) {
       return;
     }
 
-    switch ((productsResult, warehousesResult, receiveResult)) {
+    switch ((productsResult, warehousesResult)) {
       case (
         ApiSuccess<List<LookupOption>>(data: final products),
         ApiSuccess<List<LookupOption>>(data: final warehouses),
-        ApiSuccess<ProductionStockReceiveCandidatePage>(data: final receive),
       ):
         safeEmit(
           ProductInventoryLoaded(
@@ -91,25 +90,15 @@ class ProductInventoryCubit extends SafeCubit<ProductInventoryState> {
             movementTotalCount: state.movementTotalCount,
             movementPage: state.movementPage,
             movementHasNextPage: state.movementHasNextPage,
-            receiveCandidates: receive.items,
-            receiveTotalCount: receive.totalCount,
-            receivePage: receive.page,
-            receiveHasNextPage: receive.hasNextPage,
             activeReceiveDetail: state.activeReceiveDetail,
             products: products,
             warehouses: warehouses,
             lastLoadedAt: DateTime.now(),
           ),
         );
-      case (ApiFailure<List<LookupOption>>(failure: final failure), _, _):
+      case (ApiFailure<List<LookupOption>>(failure: final failure), _):
         _emitError(failure);
-      case (_, ApiFailure<List<LookupOption>>(failure: final failure), _):
-        _emitError(failure);
-      case (
-        _,
-        _,
-        ApiFailure<ProductionStockReceiveCandidatePage>(failure: final failure),
-      ):
+      case (_, ApiFailure<List<LookupOption>>(failure: final failure)):
         _emitError(failure);
     }
   }

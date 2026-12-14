@@ -38,7 +38,7 @@ class PernitSegmentedControl<T> extends StatelessWidget {
       padding: EdgeInsets.all(4.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: PernitColors.border),
       ),
       child: Row(
@@ -87,9 +87,9 @@ class _SegmentItem<T> extends StatelessWidget {
       enabled: enabled,
       child: Material(
         color: PernitColors.transparent,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
@@ -97,7 +97,7 @@ class _SegmentItem<T> extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
             decoration: BoxDecoration(
               color: selected ? PernitColors.primary : PernitColors.transparent,
-              borderRadius: BorderRadius.circular(8.r),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -110,13 +110,14 @@ class _SegmentItem<T> extends StatelessWidget {
                   textColor: PernitColors.textInverse,
                   alignment: AlignmentDirectional.topEnd,
                   offset: Offset(8.w, -8.h),
-                  child: Icon(item.icon, size: 18.r, color: foreground),
+                  child: Icon(item.icon, size: 18, color: foreground),
                 ),
                 SizedBox(width: 6.w),
                 Flexible(
                   child: Text(
                     item.label,
-                    maxLines: 1,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: foreground,

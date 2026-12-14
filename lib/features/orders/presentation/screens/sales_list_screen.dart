@@ -1,3 +1,4 @@
+import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -104,7 +105,11 @@ class _SalesListPanelState extends State<SalesListPanel> {
                       ]) ...[
                         if (status != null) SizedBox(width: 6.w),
                         ChoiceChip(
-                          label: Text(status ?? l10n.purchaseOrderAll),
+                          label: Text(
+                            status == null
+                                ? l10n.purchaseOrderAll
+                                : orderStatusLabel(l10n, status),
+                          ),
                           selected: _currentStatus == status,
                           onSelected: (_) {
                             _currentStatus = status;

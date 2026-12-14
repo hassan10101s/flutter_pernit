@@ -20,7 +20,7 @@ class ProductionCreateDraft extends Equatable {
     required this.plannedUnit,
     required this.productionLineId,
     required this.warehouseId,
-    this.outputMode = 'packed',
+    this.outputMode = 'silo',
     this.scheduledStart,
     this.sourceSalesOrderId,
     this.notes,
@@ -31,7 +31,9 @@ class ProductionCreateDraft extends Equatable {
       formulaId > 0 &&
       productionLineId > 0 &&
       warehouseId > 0 &&
-      (outputMode == 'packed' || outputMode == 'bulk') &&
+      (outputMode == 'silo' ||
+          outputMode == 'packed' ||
+          outputMode == 'bulk') &&
       (plannedUnit == 'kg' || plannedUnit == 'ton') &&
       (double.tryParse(plannedQuantity) ?? 0) > 0;
 

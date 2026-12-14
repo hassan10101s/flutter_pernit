@@ -290,7 +290,9 @@ class QualityDecisionDraft extends Equatable {
   final List<QualityDecisionBatchDraft> lines;
   final String comments;
 
+  final Map<int, String> exclusions;
   const QualityDecisionDraft({
+    this.exclusions = const {},
     required this.productionOrderId,
     required this.overallDecision,
     required this.lines,
@@ -313,6 +315,7 @@ class QualityDecisionDraft extends Equatable {
     overallDecision,
     lines,
     comments,
+    exclusions,
   ];
 }
 

@@ -23,6 +23,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  bool _hidden = true;
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -59,87 +60,154 @@ class _LoginScreenState extends State<LoginScreen> {
         final isSubmitting = state is LoginSubmitting;
 
         return Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 32,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _PernitMark(),
-                        verticalSpace(28),
-                        Text(
-                          l10n.loginTitle,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                color: PernitColors.textStrong,
-                                fontWeight: PernitFontWeights.bold,
-                              ),
+          body: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [PernitColors.primarySurface, PernitColors.surface],
+              ),
+            ),
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final showArtwork =
+                      constraints.maxHeight >= 720 &&
+                      MediaQuery.viewInsetsOf(context).bottom == 0;
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: _buildForm(l10n, failure, isSubmitting),
                         ),
-                        verticalSpace(8),
-                        Text(
-                          l10n.loginSubtitle,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(
-                                color: PernitColors.textMuted,
-                                height: 1.4,
-                              ),
+                      ),
+                      if (showArtwork)
+                        Image.asset(
+                          'assets/branding/bield_silos.png',
+                          width: constraints.maxWidth.clamp(0, 620).toDouble(),
+                          height: constraints.maxHeight * .26,
+                          alignment: Alignment.bottomCenter,
+                          cacheWidth: 1080,
+                          excludeFromSemantics: true,
                         ),
-                        verticalSpace(32),
-                        PernitTextField(
-                          controller: _usernameController,
-                          label: l10n.usernameLabel,
-                          hint: l10n.usernameHint,
-                          prefixIcon: Icons.person_outline_rounded,
-                          errorText: _fieldErrorText(l10n, failure, 'username'),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return l10n.usernameRequired;
-                            }
-                            return null;
-                          },
-                        ),
-                        verticalSpace(16),
-                        PernitTextField(
-                          controller: _passwordController,
-                          label: l10n.passwordLabel,
-                          hint: l10n.passwordHint,
-                          prefixIcon: Icons.lock_outline_rounded,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          errorText: _fieldErrorText(l10n, failure, 'password'),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return l10n.passwordRequired;
-                            }
-                            return null;
-                          },
-                          onFieldSubmitted: (_) => _submit(context),
-                        ),
-                        verticalSpace(24),
-                        PernitButton(
-                          label: isSubmitting
-                              ? l10n.loggingInButton
-                              : l10n.loginButton,
-                          isLoading: isSubmitting,
-                          onPressed: () => _submit(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildForm(
+    AppLocalizations l10n,
+    Failure? failure,
+    bool isSubmitting,
+  ) {
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 440),
+        padding: EdgeInsets.all(
+          MediaQuery.sizeOf(context).width < 360 ? 16 : 24,
+        ),
+        decoration: BoxDecoration(
+          color: PernitColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: PernitColors.borderMuted),
+          boxShadow: const [
+            BoxShadow(
+              color: PernitColors.shadowMuted,
+              blurRadius: 28,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Image.asset(
+                  'assets/branding/bield_logo.png',
+                  width: 154,
+                  height: 48,
+                  excludeFromSemantics: true,
+                ),
+              ),
+              verticalSpace(24),
+              Text(
+                l10n.loginTitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: PernitColors.primaryDark,
+                  fontWeight: PernitFontWeights.bold,
+                ),
+              ),
+              verticalSpace(8),
+              Text(
+                l10n.loginSubtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: PernitColors.textMuted,
+                  height: 1.4,
+                ),
+              ),
+              verticalSpace(26),
+              PernitTextField(
+                controller: _usernameController,
+                label: l10n.usernameLabel,
+                hint: l10n.usernameHint,
+                prefixIcon: Icons.person_outline_rounded,
+                errorText: _fieldErrorText(l10n, failure, 'username'),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return l10n.usernameRequired;
+                  }
+                  return null;
+                },
+              ),
+              verticalSpace(16),
+              PernitTextField(
+                controller: _passwordController,
+                label: l10n.passwordLabel,
+                hint: l10n.passwordHint,
+                prefixIcon: Icons.lock_outline_rounded,
+                obscureText: _hidden,
+                suffixIcon: IconButton(
+                  tooltip: _hidden ? l10n.showPassword : l10n.hidePassword,
+                  icon: Icon(
+                    _hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () => setState(() => _hidden = !_hidden),
+                ),
+                textInputAction: TextInputAction.done,
+                errorText: _fieldErrorText(l10n, failure, 'password'),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return l10n.passwordRequired;
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) => _submit(context),
+              ),
+              verticalSpace(24),
+              PernitButton(
+                borderRadius: 14,
+                label: isSubmitting ? l10n.loggingInButton : l10n.loginButton,
+                isLoading: isSubmitting,
+                onPressed: () => _submit(context),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -169,29 +237,5 @@ class _LoginScreenState extends State<LoginScreen> {
       'passwordRequired' => l10n.passwordRequired,
       _ => FailureMessageLocalizer.messageForFailure(l10n, failure!),
     };
-  }
-}
-
-class _PernitMark extends StatelessWidget {
-  const _PernitMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: PernitColors.primary,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          Icons.factory_outlined,
-          color: PernitColors.textInverse,
-          size: 30,
-        ),
-      ),
-    );
   }
 }

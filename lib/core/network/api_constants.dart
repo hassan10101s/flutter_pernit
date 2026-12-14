@@ -39,6 +39,7 @@ class ApiConstants {
       '${erpBasePath}analysis-parameters-production/';
   static const productPhysicalAnalysisParameters =
       '${erpBasePath}physical-lab-analysis-products/';
+  static const packingSilos = '${erpBasePath}packing-silos/';
   static const productionOrders = '${erpBasePath}production-orders/';
   static const productionLines = '${erpBasePath}production-lines/';
   static const finishedGoodsBatches = '${erpBasePath}finished-goods-batches/';

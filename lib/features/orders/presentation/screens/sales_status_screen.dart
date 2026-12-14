@@ -1,3 +1,4 @@
+import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -53,7 +54,7 @@ class _SalesStatusViewState extends State<_SalesStatusView> {
     return BlocConsumer<SalesStatusCubit, OrderActionState<SalesOrder>>(
       listener: (context, state) {
         if (state is OrderActionSuccess<SalesOrder>) {
-showText(
+          showText(
             context,
             l10n.salesOrderStatusSuccess,
             tone: PernitFeedbackTone.success,
@@ -102,7 +103,15 @@ showText(
                   ),
                   items: [
                     for (final status in _statuses)
-                      DropdownMenuItem(value: status, child: Text(status)),
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(
+                          orderStatusLabel(
+                            AppLocalizations.of(context)!,
+                            status,
+                          ),
+                        ),
+                      ),
                   ],
                   onChanged: isSubmitting
                       ? null
@@ -134,7 +143,10 @@ showText(
       return;
     }
     final l10n = AppLocalizations.of(context)!;
-    if (await confirm(context, l10n.salesOrderStatusConfirm(status))) {
+    if (await confirm(
+      context,
+      l10n.salesOrderStatusConfirm(orderStatusLabel(l10n, status)),
+    )) {
       if (!mounted) {
         return;
       }

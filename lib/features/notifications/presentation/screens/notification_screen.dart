@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import '../../../../design_system/widgets/pernit_action_icon_button.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../notifications/presentation/bloc/notification_cubit.dart';
@@ -98,7 +99,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             Icon(
               Icons.notifications_off_outlined,
               size: 64.r,
-              color: PernitColors.textSubtle,
+              color: PernitColors.textMuted,
             ),
             verticalSpace(16),
             Center(
@@ -119,25 +120,26 @@ class _NotificationScreenState extends State<NotificationScreen> {
     return RefreshIndicator(
       onRefresh: _refreshNotifications,
       child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
         controller: _scrollController,
         itemCount: state.notifications.length + (state.isLoadingMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == state.notifications.length) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            return _NotificationItem(
-              notification: state.notifications[index],
-              onTap: () {
-                context.read<NotificationCubit>().markRead(
-                  state.notifications[index].id,
-                );
-              },
+        itemBuilder: (context, index) {
+          if (index == state.notifications.length) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
             );
-          },
-        ),
+          }
+          return _NotificationItem(
+            notification: state.notifications[index],
+            onTap: () {
+              context.read<NotificationCubit>().markRead(
+                state.notifications[index].id,
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -180,16 +182,25 @@ class _NotificationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Material(
-      color: notification.isRead ? null : PernitColors.borderSoft,
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      color: notification.isRead
+          ? PernitColors.surface
+          : PernitColors.primarySurface,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _typeIcon(),
+              Badge(
+                isLabelVisible: !notification.isRead,
+                backgroundColor: PernitColors.primary,
+                smallSize: 9,
+                child: _typeIcon(),
+              ),
               horizontalSpace(12),
               Expanded(
                 child: Column(
@@ -204,10 +215,10 @@ class _NotificationItem extends StatelessWidget {
                               fontWeight: notification.isRead
                                   ? FontWeight.normal
                                   : FontWeight.w600,
-                              fontSize: 14.sp,
+                              fontSize: 14.sp.clamp(14, 17).toDouble(),
                               color: PernitColors.textStrong,
                             ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -215,8 +226,8 @@ class _NotificationItem extends StatelessWidget {
                         Text(
                           _formatTime(l10n, notification.createdAt),
                           style: TextStyle(
-                            fontSize: 12.sp,
-                            color: PernitColors.textSubtle,
+                            fontSize: 12.sp.clamp(11, 13).toDouble(),
+                            color: PernitColors.textMuted,
                           ),
                         ),
                       ],
@@ -225,10 +236,10 @@ class _NotificationItem extends StatelessWidget {
                     Text(
                       notification.message,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 13.sp.clamp(13, 15).toDouble(),
                         color: PernitColors.textMuted,
                       ),
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -251,21 +262,13 @@ class _NotificationItem extends StatelessWidget {
         Icons.check_circle_outline,
       ),
       NotificationType.warning => (
-        PernitColors.warning,
+        PernitColors.amberDark,
         Icons.warning_amber_outlined,
       ),
       NotificationType.error => (PernitColors.danger, Icons.error_outline),
       NotificationType.info => (PernitColors.primary, Icons.info_outline),
     };
-    return Container(
-      width: 36.r,
-      height: 36.r,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, color: color, size: 18.r),
-    );
+    return PernitIconDisc(icon, color: color, size: 36);
   }
 
   String _formatTime(AppLocalizations l10n, DateTime dt) {

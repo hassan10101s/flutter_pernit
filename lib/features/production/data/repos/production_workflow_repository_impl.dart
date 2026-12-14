@@ -15,11 +15,13 @@ import '../datasources/production_workflow_remote_data_source.dart';
 import '../models/production_workflow_mappers.dart';
 
 const _allowedActions = {
+  'finish-run',
   'start-production',
   'stop-production',
   'resume-production',
   'change-formula',
   'receive-finished-batch',
+  'receive-bulk',
   'complete',
   'cancel',
   'abort',
@@ -276,6 +278,28 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
     return true;
   });
 
+  @override
+  Future<ApiResult<PackingBoard>> packingBoard() =>
+      _execute(() async => parsePacking(await _remote.getPacking()));
+  @override
+  Future<ApiResult<List<PackingEvent>>> packingHistory(int id) => _execute(
+    () async => parsePackingEvents(await _remote.getPacking(id: id)),
+  );
+  @override
+  Future<ApiResult<bool>> packingWrite(
+    int? id,
+    String action,
+    Map<String, dynamic> data,
+    String key,
+  ) => _validated(
+    id == null
+        ? action == 'create'
+        : id > 0 && {'fill', 'discharge'}.contains(action),
+    () async {
+      await _remote.postPacking(id, action, data, key);
+      return true;
+    },
+  );
   Future<ApiResult<T>> _validated<T>(
     bool valid,
     Future<T> Function() request,

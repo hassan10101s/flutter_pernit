@@ -10,55 +10,65 @@ class PernitStatusBadge extends StatelessWidget {
   final double height;
   final double minWidth;
   final bool showDot;
+  final bool onDark;
 
   const PernitStatusBadge({
     super.key,
     required this.label,
     required this.tone,
     this.height = 26,
-    this.minWidth = 104,
+    this.minWidth = 0,
+    this.onDark = false,
     this.showDot = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final palette = _paletteFor(tone);
-
-    return Container(
-      height: height,
-      constraints: BoxConstraints(minWidth: minWidth),
-      padding: const EdgeInsets.symmetric(horizontal: 11),
-      decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(9999),
-        border: Border.all(color: palette.border),
+    final (color, icon) = switch (tone) {
+      PernitStatusBadgeTone.success => (
+        PernitColors.successInk,
+        Icons.check_circle_outline_rounded,
       ),
+      PernitStatusBadgeTone.pending => (
+        PernitColors.amberDark,
+        Icons.schedule_rounded,
+      ),
+      PernitStatusBadgeTone.danger => (
+        PernitColors.danger,
+        Icons.error_outline_rounded,
+      ),
+      PernitStatusBadgeTone.neutral => (
+        PernitColors.textMuted,
+        Icons.info_outline_rounded,
+      ),
+    };
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth, minHeight: height),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (showDot) ...[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: palette.dot,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
+            if (onDark)
+              Icon(
+                Icons.circle,
+                size: 9,
+                color: tone == PernitStatusBadgeTone.success
+                    ? PernitColors.liveDot
+                    : PernitColors.textSubtle,
+              )
+            else
+              Icon(icon, size: 16, color: color),
+            const SizedBox(width: 5),
           ],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 14,
-                height: 20 / 14,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontSize: 13,
+                color: onDark ? PernitColors.textInverse : color,
               ),
             ),
           ),
@@ -66,47 +76,4 @@ class PernitStatusBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-_StatusBadgePalette _paletteFor(PernitStatusBadgeTone tone) {
-  return switch (tone) {
-    PernitStatusBadgeTone.success => const _StatusBadgePalette(
-      background: PernitColors.success,
-      border: PernitColors.success,
-      dot: PernitColors.textInverse,
-      text: PernitColors.textInverse,
-    ),
-    PernitStatusBadgeTone.danger => const _StatusBadgePalette(
-      background: PernitColors.dangerSurface,
-      border: PernitColors.dangerSurface,
-      dot: PernitColors.textInverse,
-      text: PernitColors.textInverse,
-    ),
-    PernitStatusBadgeTone.pending => const _StatusBadgePalette(
-      background: PernitColors.warningSurface,
-      border: PernitColors.warningBorder,
-      dot: PernitColors.warning,
-      text: PernitColors.textMuted,
-    ),
-    PernitStatusBadgeTone.neutral => const _StatusBadgePalette(
-      background: PernitColors.surface,
-      border: PernitColors.borderMuted,
-      dot: PernitColors.textSubtle,
-      text: PernitColors.textMuted,
-    ),
-  };
-}
-
-class _StatusBadgePalette {
-  final Color background;
-  final Color border;
-  final Color dot;
-  final Color text;
-
-  const _StatusBadgePalette({
-    required this.background,
-    required this.border,
-    required this.dot,
-    required this.text,
-  });
 }

@@ -141,16 +141,37 @@ class ProductionSiloDetailCubit extends SafeCubit<ProductionSiloDetailState> {
   }
 
   Future<List<ProductionLookup>> searchSilos(String query) async {
+    final current = state;
+    final source = current is ProductionSiloDetailLoaded ? current.silo : null;
     final silos = <ProductionLookup>[];
     var page = 1;
     while (true) {
-      final result = await _searchSilos(page: page, search: query);
+      final result = await _searchSilos(
+        page: page,
+        search: query,
+        productionLine: source?.productionLine,
+      );
       switch (result) {
         case ApiSuccess(:final data):
           silos.addAll(
-            data.items.map(
-              (s) => ProductionLookup(id: s.id, label: '${s.code} — ${s.name}'),
-            ),
+            data.items
+                .where(
+                  (s) =>
+                      source == null ||
+                      (s.id != source.id &&
+                          s.productionLine == source.productionLine &&
+                          (s.currentRawMaterial == null ||
+                              s.currentRawMaterial ==
+                                  source.currentRawMaterial) &&
+                          (s.maxCapacityKg == null ||
+                              (s.totalQuantityKg ?? 0) < s.maxCapacityKg!)),
+                )
+                .map(
+                  (s) => ProductionLookup(
+                    id: s.id,
+                    label: '${s.code} — ${s.name}',
+                  ),
+                ),
           );
           if (!data.hasMore) {
             return silos;
@@ -169,6 +190,7 @@ class ProductionSiloDetailCubit extends SafeCubit<ProductionSiloDetailState> {
         data
             .where(
               (warehouse) => const {
+                'raw_material',
                 'production_wip',
                 'quarantine',
                 'rework',

@@ -75,12 +75,23 @@ class SiloStockLayersWidget extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 6.h),
-                LinearProgressIndicator(
-                  value: ratio.clamp(0.0, 1.0),
-                  backgroundColor: PernitColors.borderMuted,
-                  color: siloLayerColor(
-                    Theme.of(context).colorScheme,
-                    layer.id,
+                TweenAnimationBuilder<double>(
+                  tween: Tween(
+                    begin: 0.0,
+                    end: ratio.clamp(0.0, 1.0).toDouble(),
+                  ),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 450),
+                  builder: (_, value, _) => LinearProgressIndicator(
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    value: value,
+                    backgroundColor: PernitColors.borderMuted,
+                    color: siloLayerColor(
+                      Theme.of(context).colorScheme,
+                      layer.id,
+                    ),
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -109,7 +120,7 @@ class SiloStockLayersWidget extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: BoxDecoration(
         color: color.withAlpha(30),
-        borderRadius: BorderRadius.circular(4.r),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         label,

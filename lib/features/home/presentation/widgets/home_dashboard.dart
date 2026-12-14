@@ -108,24 +108,28 @@ class _DashboardContent extends StatelessWidget {
         l10n.dashboardReceivingToday,
         DashboardMetric.receivingToday,
         Icons.local_shipping_outlined,
+        PernitColors.primary,
         HomeMenuSection.rawMaterialEntry,
       ),
       (
         l10n.dashboardProductionActive,
         DashboardMetric.productionActive,
         Icons.factory_outlined,
+        PernitColors.teal,
         HomeMenuSection.production,
       ),
       (
         l10n.dashboardLabPending,
         DashboardMetric.labPending,
         Icons.science_outlined,
+        PernitColors.violet,
         HomeMenuSection.rawQuality,
       ),
       (
         l10n.dashboardSalesLoading,
         DashboardMetric.salesLoading,
         Icons.inventory_2_outlined,
+        PernitColors.amberDark,
         HomeMenuSection.salesOrders,
       ),
     ];
@@ -206,58 +210,89 @@ class _DashboardContent extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 22),
         children: [
-          Row(
-            children: [
-              PernitStatusBadge(
-                label: live ? l10n.dashboardLive : l10n.dashboardLastSnapshot,
-                tone: live
-                    ? PernitStatusBadgeTone.success
-                    : PernitStatusBadgeTone.neutral,
-                minWidth: 0,
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [PernitColors.primaryDark, PernitColors.primary],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.dashboardUpdated(time(snapshot.timestamp)),
-                  style: text.bodySmall,
-                ),
-              ),
-              PernitActionIconButton(
-                icon: Icons.refresh_rounded,
-                tooltip: l10n.commonRetry,
-                onPressed: refresh,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 680 ? 4 : 2;
-              return GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: columns,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                mainAxisExtent: 96,
-                children: [
-                  for (final (label, metric, icon, section) in headline)
-                    _MetricCard(
-                      label: label,
-                      value: count(metric),
-                      icon: icon,
-                      onTap: onOpen(section),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    PernitStatusBadge(
+                      label: live
+                          ? l10n.dashboardLive
+                          : l10n.dashboardLastSnapshot,
+                      tone: live
+                          ? PernitStatusBadgeTone.success
+                          : PernitStatusBadgeTone.neutral,
+                      onDark: true,
                     ),
-                ],
-              );
-            },
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.dashboardUpdated(time(snapshot.timestamp)),
+                        style: text.bodySmall?.copyWith(
+                          color: PernitColors.textInverse,
+                        ),
+                      ),
+                    ),
+                    PernitActionIconButton(
+                      icon: Icons.refresh_rounded,
+                      foregroundColor: PernitColors.textInverse,
+                      tooltip: l10n.commonRetry,
+                      onPressed: refresh,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 680
+                        ? 4
+                        : constraints.maxWidth < 248
+                        ? 1
+                        : 2;
+                    return GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      mainAxisExtent: 104,
+                      children: [
+                        for (final (label, metric, icon, accent, section)
+                            in headline)
+                          _MetricCard(
+                            label: label,
+                            value: count(metric),
+                            icon: icon,
+                            accent: accent,
+                            onTap: onOpen(section),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           for (final (title, section, rows) in panels) ...[
             const SizedBox(height: 12),
             _DashboardCard(
               child: Column(
                 children: [
-                  _PanelHeader(label: title, onTap: onOpen(section)),
+                  _PanelHeader(
+                    icon: homeMenuIconForSection(section),
+                    label: title,
+                    onTap: onOpen(section),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
                   for (final (label, metric) in rows)
                     _Reading(label: label, value: count(metric)),
                 ],
@@ -285,6 +320,10 @@ class _DashboardContent extends StatelessWidget {
           const SizedBox(height: 12),
           _DashboardCard(
             child: ExpansionTile(
+              leading: const Icon(
+                Icons.history_rounded,
+                color: PernitColors.primary,
+              ),
               title: Text(l10n.dashboardActivity, style: text.titleSmall),
               initiallyExpanded: true,
               children: [
@@ -320,12 +359,14 @@ class _MetricCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+  final Color accent;
   final VoidCallback? onTap;
 
   const _MetricCard({
     required this.label,
     required this.value,
     required this.icon,
+    required this.accent,
     this.onTap,
   });
 
@@ -336,23 +377,44 @@ class _MetricCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(value, style: theme.textTheme.headlineMedium),
-                  Icon(icon, color: theme.colorScheme.primary, size: 21),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        value,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          color: PernitColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: accent, size: 22),
+                  ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const Spacer(),
               Text(
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  color: PernitColors.textMuted,
+                ),
               ),
             ],
           ),
@@ -373,7 +435,7 @@ class _DashboardCard extends StatelessWidget {
     color: PernitColors.surface,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: PernitColors.borderMuted),
     ),
     child: child,
@@ -383,12 +445,20 @@ class _DashboardCard extends StatelessWidget {
 class _PanelHeader extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  const _PanelHeader({required this.label, this.onTap});
+  final IconData icon;
+  const _PanelHeader({required this.icon, required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) => ListTile(
-    dense: true,
-    title: Text(label, style: Theme.of(context).textTheme.titleSmall),
+    minLeadingWidth: 0,
+    horizontalTitleGap: 10,
+    leading: Icon(icon, color: PernitColors.primary, size: 22),
+    title: Text(
+      label,
+      style: Theme.of(
+        context,
+      ).textTheme.titleSmall?.copyWith(color: PernitColors.primaryDark),
+    ),
     trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
     onTap: onTap,
   );
@@ -401,14 +471,26 @@ class _Reading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(13, 6, 13, 9),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     child: Row(
       children: [
         Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: PernitColors.textMuted),
+          ),
         ),
         const SizedBox(width: 10),
-        Text(value, style: Theme.of(context).textTheme.titleSmall),
+        if (value.isNotEmpty)
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: PernitColors.primaryDark,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
       ],
     ),
   );
@@ -446,10 +528,11 @@ class _DashboardChart extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
         children: [
           if (comparison != null)
-            Row(
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
               children: [
                 _ChartLegend(label: primary, color: actualColor),
-                const SizedBox(width: 16),
                 _ChartLegend(label: comparison, color: plannedColor),
               ],
             ),
@@ -492,8 +575,6 @@ class _DashboardChart extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text('${point.value}', style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -519,12 +600,31 @@ class _ChartBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: '$label $value',
-    child: LinearProgressIndicator(
-      value: (value / maximum).clamp(0, 1).toDouble(),
-      color: color,
-      backgroundColor: PernitColors.borderSoft,
-      borderRadius: BorderRadius.circular(4),
-      minHeight: 5,
+    child: Row(
+      children: [
+        Expanded(
+          child: LinearProgressIndicator(
+            value: (value / maximum).clamp(0, 1).toDouble(),
+            color: color,
+            backgroundColor: PernitColors.borderSoft,
+            borderRadius: BorderRadius.circular(4),
+            minHeight: 7,
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 52,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text(
+              '$value',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -537,6 +637,7 @@ class _ChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       Icon(Icons.circle, size: 8, color: color),
       const SizedBox(width: 5),

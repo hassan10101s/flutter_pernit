@@ -1,3 +1,4 @@
+import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -386,7 +387,7 @@ class _PendingSampleOrderCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -465,7 +466,10 @@ class _ProductionOrderStatusBadge extends StatelessWidget {
       'cancelled' => PernitStatusBadgeTone.danger,
       _ => PernitStatusBadgeTone.pending,
     };
-    return PernitStatusBadge(label: label, tone: tone);
+    return PernitStatusBadge(
+      label: orderStatusLabel(AppLocalizations.of(context)!, label),
+      tone: tone,
+    );
   }
 }
 
@@ -741,7 +745,7 @@ class _PendingDecisionSampleCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -818,7 +822,7 @@ class _SampleCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -873,7 +877,7 @@ class _ResultCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -937,7 +941,7 @@ class _CheckCard extends StatelessWidget {
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -1341,8 +1345,9 @@ class _StatusBadge extends StatelessWidget {
     final tone = switch (status) {
       'completed' || 'accepted' || 'release' => PernitStatusBadgeTone.success,
       'rejected' || 'invalid' => PernitStatusBadgeTone.danger,
-      'quarantine' || 'partial_rejected' || 'accepted_with_follow_up' =>
-          PernitStatusBadgeTone.pending,
+      'quarantine' ||
+      'partial_rejected' ||
+      'accepted_with_follow_up' => PernitStatusBadgeTone.pending,
       _ => PernitStatusBadgeTone.pending,
     };
 
@@ -1374,7 +1379,7 @@ class _EmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(

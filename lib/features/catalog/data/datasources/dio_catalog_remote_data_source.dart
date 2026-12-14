@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_constants.dart';
 import '../../../../core/network/idempotency_interceptor.dart';
-import '../../../../core/pagination/page_payload.dart';
 import '../../domain/catalog_domain.dart';
 import '../models/catalog_mappers.dart';
 import 'catalog_remote_data_source.dart';
@@ -44,8 +43,7 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
   Future<Map<String, dynamic>> updateProduct(
     int id,
     Map<String, dynamic> data,
-  ) =>
-      _writeMap('put', '${ApiConstants.products}$id/', data);
+  ) => _writeMap('put', '${ApiConstants.products}$id/', data);
 
   @override
   Future<void> deleteProduct(int id) async {
@@ -60,8 +58,7 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
   Future<Map<String, dynamic>> updatePackage(
     int id,
     Map<String, dynamic> data,
-  ) =>
-      _writeMap('put', '${ApiConstants.productPackageSpecs}$id/', data);
+  ) => _writeMap('put', '${ApiConstants.productPackageSpecs}$id/', data);
 
   @override
   Future<void> deletePackage(int id) async {
@@ -101,12 +98,11 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
   Future<Map<String, dynamic>> updateFormula(
     int id,
     Map<String, dynamic> data,
-  ) =>
-      _writeMap('put', '${ApiConstants.formulas}$id/', {
-        'name': data['name'],
-        'batch_size_kg': data['batch_size_kg'],
-        'ingredients': data['ingredients'],
-      });
+  ) => _writeMap('put', '${ApiConstants.formulas}$id/', {
+    'name': data['name'],
+    'batch_size_kg': data['batch_size_kg'],
+    'ingredients': data['ingredients'],
+  });
 
   @override
   Future<void> deleteFormula(int id) async {
@@ -136,9 +132,14 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
       CatalogLookupType.warehouses => ApiConstants.warehouses,
       CatalogLookupType.products => ApiConstants.products,
     };
+    final formulaLookup =
+        type == CatalogLookupType.products ||
+        type == CatalogLookupType.rawMaterials;
     final response = await _dio.get<dynamic>(
-      endpoint,
+      formulaLookup ? '${ApiConstants.formulas}ingredients-lookup/' : endpoint,
       queryParameters: {
+        if (formulaLookup)
+          'kind': type == CatalogLookupType.products ? 'product' : 'raw',
         'page': 1,
         if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
       },

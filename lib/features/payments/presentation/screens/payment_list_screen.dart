@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -195,6 +196,9 @@ class _PaymentTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.only(bottom: 8.h),
       child: ListTile(
+        leading: MediaQuery.sizeOf(context).width >= 375
+            ? const PernitIconDisc(Icons.account_balance_wallet_outlined)
+            : null,
         title: Text(payment.paymentNo),
         subtitle: Text(
           '${l10n.paymentAmount}: ${payment.amount} | ${_typeLabel(l10n, payment.paymentType)}',
@@ -219,8 +223,8 @@ class _PaymentTile extends StatelessWidget {
 
   String _typeLabel(AppLocalizations l10n, PaymentType type) {
     return switch (type) {
-      PaymentType.incoming => l10n.purchaseInvoiceAmount,
-      PaymentType.outgoing => l10n.paymentAmount,
+      PaymentType.incoming => l10n.paymentIncoming,
+      PaymentType.outgoing => l10n.paymentOutgoing,
     };
   }
 }

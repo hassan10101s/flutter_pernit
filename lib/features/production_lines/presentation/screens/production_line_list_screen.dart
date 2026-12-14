@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -32,7 +33,8 @@ class _ProductionLineListView extends StatefulWidget {
   const _ProductionLineListView();
 
   @override
-  State<_ProductionLineListView> createState() => _ProductionLineListViewState();
+  State<_ProductionLineListView> createState() =>
+      _ProductionLineListViewState();
 }
 
 class _ProductionLineListViewState extends State<_ProductionLineListView> {
@@ -82,19 +84,25 @@ class _ProductionLineListViewState extends State<_ProductionLineListView> {
         },
         builder: (context, state) {
           return switch (state) {
-            ProductionLineInitial() || ProductionLineLoading(items: []) =>
-              RefreshIndicator(
-                onRefresh: () => context.read<ProductionLineCubit>().load(),
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-                  ],
-                ),
+            ProductionLineInitial() ||
+            ProductionLineLoading(items: []) => RefreshIndicator(
+              onRefresh: () => context.read<ProductionLineCubit>().load(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(
+                    height: 200,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ],
               ),
+            ),
             ProductionLineFailure(:final items) when items.isEmpty =>
               PernitErrorView(
-                message: FailureMessageLocalizer.messageForFailure(l10n, state.failure!),
+                message: FailureMessageLocalizer.messageForFailure(
+                  l10n,
+                  state.failure!,
+                ),
                 actionLabel: l10n.failureRetry,
                 onRetry: () => context.read<ProductionLineCubit>().load(),
               ),
@@ -110,7 +118,11 @@ class _ProductionLineListViewState extends State<_ProductionLineListView> {
     );
   }
 
-  Widget _buildBody(BuildContext context, AppLocalizations l10n, ProductionLineState state) {
+  Widget _buildBody(
+    BuildContext context,
+    AppLocalizations l10n,
+    ProductionLineState state,
+  ) {
     final isLoadingMore = state is ProductionLineLoadingMore;
     return RefreshIndicator(
       onRefresh: () async => context.read<ProductionLineCubit>().load(),
@@ -151,31 +163,30 @@ class _ProductionLineListViewState extends State<_ProductionLineListView> {
             SliverPadding(
               padding: EdgeInsets.all(12.r),
               sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index >= state.items.length) {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        child: Center(
-                          child: PernitButton(
-                            label: l10n.rawWorkflowLoadMore,
-                            icon: Icons.expand_more_rounded,
-                            fullWidth: false,
-                            isLoading: isLoadingMore,
-                            onPressed: isLoadingMore
-                                ? null
-                                : () => context.read<ProductionLineCubit>().loadMore(),
-                          ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  if (index >= state.items.length) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      child: Center(
+                        child: PernitButton(
+                          label: l10n.rawWorkflowLoadMore,
+                          icon: Icons.expand_more_rounded,
+                          fullWidth: false,
+                          isLoading: isLoadingMore,
+                          onPressed: isLoadingMore
+                              ? null
+                              : () => context
+                                    .read<ProductionLineCubit>()
+                                    .loadMore(),
                         ),
-                      );
-                    }
-                    return _ProductionLineTile(
-                      line: state.items[index],
-                      onDelete: () => _confirmDelete(context, state.items[index]),
+                      ),
                     );
-                  },
-                  childCount: state.items.length + (state.hasMore ? 1 : 0),
-                ),
+                  }
+                  return _ProductionLineTile(
+                    line: state.items[index],
+                    onDelete: () => _confirmDelete(context, state.items[index]),
+                  );
+                }, childCount: state.items.length + (state.hasMore ? 1 : 0)),
               ),
             ),
           ],
@@ -205,7 +216,9 @@ class _ProductionLineListViewState extends State<_ProductionLineListView> {
           content: Text('${l10n.deleteLinePrefix} ${line.lineName}?'),
           actions: [
             TextButton(
-              onPressed: _deletingId != null ? null : () => Navigator.of(ctx).pop(),
+              onPressed: _deletingId != null
+                  ? null
+                  : () => Navigator.of(ctx).pop(),
               child: Text(l10n.commonCancel),
             ),
             TextButton(
@@ -213,7 +226,9 @@ class _ProductionLineListViewState extends State<_ProductionLineListView> {
                   ? null
                   : () async {
                       setDialogState(() => _deletingId = line.id);
-                      final failure = await context.read<ProductionLineCubit>().delete(line.id);
+                      final failure = await context
+                          .read<ProductionLineCubit>()
+                          .delete(line.id);
                       if (!ctx.mounted) return;
                       setDialogState(() => _deletingId = null);
                       if (failure == null) {
@@ -247,6 +262,9 @@ class _ProductionLineTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.only(bottom: 8.h),
       child: ListTile(
+        leading: MediaQuery.sizeOf(context).width >= 375
+            ? const PernitIconDisc(Icons.precision_manufacturing_outlined)
+            : null,
         title: Text(line.lineName),
         subtitle: line.description != null ? Text(line.description!) : null,
         trailing: PopupMenuButton<String>(

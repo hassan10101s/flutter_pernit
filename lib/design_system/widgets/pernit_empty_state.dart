@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../tokens/pernit_colors.dart';
+import '../widgets/pernit_icon_disc.dart';
 
 class PernitEmptyState extends StatelessWidget {
   final IconData icon;
@@ -25,7 +26,7 @@ class PernitEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 54.r, color: PernitColors.textSubtle),
+            PernitIconDisc(icon, size: 68),
             SizedBox(height: 12.h),
             Text(
               message,

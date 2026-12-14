@@ -9,6 +9,7 @@ abstract class ProductQualityWorkflowRepository {
   Future<ApiResult<ProductQualityDecision>> reviseDecision({
     required int decisionId,
     required int decisionVersion,
+    Map<int, String> exclusions = const {},
     required List<QualityDecisionBatchDraft> lines,
     String comments,
   });

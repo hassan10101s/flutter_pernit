@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../core/helpers/spacing.dart';
 import '../tokens/pernit_colors.dart';
+import '../widgets/pernit_icon_disc.dart';
 import '../tokens/pernit_font_weights.dart';
 
 class PernitPanelHeader extends StatelessWidget {
@@ -24,15 +25,7 @@ class PernitPanelHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 36.r,
-            height: 36.r,
-            decoration: BoxDecoration(
-              color: PernitColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8.r),
-            ),
-            child: Icon(icon, color: PernitColors.primary, size: 21.r),
-          ),
+          PernitIconDisc(icon, size: 36),
           horizontalSpace(10),
           Expanded(
             child: Column(
@@ -41,12 +34,12 @@ class PernitPanelHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: PernitFontWeights.bold,
-                    color: PernitColors.textStrong,
-                    height: 1.15,
+                    color: PernitColors.primaryDark,
+                    height: 1.35,
                   ),
                 ),
                 verticalSpace(2),

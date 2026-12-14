@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/domain/entities/workflow_info.dart';
@@ -45,7 +46,7 @@ class RawMaterialWorkflowCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
         boxShadow: const [
           BoxShadow(
@@ -61,17 +62,9 @@ class RawMaterialWorkflowCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42.r,
-                height: 42.r,
-                decoration: BoxDecoration(
-                  color: PernitColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: const Icon(
-                  Icons.inventory_2_outlined,
-                  color: PernitColors.primary,
-                ),
+              const PernitIconDisc(
+                Icons.inventory_2_outlined,
+                color: PernitColors.primary,
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -104,50 +97,60 @@ class RawMaterialWorkflowCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 14.h),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _WorkflowFact(
-                  icon: Icons.person_outline_rounded,
-                  label: l10n.entryDriver,
-                  value: entry.driverName ?? '-',
-                ),
-                SizedBox(width: 10.w),
-                _WorkflowFact(
-                  icon: Icons.scale_outlined,
-                  label: l10n.rawWorkflowSupplierWeight,
-                  value: _quantity(entry.quantityFromSupplier, switch (entry
-                      .unitName
-                      ?.trim()
-                      .toLowerCase()) {
-                    'ton' || 'tonne' || 'tonne (ton)' => l10n.ton,
-                    'kg' || 'kilogram (kg)' => l10n.bulkRawSaleKg,
-                    _ => entry.unitName,
-                  }),
-                ),
-                SizedBox(width: 10.w),
-                _WorkflowFact(
-                  icon: Icons.warehouse_outlined,
-                  label: l10n.rawWorkflowWarehouse,
-                  value: entry.warehouseName ?? '-',
-                ),
-                if (entry.storageSiloName case final silo?) ...[
-                  SizedBox(width: 10.w),
-                  _WorkflowFact(
-                    icon: Icons.storage_outlined,
-                    label: l10n.rawReceivingStorageSilo,
-                    value: silo,
-                  ),
-                ],
-                SizedBox(width: 10.w),
-                _WorkflowFact(
-                  icon: Icons.local_shipping_outlined,
-                  label: entry.supplierName ?? '-',
-                  value: entry.vehicleNo ?? '-',
-                ),
-              ],
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 620 ? 4 : 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children:
+                    [
+                          _WorkflowFact(
+                            icon: Icons.person_outline_rounded,
+                            label: l10n.entryDriver,
+                            value: entry.driverName ?? '-',
+                          ),
+                          _WorkflowFact(
+                            icon: Icons.scale_outlined,
+                            label: l10n.rawWorkflowSupplierWeight,
+                            value: _quantity(
+                              entry.quantityFromSupplier,
+                              switch (entry.unitName?.trim().toLowerCase()) {
+                                'ton' || 'tonne' || 'tonne (ton)' => l10n.ton,
+                                'kg' || 'kilogram (kg)' => l10n.bulkRawSaleKg,
+                                _ => entry.unitName,
+                              },
+                            ),
+                          ),
+                          _WorkflowFact(
+                            icon: Icons.warehouse_outlined,
+                            label: l10n.rawWorkflowWarehouse,
+                            value: entry.warehouseName ?? '-',
+                          ),
+                          if (entry.storageSiloName case final silo?) ...[
+                            _WorkflowFact(
+                              icon: Icons.storage_outlined,
+                              label: l10n.rawReceivingStorageSilo,
+                              value: silo,
+                            ),
+                          ],
+                          _WorkflowFact(
+                            icon: Icons.local_shipping_outlined,
+                            label: entry.supplierName ?? '-',
+                            value: entry.vehicleNo ?? '-',
+                          ),
+                        ]
+                        .map(
+                          (fact) => SizedBox(
+                            width:
+                                (constraints.maxWidth - 12 * (columns - 1)) /
+                                columns,
+                            child: fact,
+                          ),
+                        )
+                        .toList(),
+              );
+            },
           ),
           if (workflow != null && workflow!.steps.isNotEmpty) ...[
             SizedBox(height: 14.h),
@@ -479,43 +482,35 @@ class _WorkflowFact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(minWidth: 120.w),
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17.r, color: PernitColors.textMuted),
-          SizedBox(width: 7.w),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: PernitColors.textMuted,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PernitColors.textStrong,
-                  ),
-                ),
-              ],
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 17.r, color: PernitColors.textMuted),
+        SizedBox(width: 7.w),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: PernitColors.textMuted),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: PernitColors.textStrong),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

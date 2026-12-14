@@ -41,6 +41,17 @@ void main() {
     expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
+
+    final password = find.byType(EditableText).last;
+    await tester.enterText(password, 'example');
+    expect(tester.widget<EditableText>(password).obscureText, isTrue);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(tester.widget<EditableText>(password).obscureText, isFalse);
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    expect(tester.widget<EditableText>(password).obscureText, isTrue);
+    expect(tester.widget<EditableText>(password).controller.text, 'example');
   });
 
   test('login response maps user groups', () {

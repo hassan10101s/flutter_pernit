@@ -14,3 +14,4 @@ export 'entities/production_workflow_lookup_type.dart';
 export 'entities/production_workflow_order.dart';
 export 'repos/production_workflow_repository.dart';
 export 'usecases/load_production_workflow_usecase.dart';
+export 'entities/packing.dart';

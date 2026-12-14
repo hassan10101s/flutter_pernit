@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PernitTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -8,6 +7,7 @@ class PernitTextField extends StatelessWidget {
   final String hint;
   final IconData prefixIcon;
   final bool obscureText;
+  final Widget? suffixIcon;
   final bool enabled;
   final TextInputAction textInputAction;
   final TextInputType? keyboardType;
@@ -23,6 +23,7 @@ class PernitTextField extends StatelessWidget {
     required this.hint,
     required this.prefixIcon,
     this.obscureText = false,
+    this.suffixIcon,
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
     this.keyboardType,
@@ -47,8 +48,12 @@ class PernitTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         errorText: errorText,
-        prefixIcon: Icon(prefixIcon, size: 22.r),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+        suffixIcon: suffixIcon,
+        prefixIcon: Icon(prefixIcon, size: 22),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
       ),
     );
   }

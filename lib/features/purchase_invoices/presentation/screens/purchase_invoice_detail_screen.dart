@@ -1,3 +1,4 @@
+import '../../../../design_system/tokens/pernit_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
@@ -222,9 +223,24 @@ class _Fact extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(child: Text(label)),
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+          ),
+        ),
         const SizedBox(width: 10),
-        Flexible(child: Text(value, textAlign: TextAlign.end)),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: PernitColors.primaryDark),
+          ),
+        ),
       ],
     ),
   );

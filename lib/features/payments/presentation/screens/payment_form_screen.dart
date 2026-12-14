@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/errors/api_result.dart';
+import '../../../../core/helpers/display_decimal.dart';
+import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/value_objects/erp_decimal.dart';
@@ -143,28 +146,33 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               if (widget.invoiceNo case final invoiceNo?)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(invoiceNo),
+                  leading: const PernitIconDisc(Icons.receipt_long_rounded),
+                  title: Text(invoiceNo, textDirection: TextDirection.ltr),
                   subtitle: Text(
-                    '${l10n.salesInvoiceOutstanding}  ${widget.outstandingAmount ?? ''} ${widget.currencyCode ?? ''}',
+                    '${l10n.salesInvoiceOutstanding}  ${displayDecimal(widget.outstandingAmount ?? '')} ${widget.currencyCode ?? ''}',
                   ),
                 ),
               if (draft != null) ...[
                 Text(l10n.paymentDraftSaved),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: const PernitIconDisc(Icons.payments_outlined),
                   title: Text(draft.paymentNo),
                   subtitle: Text(
                     '${draft.amount} ${widget.currencyCode ?? ''}',
                   ),
                 ),
-                FilledButton(
+                PernitButton(
                   onPressed: _working ? null : () => _post(draft),
-                  child: Text(l10n.paymentPost),
+                  label: l10n.paymentPost,
                 ),
               ] else ...[
                 TextFormField(
                   controller: _paymentNoController,
-                  decoration: InputDecoration(labelText: l10n.paymentNo),
+                  decoration: InputDecoration(
+                    labelText: l10n.paymentNo,
+                    prefixIcon: const Icon(Icons.tag_rounded),
+                  ),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? l10n.commonFieldRequired
                       : null,
@@ -172,7 +180,10 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _amountController,
-                  decoration: InputDecoration(labelText: l10n.paymentAmount),
+                  decoration: InputDecoration(
+                    labelText: l10n.paymentAmount,
+                    prefixIcon: const Icon(Icons.payments_outlined),
+                  ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -188,8 +199,14 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                     decoration: InputDecoration(labelText: l10n.paymentType),
                     items: PaymentType.values
                         .map(
-                          (t) =>
-                              DropdownMenuItem(value: t, child: Text(t.name)),
+                          (t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(
+                              t == PaymentType.incoming
+                                  ? l10n.paymentIncoming
+                                  : l10n.paymentOutgoing,
+                            ),
+                          ),
                         )
                         .toList(),
                     onChanged: (v) => setState(() => _paymentType = v!),
@@ -197,7 +214,10 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<PaymentMethod?>(
                   initialValue: _paymentMethod,
-                  decoration: InputDecoration(labelText: l10n.paymentMethod),
+                  decoration: InputDecoration(
+                    labelText: l10n.paymentMethod,
+                    prefixIcon: const Icon(Icons.account_balance_outlined),
+                  ),
                   items: [null, ...PaymentMethod.values]
                       .map(
                         (m) => DropdownMenuItem(
@@ -216,13 +236,17 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notesController,
-                  decoration: InputDecoration(labelText: l10n.productionReason),
+                  decoration: InputDecoration(
+                    labelText: l10n.productionReason,
+                    prefixIcon: const Icon(Icons.notes_rounded),
+                  ),
                   maxLines: 3,
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton(
+                PernitButton(
                   onPressed: _working ? null : _submit,
-                  child: Text(l10n.paymentSaveDraft),
+                  label: l10n.paymentSaveDraft,
+                  icon: Icons.save_outlined,
                 ),
               ],
               if (_working) const LinearProgressIndicator(),

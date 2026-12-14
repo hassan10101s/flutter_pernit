@@ -1,6 +1,9 @@
+import '../../../production/presentation/production_presentation.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../../../core/routing/routes.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -12,16 +15,15 @@ import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
-import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_bottom_segmented_bar.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../domain/entities/inventory_workflow.dart';
-import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../bloc/product_inventory_cubit.dart';
 import '../bloc/product_inventory_state.dart';
 import '../widgets/inventory_pdf_fab.dart';
+import '../widgets/inventory_summary.dart';
 
 class ProductInventoryScreen extends StatelessWidget {
   const ProductInventoryScreen({super.key});
@@ -70,24 +72,27 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ProductInventoryHeader(state: state),
+            InventorySummary(
+              count: l10n.rawInventoryProductCount(state.stockTotalCount),
+              lastLoaded: state.lastLoadedAt,
+              warning: state.stockWasTruncated
+                  ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
+                  : null,
+            ),
             Expanded(
               child: Stack(
                 children: [
                   RefreshIndicator(
                     onRefresh: cubit.load,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       child:
                           state is ProductInventoryLoading &&
                               state.productStock.isEmpty
                           ? const _ProductInventoryLoadingList()
                           : switch (_selectedTab) {
                               0 => _ProductStockTab(state: state),
-                              1 => _ProductReceiveTab(
-                                state: state,
-                                cubit: cubit,
-                              ),
+                              1 => const ProductionCurrentScreen(),
                               _ => _ProductManualMovementTab(
                                 state: state,
                                 cubit: cubit,
@@ -112,7 +117,18 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
             ),
             _ProductBottomBar(
               selectedIndex: _selectedTab,
-              onSelected: (index) => setState(() => _selectedTab = index),
+              onSelected: (index) {
+                if (index == 3) {
+                  Navigator.pushNamed(context, Routes.packingSilos).then((_) {
+                    if (context.mounted) {
+                      cubit.load();
+                    }
+                  });
+                  return;
+                }
+                if (_selectedTab == 1 && index == 0) cubit.load();
+                setState(() => _selectedTab = index);
+              },
             ),
           ],
         );
@@ -209,55 +225,11 @@ class _ProductBottomBar extends StatelessWidget {
           icon: Icons.swap_horiz_rounded,
           label: l10n.productInventoryManualMovementTab,
         ),
+        PernitBottomSegmentedBarItem(
+          icon: Icons.warehouse_outlined,
+          label: l10n.rawSilosTab,
+        ),
       ],
-    );
-  }
-}
-
-class _ProductInventoryHeader extends StatelessWidget {
-  final ProductInventoryState state;
-
-  const _ProductInventoryHeader({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final loadedStr = state.lastLoadedAt != null
-        ? DateFormat('HH:mm').format(state.lastLoadedAt!)
-        : null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (state.stockWasTruncated)
-            Text(
-              l10n.inventoryTruncatedWarning(state.stockTotalCount),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: PernitColors.warning),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.rawInventoryProductCount(state.stockTotalCount),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PernitColors.textMuted,
-                  ),
-                ),
-              ),
-              if (loadedStr != null)
-                Text(
-                  '${l10n.inventoryLastLoaded}: $loadedStr',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: PernitColors.textSubtle,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -310,15 +282,16 @@ class _ProductStockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    String quantity(double value) =>
+        '${value.toStringAsFixed(3)} ${item.unitName ?? ''}'.trimRight();
     return InkWell(
       onTap: () => _openProductMovementHistorySheet(context, item),
       borderRadius: BorderRadius.circular(8.r),
       child: Container(
-        padding: EdgeInsets.all(11.r),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: PernitColors.surface,
-          borderRadius: BorderRadius.circular(8.r),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: PernitColors.borderMuted),
         ),
         child: Column(
@@ -326,16 +299,16 @@ class _ProductStockCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.inventory_outlined,
-                  color: PernitColors.primary,
-                ),
+                const PernitIconDisc(Icons.inventory_outlined, size: 36),
                 SizedBox(width: 9.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.productName),
+                      Text(
+                        item.productName,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                       Text(
                         item.warehouseName,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -345,383 +318,21 @@ class _ProductStockCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Directionality(
-                  textDirection: ui.TextDirection.ltr,
-                  child: Text(
-                    '${item.availableQuantity.toStringAsFixed(3)} ${item.unitName ?? ''}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: PernitColors.success,
-                    ),
-                  ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: PernitColors.textMuted,
                 ),
               ],
             ),
             SizedBox(height: 6.h),
-            Wrap(
-              spacing: 6.w,
-              runSpacing: 4.h,
-              children: [
-                _DetailChip(
-                  label:
-                      '${l10n.inventoryTotal}: ${item.quantity.toStringAsFixed(3)}',
-                ),
-                _DetailChip(
-                  label:
-                      '${l10n.inventoryAvailable}: ${item.availableQuantity.toStringAsFixed(3)}',
-                  color: PernitColors.success,
-                ),
-                _DetailChip(
-                  label:
-                      '${l10n.inventoryReserved}: ${item.reservedQuantity.toStringAsFixed(3)}',
-                  color: PernitColors.warning,
-                ),
-              ],
+            StockQuantities(
+              total: quantity(item.quantity),
+              available: quantity(item.availableQuantity),
+              reserved: quantity(item.reservedQuantity),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProductReceiveTab extends StatelessWidget {
-  final ProductInventoryState state;
-  final ProductInventoryCubit cubit;
-
-  const _ProductReceiveTab({required this.state, required this.cubit});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    if (state.receiveCandidates.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [_ProductEmptyState(message: l10n.productReceiveEmpty)],
-      );
-    }
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        if (index == state.receiveCandidates.length) {
-          return Center(
-            child: PernitButton(
-              label: l10n.rawWorkflowLoadMore,
-              icon: Icons.expand_more_rounded,
-              fullWidth: false,
-              onPressed: cubit.loadMoreReceiveCandidates,
-            ),
-          );
-        }
-        final candidate = state.receiveCandidates[index];
-        final isLoading =
-            state is ProductInventoryWorking &&
-            state.action == ProductInventoryAction.loadingReceiveDetail &&
-            state.activeReceiveCandidateId == candidate.qualityCheckId;
-        return _ProductionReceiveCandidateCard(
-          candidate: candidate,
-          isLoading: isLoading,
-          onAction: () => _openProductionReceiveSheet(context, candidate),
-        );
-      },
-      separatorBuilder: (_, _) => SizedBox(height: 8.h),
-      itemCount:
-          state.receiveCandidates.length + (state.receiveHasNextPage ? 1 : 0),
-    );
-  }
-}
-
-class _ProductionReceiveCandidateCard extends StatelessWidget {
-  final ProductionStockReceiveCandidate candidate;
-  final bool isLoading;
-  final VoidCallback onAction;
-
-  const _ProductionReceiveCandidateCard({
-    required this.candidate,
-    required this.isLoading,
-    required this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final createdAt = candidate.createdAt == null
-        ? null
-        : DateFormat('yyyy-MM-dd HH:mm').format(candidate.createdAt!);
-    return Container(
-      padding: EdgeInsets.all(12.r),
-      decoration: BoxDecoration(
-        color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.fact_check_outlined,
-                color: PernitColors.primary,
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Directionality(
-                  textDirection: ui.TextDirection.ltr,
-                  child: Text(
-                    candidate.productionOrderCode,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ),
-              PernitStatusBadge(
-                label: _qualityStatusLabel(l10n, candidate.status),
-                tone: PernitStatusBadgeTone.success,
-              ),
-            ],
-          ),
-          if (createdAt != null) ...[
-            SizedBox(height: 6.h),
-            Text(
-              createdAt,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: PernitColors.textMuted),
-            ),
-          ],
-          SizedBox(height: 10.h),
-          PernitButton(
-            label: l10n.productReceiveAction,
-            icon: Icons.input_rounded,
-            isLoading: isLoading,
-            onPressed: isLoading ? null : onAction,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Future<void> _openProductionReceiveSheet(
-  BuildContext context,
-  ProductionStockReceiveCandidate candidate,
-) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: PernitColors.surface,
-    builder: (_) => BlocProvider.value(
-      value: context.read<ProductInventoryCubit>(),
-      child: _ProductionReceiveSheet(candidate: candidate),
-    ),
-  );
-}
-
-class _ProductionReceiveSheet extends StatefulWidget {
-  final ProductionStockReceiveCandidate candidate;
-
-  const _ProductionReceiveSheet({required this.candidate});
-
-  @override
-  State<_ProductionReceiveSheet> createState() =>
-      _ProductionReceiveSheetState();
-}
-
-class _ProductionReceiveSheetState extends State<_ProductionReceiveSheet> {
-  int? _warehouseId;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    context.read<ProductInventoryCubit>().loadReceiveDetail(widget.candidate);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16.w,
-        12.h,
-        16.w,
-        16.h + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: BlocBuilder<ProductInventoryCubit, ProductInventoryState>(
-        builder: (context, state) {
-          final detail =
-              state.activeReceiveDetail?.qualityCheckId ==
-                  widget.candidate.qualityCheckId
-              ? state.activeReceiveDetail
-              : null;
-          final isLoading =
-              state is ProductInventoryWorking &&
-              state.action == ProductInventoryAction.loadingReceiveDetail &&
-              state.activeReceiveCandidateId == widget.candidate.qualityCheckId;
-          final isSubmitting =
-              state is ProductInventoryWorking &&
-              state.action == ProductInventoryAction.receivingProduction &&
-              state.activeReceiveCandidateId == widget.candidate.qualityCheckId;
-          _warehouseId ??= detail?.warehouseId;
-
-          return SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PernitSheetHeader(
-                  title: l10n.productInventoryReceiveTab,
-                  canClose: !isSubmitting,
-                ),
-                if (isLoading || detail == null)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18.h),
-                    child: Column(
-                      children: [
-                        const CircularProgressIndicator(),
-                        SizedBox(height: 10.h),
-                        Text(l10n.productReceiveDetailLoading),
-                      ],
-                    ),
-                  )
-                else ...[
-                  _ReceiveDetailSummary(detail: detail),
-                  SizedBox(height: 10.h),
-                  DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: _validDropdownValue(
-                      _warehouseId,
-                      state.warehouses.map((item) => item.id),
-                    ),
-                    items: [
-                      for (final warehouse in _uniqueLookupOptions(
-                        state.warehouses,
-                      ))
-                        DropdownMenuItem(
-                          value: warehouse.id,
-                          child: Text(
-                            warehouse.label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: isSubmitting
-                        ? null
-                        : (value) => setState(() {
-                            _warehouseId = value;
-                            _error = null;
-                          }),
-                    decoration: InputDecoration(
-                      labelText: l10n.rawWorkflowWarehouse,
-                      prefixIcon: const Icon(Icons.warehouse_outlined),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    SizedBox(height: 6.h),
-                    Text(
-                      _error!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: PernitColors.danger,
-                      ),
-                    ),
-                  ],
-                  SizedBox(height: 12.h),
-                  PernitButton(
-                    label: l10n.productReceiveAction,
-                    icon: Icons.input_rounded,
-                    isLoading: isSubmitting,
-                    onPressed: isSubmitting ? null : () => _submit(detail),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _submit(ProductionStockReceiveDetail detail) async {
-    final l10n = AppLocalizations.of(context)!;
-    if (detail.remainingQuantity <= 0) {
-      setState(() => _error = l10n.productReceiveAlreadyDone);
-      return;
-    }
-    final warehouseId = _warehouseId;
-    if (warehouseId == null || warehouseId <= 0) {
-      setState(() => _error = l10n.productReceiveWarehouseMissing);
-      return;
-    }
-    final quantityText = detail.remainingQuantity.toStringAsFixed(3);
-    final confirmed = await showPernitConfirmationDialog(
-      context: context,
-      title: l10n.productInventoryReceiveTab,
-      message: l10n.productReceiveConfirm(quantityText),
-      cancelLabel: l10n.commonCancel,
-      confirmLabel: l10n.commonConfirm,
-    );
-    if (!confirmed || !mounted) {
-      return;
-    }
-    final ok = await context
-        .read<ProductInventoryCubit>()
-        .receiveProductionFinishedGoods(
-          ProductionFinishedGoodsReceiveDraft(
-            productionOrderId: detail.productionOrderId,
-            acceptedQuantity: detail.remainingQuantity,
-            warehouseId: warehouseId,
-          ),
-        );
-    if (ok && mounted) {
-      Navigator.of(context).pop();
-      PernitFeedback.success(context, l10n.productReceiveSuccess);
-    }
-  }
-}
-
-class _ReceiveDetailSummary extends StatelessWidget {
-  final ProductionStockReceiveDetail detail;
-
-  const _ReceiveDetailSummary({required this.detail});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: EdgeInsets.all(10.r),
-      decoration: BoxDecoration(
-        color: PernitColors.background,
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: ui.TextDirection.ltr,
-            child: Text(
-              detail.productionOrderCode,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(detail.productName),
-          SizedBox(height: 6.h),
-          _DetailChip(
-            label: l10n.productReceiveRemaining(
-              detail.remainingQuantity.toStringAsFixed(3),
-            ),
-            color: PernitColors.success,
-          ),
-          if (detail.warehouseName != null) ...[
-            SizedBox(height: 6.h),
-            _DetailChip(
-              label: '${l10n.rawWorkflowWarehouse}: ${detail.warehouseName}',
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -764,7 +375,7 @@ class _ProductManualMovementTabState extends State<_ProductManualMovementTab> {
           padding: EdgeInsets.all(12.r),
           decoration: BoxDecoration(
             color: PernitColors.surface,
-            borderRadius: BorderRadius.circular(8.r),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: PernitColors.borderMuted),
           ),
           child: Column(
@@ -1059,7 +670,7 @@ class _ProductMovementTile extends StatelessWidget {
       padding: EdgeInsets.all(10.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -1095,43 +706,20 @@ class _ProductMovementTile extends StatelessWidget {
             runSpacing: 4.h,
             children: [
               if (createdAt != null)
-                _DetailChip(label: '${l10n.inventoryMovementTime}: $createdAt'),
-              _DetailChip(
+                InventoryDetail(
+                  label: '${l10n.inventoryMovementTime}: $createdAt',
+                ),
+              InventoryDetail(
                 label:
                     '${l10n.inventoryMovementUser}: ${movement.userName ?? '-'}',
               ),
-              _DetailChip(
+              InventoryDetail(
                 label:
                     '${l10n.inventoryMovementReference}: ${_referenceLabel(l10n, movement.referenceType, movement.referenceId)}',
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DetailChip extends StatelessWidget {
-  final String label;
-  final Color? color;
-
-  const _DetailChip({required this.label, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-      decoration: BoxDecoration(
-        color: (color ?? PernitColors.textSubtle).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4.r),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 9.sp,
-          color: color ?? PernitColors.textSubtle,
-        ),
       ),
     );
   }
@@ -1148,7 +736,7 @@ class _ProductEmptyState extends StatelessWidget {
       padding: EdgeInsets.all(24.r),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.borderMuted),
       ),
       child: Column(
@@ -1190,29 +778,6 @@ String _referenceLabel(
   }
   final id = referenceId?.trim();
   return id == null || id.isEmpty ? type : '$type #$id';
-}
-
-String _qualityStatusLabel(AppLocalizations l10n, String status) {
-  return switch (status) {
-    'accepted' => l10n.prodQualityStatusAccepted,
-    'release' => l10n.prodQualityStatusRelease,
-    'rejected' => l10n.prodQualityStatusRejected,
-    'quarantine' => l10n.prodQualityStatusQuarantine,
-    'partial_rejected' => l10n.qualityDecisionPartial,
-    'accepted_with_follow_up' => l10n.qualityDecisionFollowUp,
-    _ => l10n.prodQualityStatusAccepted,
-  };
-}
-
-List<LookupOption> _uniqueLookupOptions(List<LookupOption> items) {
-  final seen = <int>{};
-  final unique = <LookupOption>[];
-  for (final item in items) {
-    if (seen.add(item.id)) {
-      unique.add(item);
-    }
-  }
-  return unique;
 }
 
 T? _validDropdownValue<T>(T? value, Iterable<T> allowedValues) {

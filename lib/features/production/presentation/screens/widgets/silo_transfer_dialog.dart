@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/generated/app_localizations.dart';
@@ -23,6 +24,8 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        icon: const Center(child: PernitIconDisc(Icons.swap_horiz_rounded)),
+        actionsOverflowButtonSpacing: 8,
         title: Text(l10n.productionTransferSilo),
         content: SingleChildScrollView(
           child: Column(
@@ -43,11 +46,13 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
                 fetchItems: (q) async {
                   final items = await searchSilos(q);
                   return items
-                      .map((e) => PernitLookupItem(
-                            value: e,
-                            label: e.label,
-                            subtitle: e.subtitle,
-                          ))
+                      .map(
+                        (e) => PernitLookupItem(
+                          value: e,
+                          label: e.label,
+                          subtitle: e.subtitle,
+                        ),
+                      )
                       .toList(growable: false);
                 },
                 onSelected: (item) => setState(() => destination = item.value),
@@ -56,7 +61,9 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
               SizedBox(height: 12.h),
               TextField(
                 controller: quantity,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
                   labelText: l10n.siloTransferQuantity,
@@ -75,9 +82,7 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
               SizedBox(height: 12.h),
               TextField(
                 controller: reason,
-                decoration: InputDecoration(
-                  labelText: l10n.productionReason,
-                ),
+                decoration: InputDecoration(labelText: l10n.productionReason),
               ),
             ],
           ),
@@ -98,7 +103,9 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
                     final qtyKg = unit == MassUnit.ton ? qty * 1000 : qty;
                     if (qtyKg > currentQuantityKg) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.productionAdjustExceedsAvailable)),
+                        SnackBar(
+                          content: Text(l10n.productionAdjustExceedsAvailable),
+                        ),
                       );
                       return;
                     }
@@ -108,7 +115,9 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
                         destinationSilo: destination!.id,
                         quantity: qty,
                         unit: unit,
-                        reason: reason.text.trim().isEmpty ? '' : reason.text.trim(),
+                        reason: reason.text.trim().isEmpty
+                            ? ''
+                            : reason.text.trim(),
                       ),
                     );
                   },
@@ -128,5 +137,3 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
   reason.dispose();
   return result;
 }
-
-

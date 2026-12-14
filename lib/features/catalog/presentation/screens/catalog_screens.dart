@@ -188,7 +188,7 @@ class _ProductCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -203,15 +203,6 @@ class _ProductCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  PernitStatusBadge(
-                    label: product.productionReady
-                        ? l10n.catalogProductionReady
-                        : l10n.catalogProductionNotReady,
-                    tone: product.productionReady
-                        ? PernitStatusBadgeTone.success
-                        : PernitStatusBadgeTone.pending,
-                    minWidth: 0,
-                  ),
                   if (onDelete != null)
                     IconButton(
                       tooltip: l10n.commonDelete,
@@ -219,6 +210,18 @@ class _ProductCard extends StatelessWidget {
                       icon: const Icon(Icons.delete_outline_rounded),
                     ),
                 ],
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PernitStatusBadge(
+                  label: product.productionReady
+                      ? l10n.catalogProductionReady
+                      : l10n.catalogProductionNotReady,
+                  tone: product.productionReady
+                      ? PernitStatusBadgeTone.success
+                      : PernitStatusBadgeTone.pending,
+                  minWidth: 0,
+                ),
               ),
               const SizedBox(height: 6),
               Directionality(

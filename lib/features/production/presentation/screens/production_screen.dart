@@ -30,24 +30,10 @@ class ProductionScreen extends StatelessWidget {
         ),
         verticalSpace(12),
         PernitMenuCard(
-          icon: Icons.inventory_2_outlined,
-          title: l10n.productionMaterialsTitle,
-          subtitle: l10n.productionNoMaterials,
-          onTap: () => Navigator.pushNamed(context, Routes.productionMaterials),
-        ),
-        verticalSpace(12),
-        PernitMenuCard(
           icon: Icons.play_circle_outlined,
           title: l10n.productionCurrentTitle,
-          subtitle: l10n.productionCurrentEmpty,
+          subtitle: l10n.productionActiveHint,
           onTap: () => Navigator.pushNamed(context, Routes.productionCurrent),
-        ),
-        verticalSpace(12),
-        PernitMenuCard(
-          icon: Icons.tune_outlined,
-          title: l10n.productionStatusTitle,
-          subtitle: l10n.productionReserveMaterials,
-          onTap: () => Navigator.pushNamed(context, Routes.productionStatus),
         ),
         verticalSpace(12),
         PernitMenuCard(
@@ -55,6 +41,13 @@ class ProductionScreen extends StatelessWidget {
           title: l10n.silosTitle,
           subtitle: l10n.silosSubtitle,
           onTap: () => Navigator.pushNamed(context, Routes.productionSilos),
+        ),
+        verticalSpace(12),
+        PernitMenuCard(
+          icon: Icons.warehouse_outlined,
+          title: l10n.packTitle,
+          subtitle: l10n.packHint,
+          onTap: () => Navigator.pushNamed(context, Routes.packingSilos),
         ),
         verticalSpace(12),
         PernitMenuCard(

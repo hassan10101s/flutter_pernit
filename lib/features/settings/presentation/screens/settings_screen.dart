@@ -30,8 +30,8 @@ class SettingsScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: PernitColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
+            color: PernitColors.primarySurface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: PernitColors.primary.withValues(alpha: 0.14),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -26,6 +27,10 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        icon: const Center(
+          child: PernitIconDisc(Icons.assignment_return_outlined),
+        ),
+        actionsOverflowButtonSpacing: 8,
         title: Text(l10n.commonReturn),
         content: SingleChildScrollView(
           child: Column(

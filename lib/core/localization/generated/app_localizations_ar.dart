@@ -250,10 +250,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appTitle => 'بيرنت ERP';
 
   @override
-  String get loginTitle => 'مرحبًا بعودتك';
+  String get loginTitle => 'Welcome back';
 
   @override
-  String get loginSubtitle => 'سجّل الدخول للمتابعة إلى مساحة عمل بيرنت ERP.';
+  String get loginSubtitle => 'سجّل الدخول لشركتك';
+
+  @override
+  String get allSections => 'كل الأقسام';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
 
   @override
   String get usernameLabel => 'اسم المستخدم';
@@ -360,7 +369,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeNoGroups => 'لا توجد مجموعات';
 
   @override
-  String get menuOverview => 'Dashboard';
+  String get menuOverview => 'الرئيسية';
 
   @override
   String get menuInventory => 'المخزن';
@@ -1075,6 +1084,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rawReceivingReleaseSuccess =>
       'تم تحرير المركبة واكتمال دورة الاستلام.';
+
+  @override
+  String get rawSilosTab => 'الصوامع';
+
+  @override
+  String get rawSilosEmpty => 'لا توجد صوامع تخزين خامات';
+
+  @override
+  String get rawLayerBlocked => 'غير متاح للسحب';
 
   @override
   String get rawInventoryCurrentTab => 'المخزون الحالي';
@@ -2306,7 +2324,104 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productionActualQuantity => 'الوزن الفعلي المقاس';
 
   @override
-  String get productionBagCount => 'عدد الأكياس';
+  String get packShare => 'نصيب الأمر';
+
+  @override
+  String get packAllocated => 'تم تسجيل كامل الكمية المتاحة من التشغيل';
+
+  @override
+  String get packTitle => 'صوامع التعبئة';
+
+  @override
+  String get packHint => 'ملء من أمر تشغيل وتفريغ سائب أو معبأ';
+
+  @override
+  String get packInside => 'متبقي في الصوامع';
+
+  @override
+  String get packFinish => 'تحرير الخط';
+
+  @override
+  String get packFinishHint =>
+      'سيُتاح الخط لأمر جديد ويتوقف الملء من هذا الأمر. يظل التفريغ متاحًا حتى إغلاق الأمر. تأكد من تسجيل كل الإنتاج قبل المتابعة.';
+
+  @override
+  String get packEmpty => 'الصومعة فارغة';
+
+  @override
+  String get packDraw => 'تفريغ';
+
+  @override
+  String get packAdd => 'إنشاء صومعة تعبئة';
+
+  @override
+  String get packNone => 'لا توجد صوامع تعبئة لهذا المخزن';
+
+  @override
+  String get packAvailable => 'متاح للملء من الأمر';
+
+  @override
+  String get packSpace => 'السعة المتبقية';
+
+  @override
+  String get packNoOrder =>
+      'الملء يتطلب أمرًا قيد التشغيل لنفس المنتج والمخزن مع استهلاك مسجّل ورصيد متاح.';
+
+  @override
+  String get packMismatch => 'منتج مختلف • أفرغ الصومعة أولًا';
+
+  @override
+  String get packQuantity => 'الكمية بالطن';
+
+  @override
+  String get packFifo => 'حسب أقدمية الملء';
+
+  @override
+  String get packCheck => 'راجع الحركة قبل التأكيد';
+
+  @override
+  String get packWarehouse => 'مخزن المنتج النهائي';
+
+  @override
+  String get packDone => 'تم تسجيل الحركة وتحديث الرصيد';
+
+  @override
+  String get packHistory => 'آخر ١٠٠ حركة';
+
+  @override
+  String get packNoSpec => 'لا توجد مواصفة عبوة نشطة لهذا المنتج';
+
+  @override
+  String get packWait => 'بانتظار التفريغ أو الإغلاق';
+
+  @override
+  String get packInvalid =>
+      'راجع الرصيد والسعة والكمية الموجبة بدقة لا تتجاوز جرامًا واحدًا';
+
+  @override
+  String get packFull => 'الصومعة ممتلئة';
+
+  @override
+  String get packAfter => 'الرصيد بعد الحركة';
+
+  @override
+  String get packWeight => 'وزن العبوة';
+
+  @override
+  String get packQC => 'يُضاف للمخزن بانتظار فحص الجودة';
+
+  @override
+  String get packBulk => 'يُضاف مباشرة إلى رصيد المخزن';
+
+  @override
+  String get packConflict =>
+      'تعذّر تسجيل الحركة. راجع بيانات الصومعة والأمر بعد التحديث.';
+
+  @override
+  String get packNoHistory => 'لا توجد حركات بعد';
+
+  @override
+  String get productionBagCount => 'عدد العبوات';
 
   @override
   String get productionScaleImage => 'صورة الميزان';
@@ -2489,19 +2604,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get qualityDecisionFollowUp => 'مقبول مع متابعة';
 
   @override
-  String get qualityAffectedBags => 'الأكياس المتأثرة';
+  String get qualityAffectedBags => 'العبوات المتأثرة';
 
   @override
-  String get qualityAcceptedBags => 'الأكياس المقبولة';
+  String get qualityAcceptedBags => 'العبوات المقبولة';
 
   @override
-  String get qualityRejectedBags => 'الأكياس المرفوضة';
+  String get qualityRejectedBags => 'العبوات المرفوضة';
 
   @override
   String get qualityRejectionReason => 'سبب الرفض';
 
   @override
-  String get qualityDisposition => 'مصير الأكياس المرفوضة';
+  String get qualityDisposition => 'مصير العبوات المرفوضة';
 
   @override
   String get qualityDispositionHold => 'إبقاء تحت الحجز';
@@ -2535,7 +2650,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityQuarantineConfirm =>
-      'هل تريد نقل الأكياس المتاحة من الدفعة إلى الحجر؟';
+      'هل تريد نقل العبوات المتاحة من الدفعة إلى الحجر؟';
 
   @override
   String get qualityTrace => 'تتبّع الدفعة';
@@ -2562,10 +2677,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qualityDecisionValidation =>
-      'أكمل قرار كل دفعة وتأكد من تطابق أعداد الأكياس قبل الحفظ.';
+      'أكمل قرار كل دفعة وتأكد من تطابق أعداد العبوات قبل الحفظ.';
 
   @override
-  String get qualityBlockerNoBatch => 'لا توجد دفعة بها أكياس تحت حجز الجودة.';
+  String get qualityBlockerNoBatch => 'لا توجد دفعة بها عبوات تحت حجز الجودة.';
 
   @override
   String get qualityBlockerSampleRequired =>
@@ -2595,6 +2710,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paymentNo => 'رقم الدفع';
+
+  @override
+  String get paymentIncoming => 'تحصيل';
+
+  @override
+  String get paymentOutgoing => 'صرف';
 
   @override
   String get paymentType => 'النوع';
@@ -3168,4 +3289,121 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dashboardNoShortcuts => 'لا توجد أقسام متاحة لهذا الحساب.';
+
+  @override
+  String get productionActiveHint => 'الأوامر الجارية والمستلمة جزئيًا';
+
+  @override
+  String get prodMode => 'نوع المنتج النهائي';
+
+  @override
+  String get prodPacked => 'معبأ';
+
+  @override
+  String get prodLoose => 'سائب';
+
+  @override
+  String get prodReceiveLoose => 'استلام سائب';
+
+  @override
+  String get prodApproved => 'مقبول';
+
+  @override
+  String get prodRejected => 'مرفوض';
+
+  @override
+  String get prodHold => 'محجور';
+
+  @override
+  String get prodHoldStore => 'مخزن الحجر';
+
+  @override
+  String get prodMeasured => 'الوزن الفعلي بالكجم (اختياري)';
+
+  @override
+  String get prodNoPacks => 'أضف عبوة نشطة للمنتج أولًا';
+
+  @override
+  String get prodLossReason => 'سبب اعتماد فاقد أعلى من ٥٪';
+
+  @override
+  String get prodGap => 'فرق الوزن';
+
+  @override
+  String get prodOutput => 'الناتج المسجل';
+
+  @override
+  String get prodInput => 'صافي الاستهلاك';
+
+  @override
+  String get prodPlan => 'المخطط';
+
+  @override
+  String get prodStopped => 'متوقف';
+
+  @override
+  String get prodRun => 'قيد التشغيل';
+
+  @override
+  String get prodPartial => 'استلام جزئي';
+
+  @override
+  String get prodDone => 'مكتمل';
+
+  @override
+  String get prodCancelled => 'ملغى';
+
+  @override
+  String get prodAborted => 'تم إنهاؤه مبكرًا';
+
+  @override
+  String get prodBusy => 'الخط مشغول بأمر آخر';
+
+  @override
+  String get prodStartFirst => 'ابدأ التشغيل لتسجيل الاستهلاك';
+
+  @override
+  String get prodConsumeFirst => 'سجّل الاستهلاك الفعلي قبل استلام الناتج';
+
+  @override
+  String get prodReview => 'بانتظار تصنيف الجودة';
+
+  @override
+  String get prodLimit => 'الإقفال يتطلب استهلاكًا بين ٩٠٪ و١٠٥٪ من المخطط';
+
+  @override
+  String get prodRemain => 'المتبقي';
+
+  @override
+  String get prodSource => 'صومعة السحب';
+
+  @override
+  String get prodPhysical => 'الرصيد الفعلي';
+
+  @override
+  String get prodPending => 'أكمل العينة المعلقة أو اكتب سبب استبعادها';
+
+  @override
+  String get prodAvailable => 'المتاح للسحب';
+
+  @override
+  String get prodNominal => 'الوزن الاسمي';
+
+  @override
+  String get prodInvalid => 'راجع الكمية والحقول المطلوبة';
+
+  @override
+  String get prodCloseHint => 'يراجع مدير الإنتاج الفرق ويعتمد الإقفال';
+
+  @override
+  String get prodEvents => 'سجل التشغيل';
+
+  @override
+  String get prodNeedSilo => 'اشحن صومعة على نفس الخط بهذه الخامة أولًا';
+
+  @override
+  String get prodLoss => 'الفاقد';
+
+  @override
+  String get prodReversible => 'المتاح للعكس';
 }

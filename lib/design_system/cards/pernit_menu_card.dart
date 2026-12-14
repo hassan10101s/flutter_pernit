@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../tokens/pernit_colors.dart';
+import '../widgets/pernit_icon_disc.dart';
 
 class PernitMenuCard extends StatelessWidget {
   final IconData icon;
@@ -19,51 +20,32 @@ class PernitMenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final direction = Directionality.of(context);
-
     return Material(
       color: PernitColors.surface,
-      borderRadius: BorderRadius.circular(12.r),
-      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: PernitColors.borderMuted),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: PernitColors.borderMuted),
-            boxShadow: const [
-              BoxShadow(
-                color: PernitColors.shadowMuted,
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
+
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 44.r,
-                height: 44.r,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: PernitColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Icon(icon, color: PernitColors.primary, size: 23.r),
-              ),
-              SizedBox(width: 12.w),
+              PernitIconDisc(icon, size: 44),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: PernitColors.textStrong,
+                        color: PernitColors.primaryDark,
                       ),
                     ),
                     SizedBox(height: 3.h),
@@ -80,11 +62,9 @@ class PernitMenuCard extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Icon(
-                direction == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
+                Icons.chevron_right_rounded,
                 color: PernitColors.textSubtle,
-                size: 22.r,
+                size: 22,
               ),
             ],
           ),

@@ -17,6 +17,7 @@ class Routes {
   static const productionMaterials = '/production/materials';
   static const productionCurrent = '/production/current';
   static const productionStatus = '/production/status';
+  static const packingSilos='/production/packing';
   static const productionSilos = '/production/silos';
   static const rawStorageSiloForm = '/settings/raw-storage-silos/new';
   static const productionLines = '/production/lines';

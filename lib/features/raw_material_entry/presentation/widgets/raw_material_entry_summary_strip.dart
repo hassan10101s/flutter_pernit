@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../design_system/widgets/pernit_icon_disc.dart';
 
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -89,16 +89,16 @@ class _SummaryMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12.r),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(8.r),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: PernitColors.border),
       ),
       child: Row(
         children: [
-          Icon(icon, color: PernitColors.primary, size: 22.r),
-          horizontalSpace(10),
+          PernitIconDisc(icon, size: 32),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,7 +106,7 @@ class _SummaryMetric extends StatelessWidget {
                 Text(
                   value,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: PernitColors.textStrong,
+                    color: PernitColors.primaryDark,
                     fontWeight: PernitFontWeights.bold,
                   ),
                 ),
