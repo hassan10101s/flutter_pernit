@@ -316,6 +316,102 @@ void main() {
       },
     );
 
+    test(
+      'package spec lookup keeps only the requested product active '
+      'specs when the endpoint ignores filters',
+      () async {
+        final adapter = _RecordingAdapter(
+          getPayload: const {
+            'count': 4,
+            'next': null,
+            'results': [
+              {
+                'id': 31,
+                'product': 1,
+                'name': 'Other product bag',
+                'package_weight_kg': '25',
+                'is_default': true,
+                'is_active': true,
+              },
+              {
+                'id': 32,
+                'product': 8,
+                'name': 'Bag 50kg',
+                'package_weight_kg': '50',
+                'is_default': true,
+                'is_active': true,
+              },
+              {
+                'id': 33,
+                'product': 8,
+                'name': 'Old bag',
+                'package_weight_kg': '10',
+                'is_default': false,
+                'is_active': false,
+              },
+              {
+                'id': 34,
+                'product': 8,
+                'name': 'Bag 25kg',
+                'package_weight_kg': '25',
+                'is_default': false,
+                'is_active': true,
+              },
+            ],
+          },
+        );
+        final repository = ProductionWorkflowRepositoryImpl(
+          DioProductionWorkflowRemoteDataSource(_dioWith(adapter)),
+          _Online(),
+          const ApiErrorHandler(),
+          _ConfiguredWorkflow(),
+        );
+
+        final result = await repository.searchLookups(
+          ProductionWorkflowLookupType.packageSpecs,
+          productId: 8,
+        );
+
+        final specs =
+            (result as ApiSuccess<List<ProductionLookup>>).data;
+        expect(specs.map((item) => item.id), [32, 34]);
+        // The receive form defaults to the first choice; it must be a
+        // spec of the order's own product, otherwise the server rejects
+        // receive-finished-batch with 400 validation.failed.
+        expect(specs.first.metadata['product'], '8');
+      },
+    );
+
+    test(
+      'packing silo create posts code name warehouse capacity to the '
+      'packing-silos collection with its idempotency key',
+      () async {
+        final adapter = _RecordingAdapter();
+        final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));
+
+        await remote.postPacking(null, 'create', const {
+          'code': 'PK-01',
+          'name': 'Packing silo 1',
+          'warehouse': 7,
+          'capacity_kg': '50000',
+        }, 'packing-create-key');
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(request.path, ApiConstants.packingSilos);
+        expect(request.data, {
+          'code': 'PK-01',
+          'name': 'Packing silo 1',
+          'warehouse': 7,
+          'capacity_kg': '50000',
+        });
+        expect(
+          request.headers[IdempotencyInterceptor.headerName],
+          'packing-create-key',
+        );
+      },
+    );
+
     test('consumption reversal uses immutable correction endpoint', () async {
       final adapter = _RecordingAdapter();
       final remote = DioProductionWorkflowRemoteDataSource(_dioWith(adapter));

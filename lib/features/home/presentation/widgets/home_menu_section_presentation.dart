@@ -16,6 +16,7 @@ IconData homeMenuIconForSection(HomeMenuSection section) {
     HomeMenuSection.salesOrders => Icons.point_of_sale_outlined,
     HomeMenuSection.purchaseInvoices => Icons.receipt_long_outlined,
     HomeMenuSection.salesInvoices => Icons.request_quote_outlined,
+    HomeMenuSection.accounts => Icons.account_balance_wallet_outlined,
     HomeMenuSection.settings => Icons.settings_outlined,
   };
 }
@@ -33,6 +34,7 @@ String homeMenuLabelForSection(AppLocalizations l10n, HomeMenuSection section) {
     HomeMenuSection.salesOrders => l10n.salesOrdersTitle,
     HomeMenuSection.purchaseInvoices => l10n.purchaseInvoicesTitle,
     HomeMenuSection.salesInvoices => l10n.salesInvoicesTitle,
+    HomeMenuSection.accounts => 'الحسابات',
     HomeMenuSection.settings => l10n.menuSettings,
   };
 }

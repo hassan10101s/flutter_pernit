@@ -72,6 +72,38 @@ void main() {
     expect(find.textContaining('Amina Hassan'), findsOneWidget);
   });
 
+  testWidgets('completed quality batch still appears read-only', (
+    tester,
+  ) async {
+    final repository = _QualityRepository(
+      entry: _completedEntry,
+      workflow: _workflow(laboratoryTestsComplete: true),
+    );
+    await _pumpQualityScreen(tester, repository);
+
+    expect(find.text('Quality completed'), findsOneWidget);
+    expect(find.text('Corn'), findsWidgets);
+  });
+
+  testWidgets('completed decision can be edited from the card action', (
+    tester,
+  ) async {
+    final repository = _QualityRepository(
+      entry: _editableCompletedEntry,
+      workflow: _workflow(laboratoryTestsComplete: true),
+    );
+    await _pumpQualityScreen(tester, repository);
+
+    expect(find.text('Quality completed'), findsOneWidget);
+    await tester.ensureVisible(find.text('Edit quality decision'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit quality decision'));
+    await tester.pumpAndSettle();
+
+    final commentsField = tester.widget<TextField>(find.byType(TextField));
+    expect(commentsField.controller?.text, 'Old note');
+  });
+
   testWidgets('decision circle opens the decision sheet in quality', (
     tester,
   ) async {
@@ -302,6 +334,70 @@ const _labEntry = RawMaterialEntry(
   lotNo: null,
   expiryDate: null,
   createdAt: null,
+);
+
+const _completedEntry = RawMaterialEntry(
+  id: 8,
+  rawMaterialId: 1,
+  purchaseOrderDetailId: 2,
+  warehouseId: 3,
+  rawMaterialName: 'Corn',
+  supplierName: 'Supplier',
+  quantityFromSupplier: 10,
+  unitName: 'Ton',
+  warehouseName: 'Main',
+  status: RawMaterialEntryStatus.approved,
+  isSampled: true,
+  isLabDone: true,
+  isQcDone: true,
+  isInStock: true,
+  acceptedQuantity: null,
+  rejectedQuantity: null,
+  availableQuantity: null,
+  measuredQuantity: null,
+  vehicleNo: null,
+  driverName: null,
+  lotNo: null,
+  expiryDate: null,
+  createdAt: null,
+);
+
+final _editableCompletedEntry = RawMaterialEntry(
+  id: 8,
+  rawMaterialId: 1,
+  purchaseOrderDetailId: 2,
+  warehouseId: 3,
+  rawMaterialName: 'Corn',
+  supplierName: 'Supplier',
+  quantityFromSupplier: 10,
+  unitName: 'Ton',
+  warehouseName: 'Main',
+  status: RawMaterialEntryStatus.approved,
+  isSampled: true,
+  isLabDone: true,
+  isQcDone: true,
+  isInStock: false,
+  acceptedQuantity: null,
+  rejectedQuantity: null,
+  availableQuantity: null,
+  measuredQuantity: null,
+  vehicleNo: null,
+  driverName: null,
+  lotNo: null,
+  expiryDate: null,
+  createdAt: null,
+  metadata: EntryMetadata(
+    samplingHistory: [],
+    qcHistory: [
+      QcRecord(
+        qcId: 1,
+        checkedByName: 'Inspector',
+        qcStatus: 'accepted',
+        timestamp: DateTime.utc(2026),
+        comments: 'Old note',
+      ),
+    ],
+  ),
 );
 
 const _decisionEntry = RawMaterialEntry(

@@ -15,6 +15,7 @@ class RawMaterialEntryModel extends RawMaterialEntry {
     required super.quantityFromSupplier,
     required super.unitName,
     required super.warehouseName,
+    super.storageSiloId,
     super.storageSiloName,
     required super.status,
     required super.isSampled,
@@ -69,6 +70,9 @@ class RawMaterialEntryModel extends RawMaterialEntry {
           readString(json['entered_unit'])?.toLowerCase() ??
           readString(json['unit_name']),
       warehouseName: readString(json['warehouse_name']),
+      storageSiloId:
+          readInt(json['storage_silo']) ??
+          readInt(readMap(json['storage_silo_detail'])['id']),
       storageSiloName: readString(readMap(json['storage_silo_detail'])['name']),
       status: RawMaterialEntryStatus.fromApiValue(readString(json['status'])),
       isSampled: readBool(json['is_sampled']),
@@ -97,7 +101,7 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       vehicleReleasedById: readInt(json['vehicle_released_by']),
       receivingDurationSeconds: readInt(json['receiving_duration_seconds']),
       metadata: _parseMetadata({
-        ...?readMap(json['metadata']),
+        ...readMap(json['metadata']),
         if (json['qc_history'] != null) 'qc_history': json['qc_history'],
       }),
     );
@@ -116,6 +120,7 @@ class RawMaterialEntryModel extends RawMaterialEntry {
       quantityFromSupplier: quantityFromSupplier,
       unitName: unitName,
       warehouseName: warehouseName,
+      storageSiloId: storageSiloId,
       storageSiloName: storageSiloName,
       status: status,
       isSampled: isSampled,

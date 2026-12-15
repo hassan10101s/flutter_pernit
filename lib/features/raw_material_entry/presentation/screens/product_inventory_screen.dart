@@ -53,6 +53,95 @@ class ProductInventoryPanel extends StatefulWidget {
 
 class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
   var _selectedTab = 0;
+  final _searchController = TextEditingController();
+  var _searchQuery = '';
+  final _selectedSilos = <String>{};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openFilterSheet(
+    BuildContext context,
+    ProductInventoryState state,
+  ) async {
+    final silos = <String>{
+      for (final s in state.productStock)
+        if (s.warehouseName.trim().isNotEmpty) s.warehouseName.trim(),
+    }.toList()..sort();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16.h),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'تصفية المخزن',
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                    ),
+                    if (_selectedSilos.isNotEmpty)
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _selectedSilos.clear());
+                          setSheetState(() {});
+                        },
+                        child: const Text('مسح الكل'),
+                      ),
+                  ],
+                ),
+                if (silos.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('الصومعة / المخزن',
+                      style: Theme.of(ctx).textTheme.labelLarge),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final silo in silos)
+                        FilterChip(
+                          label: Text(silo),
+                          selected: _selectedSilos.contains(silo),
+                          onSelected: (v) {
+                            setState(() {
+                              if (v) {
+                                _selectedSilos.add(silo);
+                              } else {
+                                _selectedSilos.remove(silo);
+                              }
+                            });
+                            setSheetState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                PernitButton(
+                  label: 'تطبيق',
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +167,11 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
               warning: state.stockWasTruncated
                   ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
                   : null,
+              searchController: _searchController,
+              onSearchChanged: (v) => setState(() => _searchQuery = v),
+              searchHint: 'بحث في المنتجات...',
+              onFilterPressed: () => _openFilterSheet(context, state),
+              activeFilterCount: _selectedSilos.length,
             ),
             Expanded(
               child: Stack(
@@ -91,7 +185,11 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
                               state.productStock.isEmpty
                           ? const _ProductInventoryLoadingList()
                           : switch (_selectedTab) {
-                              0 => _ProductStockTab(state: state),
+                              0 => _ProductStockTab(
+                                state: state,
+                                searchQuery: _searchQuery,
+                                selectedSilos: _selectedSilos,
+                              ),
                               1 => const ProductionCurrentScreen(),
                               _ => _ProductManualMovementTab(
                                 state: state,
@@ -251,13 +349,35 @@ class _ProductInventoryLoadingList extends StatelessWidget {
 
 class _ProductStockTab extends StatelessWidget {
   final ProductInventoryState state;
+  final String searchQuery;
+  final Set<String> selectedSilos;
 
-  const _ProductStockTab({required this.state});
+  const _ProductStockTab({
+    required this.state,
+    this.searchQuery = '',
+    this.selectedSilos = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (state.productStock.isEmpty) {
+    final query = searchQuery.trim().toLowerCase();
+    final filtered = state.productStock.where((item) {
+      if (query.isNotEmpty) {
+        final matchesName = item.productName.toLowerCase().contains(query);
+        final matchesWarehouse = item.warehouseName.toLowerCase().contains(
+          query,
+        );
+        if (!matchesName && !matchesWarehouse) return false;
+      }
+      if (selectedSilos.isNotEmpty &&
+          !selectedSilos.contains(item.warehouseName.trim())) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    if (filtered.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [_ProductEmptyState(message: l10n.rawInventoryProductEmpty)],
@@ -267,10 +387,10 @@ class _ProductStockTab extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: 76.h),
       itemBuilder: (context, index) {
-        return _ProductStockCard(item: state.productStock[index]);
+        return _ProductStockCard(item: filtered[index]);
       },
       separatorBuilder: (_, _) => SizedBox(height: 8.h),
-      itemCount: state.productStock.length,
+      itemCount: filtered.length,
     );
   }
 }

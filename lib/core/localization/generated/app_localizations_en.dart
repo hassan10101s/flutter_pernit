@@ -839,6 +839,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawQualityRejected => 'Rejected';
 
   @override
+  String get rawQualityCompleted => 'Quality completed';
+
+  @override
+  String get rawQualityEditDecision => 'Edit quality decision';
+
+  @override
   String get rawQualityTakingSample => 'Taking sample…';
 
   @override
@@ -1081,6 +1087,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rawReceivingStorageSuccess =>
       'Storage location and supplier lot were recorded.';
+
+  @override
+  String get rawWorkflowStorageRecorded => 'Storage recorded';
 
   @override
   String get rawReceivingReleaseVehicle => 'Release vehicle';

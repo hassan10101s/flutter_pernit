@@ -14,6 +14,7 @@ import '../../domain/entities/production_silo.dart';
 import '../bloc/production_silo_detail_cubit.dart';
 import '../bloc/production_silo_detail_state.dart';
 import '../production_workflow_presentation.dart';
+import 'production_silo_form_screen.dart';
 import 'widgets/silo_action_buttons.dart';
 import 'widgets/silo_movements_widget.dart';
 import 'widgets/silo_return_dialog.dart';
@@ -178,6 +179,23 @@ class _DetailViewState extends State<_DetailView>
       appBar: AppBar(
         title: Text(silo.name),
         actions: [
+          IconButton(
+            tooltip: l10n.siloEdit,
+            onPressed: state.submitting
+                ? null
+                : () async {
+                    final updated = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProductionSiloFormScreen(silo: silo),
+                      ),
+                    );
+                    if (updated == true && context.mounted) {
+                      cubit.load(silo.id);
+                    }
+                  },
+            icon: const Icon(Icons.edit_outlined),
+          ),
           IconButton(
             tooltip: l10n.commonRetry,
             onPressed: state.submitting ? null : () => cubit.load(silo.id),

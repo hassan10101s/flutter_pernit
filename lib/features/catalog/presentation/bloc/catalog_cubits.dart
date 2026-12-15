@@ -279,6 +279,7 @@ class ProductFormCubit extends SafeCubit<CatalogFormState<Product>> {
   final SaveProductPackageUseCase _savePackage;
   final DeleteProductPackageUseCase _deletePackage;
   final SearchCatalogLookupsUseCase _lookups;
+  final LoadProductPackagesUseCase _loadPackages;
 
   ProductFormCubit(
     this._load,
@@ -286,11 +287,32 @@ class ProductFormCubit extends SafeCubit<CatalogFormState<Product>> {
     this._savePackage,
     this._deletePackage,
     this._lookups,
+    this._loadPackages,
   ) : super(const CatalogFormReady());
 
   Future<void> load(int id) async {
     safeEmit(CatalogFormLoading(item: state.item));
-    _emitResult(await _load(id));
+    final result = await _load(id);
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(CatalogFormReady(item: await _withFreshPackages(data)));
+      case ApiFailure(:final failure):
+        safeEmit(CatalogFormFailure(failure, item: state.item));
+    }
+  }
+
+  /// The product payload embeds `package_specs`, but the server does not
+  /// refresh that embedded list right after a package write (it only
+  /// catches up later), so reopening a product showed stale/no packages.
+  /// The dedicated product-package-specs endpoint is the source of truth;
+  /// fall back to the embedded list when it cannot be read (e.g. the user
+  /// lacks the view permission).
+  Future<Product> _withFreshPackages(Product product) async {
+    final result = await _loadPackages(product.id);
+    return switch (result) {
+      ApiSuccess(:final data) => product.copyWith(packageSpecs: data),
+      ApiFailure() => product,
+    };
   }
 
   Future<bool> save(ProductDraft draft, {int? id}) async {
@@ -303,8 +325,14 @@ class ProductFormCubit extends SafeCubit<CatalogFormState<Product>> {
     safeEmit(CatalogFormSubmitting(item: state.item));
     final result = await _savePackage(draft, id: id);
     switch (result) {
-      case ApiSuccess():
-        await load(draft.productId);
+      case ApiSuccess(:final data):
+        // The server confirmed the write. Refresh the specs from their
+        // dedicated endpoint instead of reloading the product: reloading
+        // relied on the embedded `package_specs`, which the server does
+        // not update immediately, so the new package never appeared.
+        // Keep the server-returned spec as the fallback if the refresh
+        // read fails, so the list always reflects the confirmed write.
+        await _refreshPackages(draft.productId, saved: data);
         return true;
       case ApiFailure(:final failure):
         safeEmit(CatalogFormFailure(failure, item: state.item));
@@ -319,12 +347,57 @@ class ProductFormCubit extends SafeCubit<CatalogFormState<Product>> {
     final result = await _deletePackage(id);
     switch (result) {
       case ApiSuccess():
-        await load(product.id);
+        await _refreshPackages(product.id, removedId: id);
         return true;
       case ApiFailure(:final failure):
         safeEmit(CatalogFormFailure(failure, item: product));
         return false;
     }
+  }
+
+  Future<void> _refreshPackages(
+    int productId, {
+    ProductPackageSpec? saved,
+    int? removedId,
+  }) async {
+    final current = state.item;
+    if (current == null || current.id != productId) {
+      await load(productId);
+      return;
+    }
+    final result = await _loadPackages(productId);
+    switch (result) {
+      case ApiSuccess(:final data):
+        safeEmit(
+          CatalogFormReady(
+            item: current.copyWith(
+              packageSpecs: saved == null
+                  ? data
+                  : _upsertPackage(data, saved),
+            ),
+          ),
+        );
+      case ApiFailure():
+        // Server confirmed the write; reflect it from the returned spec
+        // (or the removed id) instead of leaving the stale list on screen.
+        final fallback = removedId == null
+            ? _upsertPackage(current.packageSpecs, saved!)
+            : current.packageSpecs
+                  .where((item) => item.id != removedId)
+                  .toList(growable: false);
+        safeEmit(CatalogFormReady(item: current.copyWith(packageSpecs: fallback)));
+    }
+  }
+
+  static List<ProductPackageSpec> _upsertPackage(
+    List<ProductPackageSpec> items,
+    ProductPackageSpec spec,
+  ) {
+    final updated = items
+        .map((item) => item.id == spec.id ? spec : item)
+        .toList(growable: false);
+    if (updated.any((item) => item.id == spec.id)) return updated;
+    return [...updated, spec];
   }
 
   Future<List<CatalogLookup>> search(

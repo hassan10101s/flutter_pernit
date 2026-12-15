@@ -4,7 +4,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_pernit/core/config/env_config.dart';
+import 'package:flutter_pernit/core/errors/api_error_handler.dart';
+import 'package:flutter_pernit/core/errors/api_result.dart';
 import 'package:flutter_pernit/core/network/api_constants.dart';
+import 'package:flutter_pernit/core/network/connection_checker.dart';
 import 'package:flutter_pernit/core/network/idempotency_interceptor.dart';
 import 'package:flutter_pernit/features/catalog/catalog_feature.dart';
 
@@ -136,6 +140,107 @@ void main() {
       },
     );
 
+    test('package create and update post payload to package specs', () async {
+      final adapter = _RecordingAdapter();
+      final source = DioCatalogRemoteDataSource(_dioWith(adapter));
+      const payload = {
+        'product': 8,
+        'name': 'Bag 25kg',
+        'package_weight_kg': '25',
+        'is_default': true,
+        'is_active': true,
+      };
+
+      await source.createPackage(payload);
+      await source.updatePackage(15, payload);
+
+      expect(adapter.requests.map((item) => item.method), ['POST', 'PUT']);
+      expect(adapter.requests.first.path, ApiConstants.productPackageSpecs);
+      expect(
+        adapter.requests.last.path,
+        '${ApiConstants.productPackageSpecs}15/',
+      );
+      for (final request in adapter.requests) {
+        expect(request.data, payload);
+      }
+    });
+
+    test('package payload matches the API request fields', () {
+      const draft = ProductPackageDraft(
+        productId: 8,
+        name: ' Bag 25kg ',
+        packageWeightKg: '25',
+        isDefault: true,
+      );
+
+      expect(draft.isValid, isTrue);
+      expect(packagePayload(draft), {
+        'product': 8,
+        'name': 'Bag 25kg',
+        'package_weight_kg': '25',
+        'is_default': true,
+        'is_active': true,
+      });
+    });
+
+    test('package list reads specs filtered by product', () async {
+      final adapter = _RecordingAdapter();
+      final source = DioCatalogRemoteDataSource(_dioWith(adapter));
+
+      final packages = await source.fetchPackages(8);
+
+      expect(packages, isEmpty);
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, ApiConstants.productPackageSpecs);
+      expect(request.queryParameters, {'page': 1, 'product': 8});
+    });
+
+    test(
+      'loadPackages keeps only the requested product specs when the '
+      'endpoint ignores the product filter',
+      () async {
+        final adapter = _RecordingAdapter(
+          getPayload: const {
+            'count': 3,
+            'next': null,
+            'results': [
+              {
+                'id': 31,
+                'product': 1,
+                'product_name': 'Other',
+                'name': 'Other bag',
+                'package_weight_kg': '25',
+                'is_default': true,
+                'is_active': true,
+              },
+              {
+                'id': 32,
+                'product': 8,
+                'product_name': 'Product A',
+                'name': 'Bag 50kg',
+                'package_weight_kg': '50',
+                'is_default': true,
+                'is_active': true,
+              },
+            ],
+          },
+        );
+        final repository = CatalogRepositoryImpl(
+          DioCatalogRemoteDataSource(_dioWith(adapter)),
+          _Online(),
+          const ApiErrorHandler(),
+          _Configured(),
+        );
+
+        final result = await repository.loadPackages(8);
+
+        final specs =
+            (result as ApiSuccess<List<ProductPackageSpec>>).data;
+        expect(specs.map((item) => item.id), [32]);
+      },
+    );
+
     test(
       'ordinary product writes do not force an undocumented header',
       () async {
@@ -164,8 +269,24 @@ Dio _dioWith(HttpClientAdapter adapter) {
     ..httpClientAdapter = adapter;
 }
 
+class _Online implements ConnectionChecker {
+  @override
+  Future<bool> get hasConnection async => true;
+}
+
+class _Configured implements EnvConfig {
+  @override
+  bool get hasApiBaseUrl => true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _RecordingAdapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
+  final Object? getPayload;
+
+  _RecordingAdapter({this.getPayload});
 
   @override
   Future<ResponseBody> fetch(
@@ -176,7 +297,7 @@ class _RecordingAdapter implements HttpClientAdapter {
     await requestStream?.drain<void>();
     requests.add(options);
     final payload = options.method == 'GET'
-        ? const {'count': 0, 'next': null, 'results': []}
+        ? getPayload ?? const {'count': 0, 'next': null, 'results': []}
         : {
             'id': 15,
             'product': 8,

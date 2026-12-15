@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/value_objects/erp_decimal.dart';
+import '../../../../design_system/widgets/pernit_sheet_header.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -282,6 +284,11 @@ class _ProductFormViewState extends State<_ProductFormView> {
   CatalogLookup? _wasteWarehouse;
   bool _initialized = false;
 
+  /// True while the package bottom sheet is open. Package save failures are
+  /// shown inline inside the sheet, so the screen-level listener must not
+  /// also toast the same failure behind it.
+  bool _packageSheetOpen = false;
+
   @override
   void dispose() {
     _code.dispose();
@@ -318,7 +325,9 @@ class _ProductFormViewState extends State<_ProductFormView> {
         : _hasPermission(Permissions.changeProduct);
     return BlocConsumer<ProductFormCubit, CatalogFormState<Product>>(
       listener: (context, state) {
-        if (state.failure != null) _showFailure(context, state.failure!);
+        if (state.failure != null && !_packageSheetOpen) {
+          _showFailure(context, state.failure!);
+        }
         if (state.succeeded) {
           PernitFeedback.success(context, l10n.catalogProductSaved);
           Navigator.of(context).pop(true);
@@ -408,7 +417,12 @@ class _ProductFormViewState extends State<_ProductFormView> {
                 ),
                 if (state.item != null) ...[
                   const SizedBox(height: 24),
-                  _PackagesSection(product: state.item!),
+                  _PackagesSection(
+                    product: state.item!,
+                    onPackageSheetVisibilityChanged: (open) {
+                      if (mounted) setState(() => _packageSheetOpen = open);
+                    },
+                  ),
                 ],
               ],
             ),
@@ -452,24 +466,31 @@ class _ProductFormViewState extends State<_ProductFormView> {
 
 class _PackagesSection extends StatelessWidget {
   final Product product;
-  const _PackagesSection({required this.product});
+  final ValueChanged<bool>? onPackageSheetVisibilityChanged;
+
+  const _PackagesSection({
+    required this.product,
+    this.onPackageSheetVisibilityChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final canChange =
-        _hasPermission(Permissions.addProductPackageSpec) ||
-        _hasPermission(Permissions.changeProductPackageSpec);
+    final canChange = _hasPermission(Permissions.changeProductPackageSpec);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             Expanded(child: _SectionTitle(l10n.catalogPackagesTitle)),
-            if (canChange)
+            if (_hasPermission(Permissions.addProductPackageSpec))
               IconButton(
                 tooltip: l10n.catalogPackageAdd,
-                onPressed: () => _openPackageDialog(context, product),
+                onPressed: () => _openPackageSheet(
+                  context,
+                  product,
+                  onVisibilityChanged: onPackageSheetVisibilityChanged,
+                ),
                 icon: const Icon(Icons.add_circle_outline_rounded),
               ),
           ],
@@ -484,7 +505,7 @@ class _PackagesSection extends StatelessWidget {
             (item) => ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(item.name),
-              subtitle: Text('${item.packageWeightKg} kg'),
+              subtitle: Text('${item.packageWeightKg} ${l10n.bulkRawSaleKg}'),
               leading: Icon(
                 item.isDefault
                     ? Icons.star_rounded
@@ -497,7 +518,12 @@ class _PackagesSection extends StatelessWidget {
                     )
                   : const Icon(Icons.block_outlined),
               onTap: canChange
-                  ? () => _openPackageDialog(context, product, item)
+                  ? () => _openPackageSheet(
+                      context,
+                      product,
+                      existing: item,
+                      onVisibilityChanged: onPackageSheetVisibilityChanged,
+                    )
                   : null,
             ),
           ),
@@ -506,38 +532,122 @@ class _PackagesSection extends StatelessWidget {
   }
 }
 
-Future<void> _openPackageDialog(
+Future<void> _openPackageSheet(
   BuildContext context,
-  Product product, [
+  Product product, {
   ProductPackageSpec? existing,
-]) async {
+  ValueChanged<bool>? onVisibilityChanged,
+}) async {
+  // The sheet is pushed on the root Navigator, outside this screen's
+  // BlocProvider<ProductFormCubit>. Reading the cubit from the sheet/dialog
+  // context throws ProviderNotFoundException, which is why adding a package
+  // silently never saved. Capture it here, under the provider, and hand it
+  // to the sheet with BlocProvider.value (same pattern as the other sheets
+  // in the app, e.g. _StorageSheet in raw_material_inventory_screen.dart).
+  final cubit = context.read<ProductFormCubit>();
   final l10n = AppLocalizations.of(context)!;
-  final name = TextEditingController(text: existing?.name ?? '');
-  final weight = TextEditingController(text: existing?.packageWeightKg ?? '');
-  var isDefault = existing?.isDefault ?? false;
-  var isActive = existing?.isActive ?? true;
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
-        title: Text(
-          existing == null ? l10n.catalogPackageAdd : l10n.catalogPackageEdit,
+  onVisibilityChanged?.call(true);
+  try {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: PernitColors.surface,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: _ProductPackageSheet(product: product, existing: existing),
+      ),
+    );
+    if (saved == true && context.mounted) {
+      PernitFeedback.success(context, l10n.catalogPackageSaved);
+    }
+  } finally {
+    onVisibilityChanged?.call(false);
+  }
+}
+
+class _ProductPackageSheet extends StatefulWidget {
+  final Product product;
+  final ProductPackageSpec? existing;
+
+  const _ProductPackageSheet({required this.product, this.existing});
+
+  @override
+  State<_ProductPackageSheet> createState() => _ProductPackageSheetState();
+}
+
+class _ProductPackageSheetState extends State<_ProductPackageSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _weight;
+  late bool _isDefault;
+  late bool _isActive;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.existing?.name ?? '');
+    _weight = TextEditingController(
+      text: widget.existing?.packageWeightKg ?? '',
+    );
+    _isDefault = widget.existing?.isDefault ?? false;
+    _isActive = widget.existing?.isActive ?? true;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _weight.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return PopScope(
+      canPop: !_saving,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
-        content: SingleChildScrollView(
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              PernitSheetHeader(
+                title: widget.existing == null
+                    ? l10n.catalogPackageAdd
+                    : l10n.catalogPackageEdit,
+                canClose: !_saving,
+                subtitle: Text(widget.product.name),
+              ),
+              const SizedBox(height: 16),
               TextField(
-                controller: name,
+                controller: _name,
+                enabled: !_saving,
+                maxLength: 255,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 decoration: InputDecoration(labelText: l10n.catalogPackageName),
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: weight,
+                controller: _weight,
+                enabled: !_saving,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 textDirection: TextDirection.ltr,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 decoration: InputDecoration(
                   labelText: l10n.catalogPackageWeight,
                 ),
@@ -545,53 +655,78 @@ Future<void> _openPackageDialog(
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.catalogPackageDefault),
-                value: isDefault,
-                onChanged: (value) => setDialogState(() => isDefault = value),
+                value: _isDefault,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _isDefault = value),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.catalogPackageActive),
-                value: isActive,
-                onChanged: (value) => setDialogState(() => isActive = value),
+                value: _isActive,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _isActive = value),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: PernitColors.danger),
+                ),
+                const SizedBox(height: 12),
+              ],
+              PernitButton(
+                label: l10n.commonSave,
+                icon: Icons.save_outlined,
+                isLoading: _saving,
+                onPressed: _saving ? null : _submit,
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final draft = ProductPackageDraft(
-                productId: product.id,
-                name: name.text,
-                packageWeightKg: weight.text,
-                isDefault: isDefault,
-                isActive: isActive,
-              );
-              if (!draft.isValid) {
-                PernitFeedback.warning(context, l10n.catalogFormInvalid);
-                return;
-              }
-              final ok = await context.read<ProductFormCubit>().savePackage(
-                draft,
-                id: existing?.id,
-              );
-              if (ok && dialogContext.mounted) Navigator.pop(dialogContext);
-              if (ok && context.mounted) {
-                PernitFeedback.success(context, l10n.catalogPackageSaved);
-              }
-            },
-            child: Text(l10n.commonSave),
-          ),
-        ],
       ),
-    ),
-  );
-  name.dispose();
-  weight.dispose();
+    );
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<ProductFormCubit>();
+    if (_saving || cubit.isClosed) return;
+    final normalized = ErpDecimal.tryParseLocalized(_weight.text)?.value ?? '';
+    final draft = ProductPackageDraft(
+      productId: widget.product.id,
+      name: _name.text.trim(),
+      packageWeightKg: normalized,
+      isDefault: _isDefault,
+      isActive: _isActive,
+    );
+    // Server pattern: ^-?\d{0,7}(?:\.\d{0,3})?$ — require a positive weight.
+    if (!draft.isValid ||
+        !RegExp(r'^\d{1,7}(?:\.\d{1,3})?$').hasMatch(normalized)) {
+      setState(() => _error = l10n.catalogFormInvalid);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final ok = await cubit.savePackage(draft, id: widget.existing?.id);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    final failure = cubit.state.failure;
+    setState(() {
+      _saving = false;
+      _error = failure == null
+          ? l10n.catalogFormInvalid
+          : FailureMessageLocalizer.messageForFailure(l10n, failure);
+    });
+  }
 }
 
 class FormulaListScreen extends StatelessWidget {

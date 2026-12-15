@@ -9,6 +9,7 @@ import 'catalog_remote_data_source.dart';
 class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
   final Dio _dio;
   CancelToken? _productsToken;
+  CancelToken? _packagesToken;
   CancelToken? _formulasToken;
   final Map<CatalogLookupType, CancelToken> _lookupTokens = {};
 
@@ -48,6 +49,31 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
   @override
   Future<void> deleteProduct(int id) async {
     await _dio.delete<dynamic>('${ApiConstants.products}$id/');
+  }
+
+  /// Loads every package spec of [productId] from the dedicated
+  /// product-package-specs endpoint. The product payload embeds
+  /// `package_specs`, but that embedded list is not refreshed right after
+  /// a package is created/updated on the server, so the form must read the
+  /// specs from their own endpoint (same source the packing lookup uses).
+  @override
+  Future<List<Map<String, dynamic>>> fetchPackages(int productId) async {
+    _packagesToken?.cancel();
+    final token = CancelToken();
+    _packagesToken = token;
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.productPackageSpecs,
+        queryParameters: {'page': page, 'product': productId},
+        cancelToken: token,
+      );
+      final payload = pageFromPayload(response.data);
+      items.addAll(payload.items);
+      if (!payload.hasMore) return items;
+      page++;
+    }
   }
 
   @override
@@ -170,6 +196,14 @@ class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
       data: data,
       options: options,
     );
+    final statusCode = response.statusCode ?? 0;
+    if (statusCode >= 400) {
+      throw DioException.badResponse(
+        statusCode: statusCode,
+        requestOptions: response.requestOptions,
+        response: response,
+      );
+    }
     return payloadToMap(response.data);
   }
 }

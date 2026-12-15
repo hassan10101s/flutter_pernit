@@ -141,24 +141,40 @@ class DioProductionWorkflowRemoteDataSource
       ProductionWorkflowLookupType.packageSpecs =>
         ApiConstants.productPackageSpecs,
     };
-    final response = await _dio.get<dynamic>(
-      endpoint,
-      queryParameters: {
-        'page': 1,
-        if (type == ProductionWorkflowLookupType.packageSpecs)
-          'is_active': 'true',
-        if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
-        if (type == ProductionWorkflowLookupType.formulas) 'status': 'approved',
-        if (productId != null &&
-            (type == ProductionWorkflowLookupType.formulas ||
-                type == ProductionWorkflowLookupType.packageSpecs))
-          'product': productId,
-        if (type == ProductionWorkflowLookupType.warehouses)
-          'warehouse_type': warehouseType ?? 'finished_goods',
-      },
-      cancelToken: token,
-    );
-    return parseItems(response.data);
+    final isPackageSpecs =
+        type == ProductionWorkflowLookupType.packageSpecs;
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        endpoint,
+        queryParameters: {
+          'page': page,
+          if (isPackageSpecs) 'is_active': 'true',
+          if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
+          if (type == ProductionWorkflowLookupType.formulas)
+            'status': 'approved',
+          if (productId != null &&
+              (type == ProductionWorkflowLookupType.formulas ||
+                  isPackageSpecs))
+            'product': productId,
+          if (type == ProductionWorkflowLookupType.warehouses)
+            'warehouse_type': warehouseType ?? 'finished_goods',
+        },
+        cancelToken: token,
+      );
+      items.addAll(parseItems(response.data));
+      // Package specs are filtered client-side by product (the endpoint
+      // ignores the `product` filter), so only the first page could miss
+      // this product's specs entirely; read every page. Other lookups
+      // keep the single-page behavior.
+      final hasMore =
+          isPackageSpecs &&
+          response.data is Map &&
+          (response.data as Map)['next'] != null;
+      if (!hasMore) return items;
+      page++;
+    }
   }
 
   @override

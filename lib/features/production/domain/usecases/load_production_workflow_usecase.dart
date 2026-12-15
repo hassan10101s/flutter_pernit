@@ -1,6 +1,8 @@
 import '../entities/packing.dart';
 import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_result.dart';
+import '../entities/production_lookup.dart';
+import '../entities/production_workflow_lookup_type.dart';
 import '../entities/production_workflow_order.dart';
 import '../repos/production_workflow_repository.dart';
 
@@ -16,6 +18,17 @@ class LoadProductionWorkflowUseCase {
     Map<String, dynamic> data,
     String key,
   ) => _repository.packingWrite(id, action, data, key);
+  Future<ApiResult<List<ProductionLookup>>> searchLookups(
+    ProductionWorkflowLookupType type, {
+    String? search,
+    int? productId,
+    String? warehouseType,
+  }) => _repository.searchLookups(
+    type,
+    search: search,
+    productId: productId,
+    warehouseType: warehouseType,
+  );
   Future<ApiResult<(ProductionWorkflowOrder, WorkflowInfo)>> call(
     int id,
   ) async {

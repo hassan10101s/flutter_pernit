@@ -19,6 +19,7 @@ import '../../../raw_material_entry/presentation/screens/raw_material_inventory_
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../purchase_invoices/presentation/screens/purchase_invoice_list_screen.dart';
 import '../../../sales_invoices/presentation/screens/sales_invoice_list_screen.dart';
+import '../screens/accounts_screen.dart';
 import '../../domain/entities/home_menu_section.dart';
 import 'home_dashboard.dart';
 
@@ -66,6 +67,9 @@ class HomeSectionBody extends StatelessWidget {
 
     if (section == HomeMenuSection.salesInvoices) {
       return const SalesInvoiceListScreen(embedded: true);
+    }
+    if (section == HomeMenuSection.accounts) {
+      return const AccountsScreen();
     }
 
     if (section == HomeMenuSection.rawInventory) {
@@ -116,6 +120,7 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.salesOrders => Icons.point_of_sale_outlined,
       HomeMenuSection.purchaseInvoices => Icons.receipt_long_outlined,
       HomeMenuSection.salesInvoices => Icons.request_quote_outlined,
+      HomeMenuSection.accounts => Icons.account_balance_wallet_outlined,
       HomeMenuSection.overview ||
       HomeMenuSection.settings => Icons.apps_outlined,
     };
@@ -134,6 +139,7 @@ class HomeSectionBody extends StatelessWidget {
       HomeMenuSection.salesOrders => l10n.salesOrdersTitle,
       HomeMenuSection.purchaseInvoices => l10n.purchaseInvoicesTitle,
       HomeMenuSection.salesInvoices => l10n.salesInvoicesTitle,
+      HomeMenuSection.accounts => 'الحسابات',
       HomeMenuSection.settings => l10n.menuSettings,
     };
   }

@@ -11,6 +11,8 @@ abstract class CatalogRemoteDataSource {
   );
   Future<void> deleteProduct(int id);
 
+  Future<List<Map<String, dynamic>>> fetchPackages(int productId);
+
   Future<Map<String, dynamic>> createPackage(Map<String, dynamic> data);
   Future<Map<String, dynamic>> updatePackage(
     int id,

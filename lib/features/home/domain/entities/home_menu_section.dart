@@ -13,6 +13,7 @@ enum HomeMenuSection {
   salesOrders,
   purchaseInvoices,
   salesInvoices,
+  accounts,
   settings,
 }
 
@@ -39,6 +40,7 @@ class HomeMenuPolicy extends Equatable {
         HomeMenuSection.salesOrders,
         HomeMenuSection.purchaseInvoices,
         HomeMenuSection.salesInvoices,
+        HomeMenuSection.accounts,
         HomeMenuSection.settings,
       ]);
       return sections.toList(growable: false);
@@ -87,6 +89,9 @@ class HomeMenuPolicy extends Equatable {
 
     if (hasSales || hasAccounting) {
       sections.add(HomeMenuSection.salesInvoices);
+    }
+    if (hasPurchases || hasSales || hasAccounting) {
+      sections.add(HomeMenuSection.accounts);
     }
 
     if (hasQuality) {

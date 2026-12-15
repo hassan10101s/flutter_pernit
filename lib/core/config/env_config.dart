@@ -22,4 +22,17 @@ class EnvConfig {
       const bool.fromEnvironment('ENABLE_LOGGING', defaultValue: true);
 
   bool get hasApiBaseUrl => apiBaseUrl.trim().isNotEmpty;
+
+  /// Resolves a media path returned by the API (e.g. `/media/...`) to an
+  /// absolute URL against [apiBaseUrl]. Already-absolute URLs pass through.
+  String resolveMediaUrl(String? path, {String? baseUrl}) {
+    final value = path?.trim() ?? '';
+    if (value.isEmpty) return '';
+    if (value.startsWith('http://') || value.startsWith('https://')) {
+      return value;
+    }
+    final base = (baseUrl ?? apiBaseUrl).trim();
+    if (base.isEmpty) return value;
+    return Uri.parse(base).resolve(value).toString();
+  }
 }

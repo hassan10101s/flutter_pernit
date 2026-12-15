@@ -1,3 +1,4 @@
+import '../../../../core/config/env_config.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../production/presentation/screens/widgets/silo_visual.dart';
 import '../../../production/domain/entities/production_silo.dart';
@@ -54,6 +55,136 @@ class _RawMaterialContentView extends StatefulWidget {
 
 class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
   var _selectedTab = 0;
+  final _searchController = TextEditingController();
+  var _searchQuery = '';
+  final _selectedSuppliers = <String>{};
+  final _selectedSilos = <String>{};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openFilterSheet(
+    BuildContext context,
+    RawMaterialInventoryState state,
+  ) async {
+    final suppliers = <String>{
+      for (final e in state.entries)
+        if ((e.supplierName ?? '').trim().isNotEmpty)
+          (e.supplierName ?? '').trim(),
+    }.toList()..sort();
+    final silos = <String>{
+      for (final e in state.entries)
+        if ((e.storageSiloName ?? '').trim().isNotEmpty)
+          e.storageSiloName!.trim(),
+      for (final s in state.stockItems)
+        if (s.warehouseName.trim().isNotEmpty) s.warehouseName.trim(),
+    }.toList()..sort();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: PernitColors.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16.h),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'تصفية المخزن',
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                    ),
+                    if (_selectedSuppliers.isNotEmpty ||
+                        _selectedSilos.isNotEmpty)
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedSuppliers.clear();
+                            _selectedSilos.clear();
+                          });
+                          setSheetState(() {});
+                        },
+                        child: const Text('مسح الكل'),
+                      ),
+                  ],
+                ),
+                if (suppliers.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('المورد', style: Theme.of(ctx).textTheme.labelLarge),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final sup in suppliers)
+                        FilterChip(
+                          label: Text(sup),
+                          selected: _selectedSuppliers.contains(sup),
+                          onSelected: (v) {
+                            setState(() {
+                              if (v) {
+                                _selectedSuppliers.add(sup);
+                              } else {
+                                _selectedSuppliers.remove(sup);
+                              }
+                            });
+                            setSheetState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+                if (silos.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'الصومعة / المخزن',
+                    style: Theme.of(ctx).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final silo in silos)
+                        FilterChip(
+                          label: Text(silo),
+                          selected: _selectedSilos.contains(silo),
+                          onSelected: (v) {
+                            setState(() {
+                              if (v) {
+                                _selectedSilos.add(silo);
+                              } else {
+                                _selectedSilos.remove(silo);
+                              }
+                            });
+                            setSheetState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                PernitButton(
+                  label: 'تطبيق',
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +211,12 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                 warning: state.stockWasTruncated
                     ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
                     : null,
+                searchController: _searchController,
+                onSearchChanged: (v) => setState(() => _searchQuery = v),
+                searchHint: 'بحث في الخامات...',
+                onFilterPressed: () => _openFilterSheet(context, state),
+                activeFilterCount:
+                    _selectedSuppliers.length + _selectedSilos.length,
               ),
             Expanded(
               child: Stack(
@@ -97,7 +234,12 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                             when entries.isEmpty && stockItems.isEmpty =>
                           const _InventoryLoadingList(),
                         _ => switch (_selectedTab) {
-                          0 => _CurrentStockTab(state: state),
+                          0 => _CurrentStockTab(
+                            state: state,
+                            searchQuery: _searchQuery,
+                            selectedSuppliers: _selectedSuppliers,
+                            selectedSilos: _selectedSilos,
+                          ),
                           1 => _RawMaterialReceivingTab(
                             state: state,
                             cubit: cubit,
@@ -231,13 +373,49 @@ class _RawBottomBar extends StatelessWidget {
 
 class _CurrentStockTab extends StatelessWidget {
   final RawMaterialInventoryState state;
+  final String searchQuery;
+  final Set<String> selectedSuppliers;
+  final Set<String> selectedSilos;
 
-  const _CurrentStockTab({required this.state});
+  const _CurrentStockTab({
+    required this.state,
+    this.searchQuery = '',
+    this.selectedSuppliers = const {},
+    this.selectedSilos = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (state.stockItems.isEmpty) {
+    final query = searchQuery.trim().toLowerCase();
+    final allowedMaterialIdsBySupplier = selectedSuppliers.isEmpty
+        ? null
+        : {
+            for (final e in state.entries)
+              if (selectedSuppliers.contains((e.supplierName ?? '').trim()))
+                e.rawMaterialId,
+          };
+
+    final filtered = state.stockItems.where((item) {
+      if (query.isNotEmpty) {
+        final matchesName = item.rawMaterialName.toLowerCase().contains(query);
+        final matchesWarehouse = item.warehouseName.toLowerCase().contains(
+          query,
+        );
+        if (!matchesName && !matchesWarehouse) return false;
+      }
+      if (allowedMaterialIdsBySupplier != null &&
+          !allowedMaterialIdsBySupplier.contains(item.rawMaterialId)) {
+        return false;
+      }
+      if (selectedSilos.isNotEmpty &&
+          !selectedSilos.contains(item.warehouseName.trim())) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    if (filtered.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -247,7 +425,7 @@ class _CurrentStockTab extends StatelessWidget {
     }
 
     final byWarehouse = <String, List<RawMaterialStockItem>>{};
-    for (final item in state.stockItems) {
+    for (final item in filtered) {
       byWarehouse.putIfAbsent(item.warehouseName, () => []).add(item);
     }
 
@@ -259,6 +437,16 @@ class _CurrentStockTab extends StatelessWidget {
           _WarehouseStockCard(
             warehouseName: warehouse.key,
             items: warehouse.value,
+            isSiloOnly:
+                warehouse.key.contains('صومعة') ||
+                state.entries.any(
+                  (e) =>
+                      e.isBulk &&
+                      (e.storageSiloName == warehouse.key ||
+                          warehouse.value.any(
+                            (i) => i.rawMaterialId == e.rawMaterialId,
+                          )),
+                ),
           ),
           SizedBox(height: 10.h),
         ],
@@ -285,8 +473,13 @@ class _InventoryLoadingList extends StatelessWidget {
 class _WarehouseStockCard extends StatelessWidget {
   final String warehouseName;
   final List<RawMaterialStockItem> items;
+  final bool isSiloOnly;
 
-  const _WarehouseStockCard({required this.warehouseName, required this.items});
+  const _WarehouseStockCard({
+    required this.warehouseName,
+    required this.items,
+    this.isSiloOnly = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +497,12 @@ class _WarehouseStockCard extends StatelessWidget {
             padding: EdgeInsets.all(12.r),
             child: Row(
               children: [
-                const PernitIconDisc(Icons.warehouse_outlined, size: 36),
+                PernitIconDisc(
+                  isSiloOnly
+                      ? Icons.storage_outlined
+                      : Icons.warehouse_outlined,
+                  size: 36,
+                ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
@@ -881,6 +1079,45 @@ class _RawMaterialReceivingTab extends StatelessWidget {
                 .toList()
           : const [],
       isWorking: working,
+      // The weight and storage step circles are tappable. Weight opens the
+      // recorded scale image once weighing is done and the weight sheet
+      // while it is the next step; storage opens the same entry sheet,
+      // prefilled with the recorded values, so it can be edited (until the
+      // vehicle is released, which locks the receiving data).
+      tappableStepCodes: {
+        if (!working &&
+            (showWeight && canShowAction ||
+                workflow?.step('weight')?.completed == true &&
+                    entry.measuredImage?.trim().isNotEmpty == true))
+          'weight',
+        if (!working &&
+            entry.vehicleExitedAt == null &&
+            !isRejected &&
+            (showStorage && canShowAction ||
+                workflow?.step('storage')?.completed == true))
+          'storage',
+      },
+      onStepTap: working
+          ? null
+          : (stepCode) async {
+              switch (stepCode) {
+                case 'weight':
+                  if (workflow?.step('weight')?.completed == true &&
+                      entry.measuredImage?.trim().isNotEmpty == true) {
+                    await _openMeasuredImageSheet(context, entry);
+                  } else if (showWeight && canShowAction && context.mounted) {
+                    await _openWeightSheet(context, entry);
+                  }
+                case 'storage':
+                  if (context.mounted &&
+                      entry.vehicleExitedAt == null &&
+                      !isRejected &&
+                      ((showStorage && canShowAction) ||
+                          workflow?.step('storage')?.completed == true)) {
+                    await _openStorageSheet(context, entry);
+                  }
+              }
+            },
       onAction: isComplete || selectedAction?.allowed != true
           ? null
           : showStorage
@@ -962,6 +1199,37 @@ class _RawMaterialReceivingTab extends StatelessWidget {
       );
     }
   }
+
+  Future<void> _openMeasuredImageSheet(
+    BuildContext context,
+    RawMaterialEntry entry,
+  ) async {
+    final url = EnvConfig.instance.resolveMediaUrl(entry.measuredImage);
+    if (url.isEmpty || !context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: PernitColors.surface,
+      builder: (sheetContext) => _ScaleImageViewerSheet(
+        title: l10n.rawInventoryScaleImage,
+        subtitle: Text(
+          '${entry.rawMaterialName}${l10n.separatorDot}'
+          '${l10n.rawWorkflowBatch(entry.id)}',
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+        ),
+        imageUrl: url,
+        // Receiving data is locked once the vehicle is released.
+        onEdit: entry.vehicleExitedAt == null
+            ? () => _openWeightSheet(context, entry)
+            : null,
+      ),
+    );
+  }
 }
 
 class _StorageSheet extends StatefulWidget {
@@ -985,6 +1253,20 @@ class _StorageSheetState extends State<_StorageSheet> {
   @override
   void initState() {
     super.initState();
+    // Prefill with the already recorded values so the same sheet can be
+    // used to edit storage (warehouse/lot/expiry) instead of starting blank.
+    _warehouseId = widget.entry.warehouseId;
+    final lotNo = widget.entry.lotNo?.trim();
+    if (lotNo != null && lotNo.isNotEmpty) {
+      _lotController.text = lotNo;
+    }
+    final expiryDate = widget.entry.expiryDate;
+    if (expiryDate != null) {
+      _expiryController.text =
+          '${expiryDate.year.toString().padLeft(4, '0')}-'
+          '${expiryDate.month.toString().padLeft(2, '0')}-'
+          '${expiryDate.day.toString().padLeft(2, '0')}';
+    }
     if (widget.entry.handlingMode == RawMaterialHandlingMode.bulk) {
       _loadingSilos = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1037,7 +1319,16 @@ class _StorageSheetState extends State<_StorageSheet> {
                 if (!bulk)
                   DropdownButtonFormField<int>(
                     isExpanded: true,
-                    initialValue: _warehouseId,
+                    // Only preselect the recorded warehouse when it is in the
+                    // loaded lookup list; the field value itself is kept for
+                    // submit either way.
+                    initialValue:
+                        _warehouseId != null &&
+                            cubit.storageWarehouses.any(
+                              (warehouse) => warehouse.id == _warehouseId,
+                            )
+                        ? _warehouseId
+                        : null,
                     decoration: InputDecoration(
                       labelText: l10n.entryWarehouse,
                       prefixIcon: const Icon(Icons.warehouse_outlined),
@@ -1266,6 +1557,17 @@ class _StorageSheetState extends State<_StorageSheet> {
     }
     setState(() {
       _loadingSilos = false;
+      if (loaded &&
+          _storageSilo == null &&
+          widget.entry.storageSiloId != null) {
+        for (final silo
+            in context.read<RawMaterialInventoryCubit>().storageSilos) {
+          if (silo.id == widget.entry.storageSiloId) {
+            _storageSilo = silo;
+            break;
+          }
+        }
+      }
       if (!loaded) {
         final state = context.read<RawMaterialInventoryCubit>().state;
         _siloLookupError = state is RawMaterialInventoryError
@@ -1295,6 +1597,18 @@ class _ActualWeightSheetState extends State<_ActualWeightSheet> {
   Uint8List? _scaleImageBytes;
   double? _actualWeight;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Prefill when re-editing an already recorded weight.
+    final measured =
+        widget.entry.measuredQuantityKg ?? widget.entry.measuredQuantity;
+    if (measured != null && measured > 0) {
+      _weightController.text = _scaleNumber(measured);
+      _actualWeight = measured;
+    }
+  }
 
   @override
   void dispose() {
@@ -1569,6 +1883,76 @@ class _ScaleImagePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (bytes != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Tapping the photo opens it nicely full-screen in the sheet.
+          InkWell(
+            onTap: enabled
+                ? () => _openScaleImageViewerSheet(
+                    context,
+                    bytes: bytes!,
+                    subtitle: image?.name,
+                    onEdit: onPick,
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              height: 190.h,
+              decoration: BoxDecoration(
+                color: PernitColors.background,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: PernitColors.success),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.memory(
+                bytes!,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Center(
+                  child: Text(
+                    l10n.bulkRawSalePhotoError,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          // Simple line under the photo, per the system design, to edit it.
+          const Divider(height: 1, color: PernitColors.borderMuted),
+          InkWell(
+            onTap: enabled ? onPick : null,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 10.h),
+              child: Row(
+                children: [
+                  const Icon(Icons.edit_outlined, size: 18),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      image?.name ?? l10n.rawInventoryScaleImage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: PernitColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.bulkRawSaleChangePhoto,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: PernitColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return InkWell(
       onTap: enabled ? onPick : null,
       borderRadius: BorderRadius.circular(8.r),
@@ -1623,6 +2007,132 @@ class _ScaleImagePicker extends StatelessWidget {
             const Icon(Icons.chevron_right_rounded),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Opens a picked scale photo full-screen inside a bottom sheet so it can be
+/// inspected properly (zoom/pan), with a simple edit row underneath it.
+Future<void> _openScaleImageViewerSheet(
+  BuildContext context, {
+  required Uint8List bytes,
+  String? title,
+  String? subtitle,
+  VoidCallback? onEdit,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: PernitColors.surface,
+    builder: (_) => _ScaleImageViewerSheet(
+      title: title ?? l10n.rawInventoryScaleImage,
+      subtitle: subtitle == null ? null : Text(subtitle),
+      imageBytes: bytes,
+      onEdit: onEdit,
+    ),
+  );
+}
+
+class _ScaleImageViewerSheet extends StatelessWidget {
+  final String title;
+  final Widget? subtitle;
+  final Uint8List? imageBytes;
+  final String? imageUrl;
+  final VoidCallback? onEdit;
+
+  const _ScaleImageViewerSheet({
+    required this.title,
+    this.subtitle,
+    this.imageBytes,
+    this.imageUrl,
+    this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final subtitleWidget = subtitle;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        14.h,
+        16.w,
+        16.h + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PernitSheetHeader(title: title, subtitle: subtitleWidget),
+            SizedBox(height: 12.h),
+            Container(
+              height: 320.h,
+              decoration: BoxDecoration(
+                color: PernitColors.background,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: PernitColors.borderMuted),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 4,
+                child: Center(
+                  child: imageBytes != null
+                      ? Image.memory(
+                          imageBytes!,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => _imageError(context),
+                        )
+                      : Image.network(
+                          imageUrl ?? '',
+                          fit: BoxFit.contain,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          },
+                          errorBuilder: (_, _, _) => _imageError(context),
+                        ),
+                ),
+              ),
+            ),
+            if (onEdit != null) ...[
+              SizedBox(height: 12.h),
+              const Divider(height: 1, color: PernitColors.borderMuted),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.commonEdit),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onEdit!();
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _imageError(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: EdgeInsets.all(16.r),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.broken_image_outlined),
+          SizedBox(height: 8.h),
+          Text(l10n.bulkRawSalePhotoError, textAlign: TextAlign.center),
+        ],
       ),
     );
   }

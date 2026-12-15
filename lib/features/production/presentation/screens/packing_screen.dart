@@ -40,6 +40,17 @@ class PackingCubit extends SafeCubit<PackingState> {
   }
 
   Future<ApiResult<List<PackingEvent>>> history(int id) => workflow.history(id);
+  Future<List<ProductionLookup>> searchWarehouses(String query) async {
+    final result = await workflow.searchLookups(
+      ProductionWorkflowLookupType.warehouses,
+      search: query,
+      warehouseType: 'finished_goods',
+    );
+    return switch (result) {
+      ApiSuccess(:final data) => data,
+      ApiFailure() => const [],
+    };
+  }
   Future<ApiResult<bool>?> submit(
     int? id,
     String action,
@@ -435,62 +446,92 @@ class _PackingView extends StatelessWidget {
   Future<void> _newBin(BuildContext context, PackingBoard board) async {
     final l = AppLocalizations.of(context)!;
     final fields = List.generate(3, (_) => TextEditingController());
-    final warehouses = board.warehouses;
-    int? warehouse =
-        order?.warehouseId ??
-        (warehouses.length == 1 ? warehouses.first.id : null);
+    // The create request requires a finished-goods warehouse, but the
+    // board payload may carry an empty `warehouses` list. The previous
+    // auto-pick then left the warehouse null forever, so the sheet
+    // always failed its own validation ("check quantity and required
+    // fields") and the create request never left the app. Fall back to
+    // the warehouses lookup endpoint and let the user pick explicitly.
+    var warehouses = board.warehouses
+        .map((w) => ProductionLookup(id: w.id, label: w.name))
+        .toList(growable: false);
+    if (warehouses.isEmpty) {
+      warehouses = await context.read<PackingCubit>().searchWarehouses('');
+    }
+    if (!context.mounted) {
+      for (final c in fields) {
+        c.dispose();
+      }
+      return;
+    }
+    if (warehouses.isEmpty) {
+      PernitFeedback.warning(context, l.productionNoItems);
+      for (final c in fields) {
+        c.dispose();
+      }
+      return;
+    }
+    ProductionLookup selected =
+        warehouses
+            .where((w) => w.label.contains('منتج تام'))
+            .firstOrNull ??
+        warehouses.where((w) => w.id == order?.warehouseId).firstOrNull ??
+        warehouses.first;
     final data = await _showProductionSheet<Map<String, dynamic>>(
       context: context,
       title: l.packAdd,
-      builder: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DropdownButtonFormField<int>(
-            initialValue: warehouse,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l.packWarehouse),
-            items: [
-              for (final w in warehouses)
-                DropdownMenuItem(value: w.id, child: Text(w.name)),
-            ],
-            onChanged: (v) => warehouse = v,
-          ),
-          for (int i = 0; i < 3; i++)
-            TextField(
-              controller: fields[i],
-              maxLength: i == 0
-                  ? 48
-                  : i == 1
-                  ? 120
-                  : null,
-              keyboardType: i == 2
-                  ? const TextInputType.numberWithOptions(decimal: true)
-                  : TextInputType.text,
-              decoration: InputDecoration(
-                labelText: [l.siloCode, l.siloName, l.siloVisualCapacity][i],
-                suffixText: i == 2 ? l.ton : null,
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<ProductionLookup>(
+              initialValue: selected,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l.packWarehouse),
+              items: [
+                for (final w in warehouses)
+                  DropdownMenuItem(
+                    value: w,
+                    child: Text(w.label, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => update(() => selected = v ?? selected),
             ),
-          const SizedBox(height: 16),
-          PernitButton(
-            label: l.commonCreate,
-            onPressed: () {
-              final kg = _toKg(fields[2].text);
-              if (warehouse == null ||
-                  fields.any((x) => x.text.trim().isEmpty) ||
-                  kg == null) {
-                PernitFeedback.warning(ctx, l.prodInvalid);
-                return;
-              }
-              Navigator.pop(ctx, {
-                'code': fields[0].text.trim(),
-                'name': fields[1].text.trim(),
-                'warehouse': warehouse,
-                'capacity_kg': kg,
-              });
-            },
-          ),
-        ],
+            for (int i = 0; i < 3; i++)
+              TextField(
+                controller: fields[i],
+                maxLength: i == 0
+                    ? 48
+                    : i == 1
+                    ? 120
+                    : null,
+                keyboardType: i == 2
+                    ? const TextInputType.numberWithOptions(decimal: true)
+                    : TextInputType.text,
+                decoration: InputDecoration(
+                  labelText: [l.siloCode, l.siloName, l.siloVisualCapacity][i],
+                  suffixText: i == 2 ? l.ton : null,
+                ),
+              ),
+            const SizedBox(height: 16),
+            PernitButton(
+              label: l.commonCreate,
+              onPressed: () {
+                final kg = _toKg(fields[2].text);
+                if (fields.any((x) => x.text.trim().isEmpty) || kg == null) {
+                  PernitFeedback.warning(ctx, l.prodInvalid);
+                  return;
+                }
+                Navigator.pop(ctx, {
+                  'code': fields[0].text.trim(),
+                  'name': fields[1].text.trim(),
+                  'warehouse': selected.id,
+                  'capacity_kg': kg,
+                });
+              },
+            ),
+          ],
+        ),
       ),
     );
     for (final c in fields) {

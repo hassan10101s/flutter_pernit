@@ -139,9 +139,9 @@ class _StrictQualityQueue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final entries = state.entries
-        .where((entry) => !entry.isQcDone && !entry.isInStock)
-        .toList(growable: false);
+    // Show every batch matching the date filter, including ones whose
+    // quality decision is already completed (rendered read-only below).
+    final entries = state.entries;
     if (entries.isEmpty) {
       return _EmptyQualityState(message: l10n.rawQualitySamplingEmpty);
     }
@@ -203,12 +203,26 @@ class _StrictQualityCard extends StatelessWidget {
         ? decisionAction
         : null;
     final workflowAllowsAction = workflowAction?.allowed == true;
-    final actionLabel = !hasSample
+    final qcDone = entry.isQcDone;
+    final rejected = entry.status == RawMaterialEntryStatus.rejected;
+    // A completed decision can still be edited (like lab analyses) until
+    // the batch is posted to stock or the vehicle is released.
+    final canEditDecision =
+        qcDone && !entry.isInStock && entry.vehicleExitedAt == null;
+    final actionLabel = qcDone
+        ? canEditDecision
+              ? l10n.rawQualityEditDecision
+              : null
+        : !hasSample
         ? l10n.rawQualityTakeAnotherSample
         : testsComplete
         ? l10n.rawQualityDecisionTitle
         : l10n.rawQualityAnalysisTab;
-    final statusLabel = !hasSample
+    final statusLabel = qcDone
+        ? rejected
+              ? l10n.rawQualityRejected
+              : l10n.rawQualityCompleted
+        : !hasSample
         ? l10n.rawQualitySamplingTab
         : testsComplete
         ? l10n.rawQualityReviewAnalysis
@@ -219,15 +233,25 @@ class _StrictQualityCard extends StatelessWidget {
       entry: entry,
       workflow: workflow,
       statusLabel: statusLabel,
-      statusTone: PernitStatusBadgeTone.pending,
+      statusTone: qcDone
+          ? rejected
+                ? PernitStatusBadgeTone.danger
+                : PernitStatusBadgeTone.success
+          : PernitStatusBadgeTone.pending,
       actionLabel: actionLabel,
-      actionIcon: !hasSample
+      actionIcon: qcDone
+          ? canEditDecision
+                ? Icons.edit_outlined
+                : null
+          : !hasSample
           ? Icons.colorize_outlined
           : testsComplete
           ? Icons.fact_check_outlined
           : Icons.science_outlined,
       isWorking: isWorking,
-      blockers: workflowAction?.allowed == false
+      blockers: qcDone || workflowAction?.allowed != false
+          ? const []
+          : workflowAction?.allowed == false
           ? workflowAction!.blockers
                 .map(
                   (blocker) =>
@@ -240,16 +264,29 @@ class _StrictQualityCard extends StatelessWidget {
                 .toList(growable: false)
           : const [],
       tappableStepCodes: {
-        if (!isWorking && (hasSample || sampleAction?.allowed == true))
+        // Completed batches stay read-only, except that their analyses can
+        // still be opened from the laboratory step to review them.
+        if (!isWorking &&
+            !qcDone &&
+            (hasSample || sampleAction?.allowed == true))
           'sample',
         if (!isWorking && hasSample) 'laboratory_tests',
-        if (!isWorking && testsComplete && decisionAction?.allowed == true)
+        if (!isWorking &&
+            testsComplete &&
+            ((!qcDone && decisionAction?.allowed == true) || canEditDecision))
           'quality_acceptance',
       },
       onAction:
-          isWorking || ((!hasSample || testsComplete) && !workflowAllowsAction)
+          isWorking ||
+              (qcDone && !canEditDecision) ||
+              (!qcDone && !hasSample && !workflowAllowsAction) ||
+              (!qcDone && testsComplete && !workflowAllowsAction)
           ? null
           : () async {
+              if (qcDone) {
+                await _openStrictDecision(context);
+                return;
+              }
               if (!hasSample) {
                 await _takeSample(context);
                 return;
@@ -294,7 +331,9 @@ class _StrictQualityCard extends StatelessWidget {
                     await _openSampleAnalysisPicker(context);
                   }
                 case 'quality_acceptance':
-                  if (testsComplete && decisionAction?.allowed == true) {
+                  if (testsComplete &&
+                      ((!qcDone && decisionAction?.allowed == true) ||
+                          canEditDecision)) {
                     await _openStrictDecision(context);
                   }
               }
@@ -532,6 +571,27 @@ class _QualityDecisionSheet extends StatefulWidget {
 class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
   final _commentsController = TextEditingController();
 
+  QcRecord? get _currentRecord => widget.entry.metadata?.qcHistory.lastOrNull;
+
+  RawMaterialQualityDecision? get _currentDecision {
+    final status = _currentRecord?.qcStatus;
+    for (final decision in RawMaterialQualityDecision.values) {
+      if (decision.apiValue == status) return decision;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Editing an existing decision (like editing lab analyses): start from
+    // the comments recorded with the last decision.
+    final comments = _currentRecord?.comments?.trim();
+    if (comments != null && comments.isNotEmpty) {
+      _commentsController.text = comments;
+    }
+  }
+
   @override
   void dispose() {
     _commentsController.dispose();
@@ -561,7 +621,9 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 6.h),
                     child: PernitSheetHeader(
-                      title: l10n.rawQualityDecisionTitle,
+                      title: widget.entry.isQcDone
+                          ? l10n.rawQualityEditDecision
+                          : l10n.rawQualityDecisionTitle,
                       canClose: !isWorking,
                       subtitle: Text(
                         widget.entry.rawMaterialName,
@@ -579,6 +641,14 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
                       children: [
                         for (final workspace in state.reviewWorkspaces) ...[
                           _SampleResultsReview(workspace: workspace),
+                          SizedBox(height: 8.h),
+                        ],
+                        if (_currentDecision case final currentDecision?) ...[
+                          Text(
+                            _decisionLabel(l10n, currentDecision),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: PernitColors.textMuted),
+                          ),
                           SizedBox(height: 8.h),
                         ],
                         TextField(
@@ -670,6 +740,16 @@ class _QualityDecisionSheetState extends State<_QualityDecisionSheet> {
       ),
     );
   }
+
+  String _decisionLabel(
+    AppLocalizations l10n,
+    RawMaterialQualityDecision decision,
+  ) => switch (decision) {
+    RawMaterialQualityDecision.accepted => l10n.rawQualityAccept,
+    RawMaterialQualityDecision.acceptedWithFollowUp => l10n.rawQualityFollowUp,
+    RawMaterialQualityDecision.partialRejected => l10n.rawQualityPartialReject,
+    RawMaterialQualityDecision.rejected => l10n.rawQualityReject,
+  };
 
   Future<void> _confirm(RawMaterialQualityDecision decision) async {
     final l10n = AppLocalizations.of(context)!;

@@ -836,6 +836,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawQualityRejected => 'مرفوضة';
 
   @override
+  String get rawQualityCompleted => 'اكتملت الجودة';
+
+  @override
+  String get rawQualityEditDecision => 'تعديل قرار الجودة';
+
+  @override
   String get rawQualityTakingSample => 'جارٍ أخذ العينة…';
 
   @override
@@ -1070,6 +1076,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get rawReceivingStorageSuccess =>
       'تم تسجيل موقع التخزين ورقم تشغيلة المورد.';
+
+  @override
+  String get rawWorkflowStorageRecorded => 'تم تسجيل المخزن';
 
   @override
   String get rawReceivingReleaseVehicle => 'تحرير المركبة';

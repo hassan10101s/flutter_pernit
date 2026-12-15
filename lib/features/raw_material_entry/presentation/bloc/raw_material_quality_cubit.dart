@@ -47,9 +47,11 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState>
       ),
     );
 
+    // No stock/QC filter here: with a date preset (including "all") every
+    // matching batch should appear, including ones whose quality decision
+    // is already completed. Completed cards are shown read-only in the UI.
     final entriesResult = await _loadWorkflow(
       page: 1,
-      isInStock: false,
       createdAfter: createdAfter,
       createdBefore: createdBefore,
     );
@@ -102,7 +104,6 @@ class RawMaterialQualityCubit extends SafeCubit<RawMaterialQualityState>
     safeEmit(_loadingMore(loadingSamples: false));
     final result = await _loadWorkflow(
       page: state.page + 1,
-      isInStock: false,
       createdAfter: createdAfter,
       createdBefore: createdBefore,
     );

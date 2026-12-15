@@ -616,6 +616,9 @@ void configureDependencies() {
     ..registerLazySingleton<SaveProductPackageUseCase>(
       () => SaveProductPackageUseCase(sl()),
     )
+    ..registerLazySingleton<LoadProductPackagesUseCase>(
+      () => LoadProductPackagesUseCase(sl()),
+    )
     ..registerLazySingleton<DeleteProductPackageUseCase>(
       () => DeleteProductPackageUseCase(sl()),
     )
@@ -635,7 +638,7 @@ void configureDependencies() {
     )
     ..registerFactory<ProductListCubit>(() => ProductListCubit(sl(), sl()))
     ..registerFactory<ProductFormCubit>(
-      () => ProductFormCubit(sl(), sl(), sl(), sl(), sl()),
+      () => ProductFormCubit(sl(), sl(), sl(), sl(), sl(), sl()),
     )
     ..registerFactory<FormulaListCubit>(() => FormulaListCubit(sl()))
     ..registerFactory<FormulaFormCubit>(

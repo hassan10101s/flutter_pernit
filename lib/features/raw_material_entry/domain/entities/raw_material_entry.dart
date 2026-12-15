@@ -59,6 +59,7 @@ class RawMaterialEntry extends Equatable {
   final double quantityFromSupplier;
   final String? unitName;
   final String? warehouseName;
+  final int? storageSiloId;
   final String? storageSiloName;
   final RawMaterialEntryStatus status;
   final bool isSampled;
@@ -90,6 +91,7 @@ class RawMaterialEntry extends Equatable {
   bool get partiallyRejected =>
       isQcDone &&
       metadata?.qcHistory.lastOrNull?.qcStatus == 'partial_rejected';
+  bool get isBulk => handlingMode == RawMaterialHandlingMode.bulk;
   double get oneTon =>
       unitName?.toLowerCase().startsWith('kg') == true ||
           unitName?.toLowerCase().startsWith('kilogram') == true
@@ -114,6 +116,7 @@ class RawMaterialEntry extends Equatable {
     required this.quantityFromSupplier,
     required this.unitName,
     required this.warehouseName,
+    this.storageSiloId,
     this.storageSiloName,
     required this.status,
     required this.isSampled,
@@ -169,6 +172,7 @@ class RawMaterialEntry extends Equatable {
     quantityFromSupplier,
     unitName,
     warehouseName,
+    storageSiloId,
     storageSiloName,
     status,
     isSampled,

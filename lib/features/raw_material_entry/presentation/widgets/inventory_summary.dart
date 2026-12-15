@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
@@ -8,49 +7,151 @@ class InventorySummary extends StatelessWidget {
   final String count;
   final DateTime? lastLoaded;
   final String? warning;
+  final TextEditingController? searchController;
+  final ValueChanged<String>? onSearchChanged;
+  final String? searchHint;
+  final VoidCallback? onFilterPressed;
+  final int activeFilterCount;
+
   const InventorySummary({
     super.key,
     required this.count,
     required this.lastLoaded,
     this.warning,
+    this.searchController,
+    this.onSearchChanged,
+    this.searchHint,
+    this.onFilterPressed,
+    this.activeFilterCount = 0,
   });
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: PernitColors.primaryDark,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  count,
-                  style: text.titleSmall?.copyWith(
-                    color: PernitColors.textInverse,
-                  ),
-                ),
-                if (lastLoaded case final loaded?)
-                  Text(
-                    '${l10n.inventoryLastLoaded}: ${DateFormat('HH:mm').format(loaded)}',
-                    style: text.bodySmall?.copyWith(
-                      color: PernitColors.primarySurface,
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: onSearchChanged,
+                    style: text.bodyMedium,
+                    decoration: InputDecoration(
+                      hintText: searchHint ?? 'بحث...',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon:
+                          searchController != null &&
+                              searchController!.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () {
+                                searchController!.clear();
+                                onSearchChanged?.call('');
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 0,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: PernitColors.borderMuted,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: PernitColors.borderMuted,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: PernitColors.surface,
                     ),
                   ),
+                ),
+              ),
+              if (onFilterPressed != null) ...[
+                const SizedBox(width: 6),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SizedBox(
+                      height: 42,
+                      width: 42,
+                      child: OutlinedButton(
+                        onPressed: onFilterPressed,
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          side: BorderSide(
+                            color: activeFilterCount > 0
+                                ? PernitColors.primaryDark
+                                : PernitColors.borderMuted,
+                          ),
+                          backgroundColor: activeFilterCount > 0
+                              ? PernitColors.primarySurface
+                              : PernitColors.surface,
+                        ),
+                        child: Icon(
+                          Icons.tune_rounded,
+                          size: 20,
+                          color: activeFilterCount > 0
+                              ? PernitColors.primaryDark
+                              : PernitColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    if (activeFilterCount > 0)
+                      Positioned(
+                        top: -4,
+                        right: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: PernitColors.primaryDark,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$activeFilterCount',
+                            style: text.labelSmall?.copyWith(
+                              color: PernitColors.textInverse,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
-            ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                decoration: BoxDecoration(
+                  color: PernitColors.primaryDark,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  count,
+                  style: text.labelSmall?.copyWith(
+                    color: PernitColors.textInverse,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (warning case final message?)
             Padding(

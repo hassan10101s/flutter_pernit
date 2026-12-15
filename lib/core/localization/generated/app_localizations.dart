@@ -1604,6 +1604,18 @@ abstract class AppLocalizations {
   /// **'Rejected'**
   String get rawQualityRejected;
 
+  /// No description provided for @rawQualityCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality completed'**
+  String get rawQualityCompleted;
+
+  /// No description provided for @rawQualityEditDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit quality decision'**
+  String get rawQualityEditDecision;
+
   /// No description provided for @rawQualityTakingSample.
   ///
   /// In en, this message translates to:
@@ -2005,6 +2017,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Storage location and supplier lot were recorded.'**
   String get rawReceivingStorageSuccess;
+
+  /// No description provided for @rawWorkflowStorageRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage recorded'**
+  String get rawWorkflowStorageRecorded;
 
   /// No description provided for @rawReceivingReleaseVehicle.
   ///

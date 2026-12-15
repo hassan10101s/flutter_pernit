@@ -18,6 +18,7 @@ export 'usecases/load_products_usecase.dart';
 export 'usecases/load_product_usecase.dart';
 export 'usecases/save_product_usecase.dart';
 export 'usecases/delete_product_usecase.dart';
+export 'usecases/load_product_packages_usecase.dart';
 export 'usecases/save_product_package_usecase.dart';
 export 'usecases/delete_product_package_usecase.dart';
 export 'usecases/load_formulas_usecase.dart';

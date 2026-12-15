@@ -319,7 +319,7 @@ class _WorkflowSteps extends StatelessWidget {
     if (step?.completed == true) {
       return switch (code) {
         'quality_acceptance' => l10n.cardStepperApproved,
-        'storage' => l10n.rawReceivingStorageSuccess,
+        'storage' => l10n.rawWorkflowStorageRecorded,
         'weight' => l10n.rawWorkflowInventoryReceived,
         'vehicle_release' => l10n.rawReceivingComplete,
         _ => l10n.cardStepperCompleted,

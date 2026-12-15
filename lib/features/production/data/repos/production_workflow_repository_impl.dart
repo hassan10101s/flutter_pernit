@@ -88,9 +88,24 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
       productId: productId,
       warehouseType: warehouseType,
     );
-    return values
+    final lookups = values
         .map((json) => parseLookup(json, type))
-        .where((item) => item.id > 0 && item.label.isNotEmpty)
+        .where((item) => item.id > 0 && item.label.isNotEmpty);
+    if (type != ProductionWorkflowLookupType.packageSpecs) {
+      return lookups.toList(growable: false);
+    }
+    // The product-package-specs list endpoint ignores the `product` and
+    // `is_active` query filters, so it returns every product's specs.
+    // Sending another product's spec to receive-finished-batch fails
+    // server validation (400), therefore keep only this product's
+    // active specs here before the UI defaults to the first choice.
+    return lookups
+        .where(
+          (item) =>
+              (productId == null ||
+                  item.metadata['product'] == productId.toString()) &&
+              item.metadata['is_active'] != 'false',
+        )
         .toList(growable: false);
   });
 

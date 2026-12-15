@@ -18,6 +18,8 @@ abstract class CatalogRepository {
   Future<ApiResult<Product>> updateProduct(int id, ProductDraft draft);
   Future<ApiResult<bool>> deleteProduct(int id);
 
+  Future<ApiResult<List<ProductPackageSpec>>> loadPackages(int productId);
+
   Future<ApiResult<ProductPackageSpec>> createPackage(
     ProductPackageDraft draft,
   );

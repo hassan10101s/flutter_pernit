@@ -41,6 +41,25 @@ class Product extends Equatable {
     required this.productionReady,
   });
 
+  Product copyWith({List<ProductPackageSpec>? packageSpecs}) => Product(
+    id: id,
+    shortCode: shortCode,
+    name: name,
+    categoryId: categoryId,
+    category: category,
+    baseUnitId: baseUnitId,
+    baseUnit: baseUnit,
+    reworkRawMaterialId: reworkRawMaterialId,
+    reworkRawMaterial: reworkRawMaterial,
+    reworkWarehouseId: reworkWarehouseId,
+    reworkWarehouse: reworkWarehouse,
+    wasteWarehouseId: wasteWarehouseId,
+    wasteWarehouse: wasteWarehouse,
+    formulaVersions: formulaVersions,
+    packageSpecs: packageSpecs ?? this.packageSpecs,
+    productionReady: productionReady,
+  );
+
   @override
   List<Object?> get props => [
     id,

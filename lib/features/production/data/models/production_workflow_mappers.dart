@@ -173,6 +173,17 @@ ProductionLookup parseLookup(
     subtitle: _nullableText(
       json['package_weight_kg'] ?? json['short_code'] ?? json['code'],
     ),
+    // The product-package-specs list endpoint exposes no `product` /
+    // `is_active` filters, so the repository filters package specs
+    // client-side using this metadata (see searchLookups).
+    metadata: type == ProductionWorkflowLookupType.packageSpecs
+        ? {
+            if (parseInt(json['product']) case final product?)
+              'product': product.toString(),
+            if (json['is_active'] is bool)
+              'is_active': (json['is_active'] as bool).toString(),
+          }
+        : const {},
   );
 }
 

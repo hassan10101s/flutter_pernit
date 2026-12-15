@@ -63,6 +63,18 @@ class CatalogRepositoryImpl implements CatalogRepository {
       });
 
   @override
+  Future<ApiResult<List<ProductPackageSpec>>> loadPackages(int productId) =>
+      _validated(
+        productId > 0,
+        // The product-package-specs endpoint ignores the `product` query
+        // filter, so keep only this product's specs client-side.
+        () async => (await _remote.fetchPackages(productId))
+            .map(packageFromJson)
+            .where((spec) => spec.productId == productId)
+            .toList(growable: false),
+      );
+
+  @override
   Future<ApiResult<ProductPackageSpec>> createPackage(
     ProductPackageDraft draft,
   ) =>

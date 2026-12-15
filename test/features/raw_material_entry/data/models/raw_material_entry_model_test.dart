@@ -26,6 +26,8 @@ void main() {
       'receiving_duration_seconds': 5400,
       'warehouse': 5,
       'warehouse_name': 'Main Warehouse',
+      'storage_silo': 11,
+      'storage_silo_detail': {'id': 11, 'name': 'Silo A'},
       'status': 'qc_pending',
       'is_sampled': true,
       'is_lab_done': true,
@@ -58,6 +60,9 @@ void main() {
     expect(entry.quantityFromSupplier, 20.5);
     expect(entry.acceptedQuantity, 10);
     expect(entry.expiryDate, DateTime(2026, 10, 12));
+    expect(entry.warehouseId, 5);
+    expect(entry.storageSiloId, 11);
+    expect(entry.storageSiloName, 'Silo A');
   });
 
   test('maps sample and decision history using API timestamps', () {
