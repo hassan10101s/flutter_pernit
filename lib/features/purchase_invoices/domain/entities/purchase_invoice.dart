@@ -49,6 +49,16 @@ class PurchaseInvoice extends Equatable {
     this.updatedAt,
   });
 
+  /// أسماء الخامات المميزة في بنود الفاتورة بترتيب ظهورها.
+  List<String> get materialNames {
+    final seen = <String>{};
+    return [
+      for (final line in lines)
+        if (line.materialName?.trim().isNotEmpty ?? false)
+          if (seen.add(line.materialName!.trim())) line.materialName!.trim(),
+    ];
+  }
+
   @override
   List<Object?> get props => [
     id,

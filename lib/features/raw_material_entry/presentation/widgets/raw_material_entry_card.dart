@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:intl/intl.dart';
-
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../design_system/widgets/pernit_actor_name.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../domain/entities/raw_material_entry.dart';
@@ -289,8 +288,8 @@ class _ProgressStepper extends StatelessWidget {
         label: l10n.cardStepperArrived,
         icon: Icons.local_shipping_outlined,
         detail: _arrivedDetail(l10n, entry),
-        time: _figmaTime(entry.createdAt),
-        actorLabel: entry.receivedById != null ? l10n.rawWorkflowActor : null,
+        time: _stepDateTime(entry.createdAt),
+        actorLabel: _actorLabel(l10n, entry.receivedByName, entry.receivedById),
       ),
       _StepInfo(
         label: l10n.cardStepperSampled,
@@ -300,8 +299,11 @@ class _ProgressStepper extends StatelessWidget {
             : entry.isSampled
             ? l10n.cardStepperCompleted
             : l10n.cardStepperPending,
-        time: lastSample != null ? _figmaTime(lastSample.takenAt) : '',
-        actorLabel: lastSample == null && entry.isSampled
+        time: lastSample != null ? _stepDateTime(lastSample.takenAt) : '',
+        // اسم آخذ العينة أسفل الخطوة مثل بطاقة الاستلام في المخزن.
+        actorLabel: lastSample != null
+            ? _actorLabel(l10n, lastSample.takenBy, lastSample.takenById)
+            : entry.isSampled
             ? l10n.rawWorkflowActor
             : null,
       ),
@@ -311,7 +313,7 @@ class _ProgressStepper extends StatelessWidget {
         detail: entry.isLabDone
             ? l10n.cardStepperCompleted
             : l10n.cardStepperPending,
-        time: entry.isLabDone ? _figmaTime(entry.updatedAt) : '',
+        time: entry.isLabDone ? _stepDateTime(entry.updatedAt) : '',
         actorLabel: entry.isLabDone ? l10n.rawWorkflowActor : null,
       ),
       _StepInfo(
@@ -322,10 +324,11 @@ class _ProgressStepper extends StatelessWidget {
             : entry.isQcDone || isRejected
             ? _qcStatusLabel(l10n, decisionStatus)
             : l10n.cardStepperPending,
-        time: _figmaTime(decisionTime),
-        actorLabel: lastQc == null && (entry.isQcDone || isRejected)
-            ? l10n.rawWorkflowActor
-            : null,
+        time: _stepDateTime(decisionTime),
+        // اسم متخذ قرار الجودة أسفل الخطوة مثل بطاقة الاستلام في المخزن.
+        actorLabel:
+            _actorLabel(l10n, lastQc?.checkedByName, null) ??
+            (entry.isQcDone || isRejected ? l10n.rawWorkflowActor : null),
       ),
       _StepInfo(
         label: l10n.rawReceivingRecordStorage,
@@ -337,10 +340,12 @@ class _ProgressStepper extends StatelessWidget {
             : entry.status == RawMaterialEntryStatus.approved
             ? l10n.rawReceivingAwaitingStorage
             : l10n.cardStepperPending,
-        time: _figmaTime(entry.warehouseEnteredAt),
-        actorLabel: entry.storageRecordedById != null
-            ? l10n.rawWorkflowActor
-            : null,
+        time: _stepDateTime(entry.warehouseEnteredAt),
+        actorLabel: _actorLabel(
+          l10n,
+          entry.storageRecordedByName,
+          entry.storageRecordedById,
+        ),
       ),
       _StepInfo(
         label: l10n.rawWorkflowInventoryReceipt,
@@ -352,8 +357,8 @@ class _ProgressStepper extends StatelessWidget {
             : entry.warehouseEnteredAt != null
             ? l10n.rawWorkflowAwaitingWeight
             : l10n.cardStepperPending,
-        time: _figmaTime(entry.measuredAt),
-        actorLabel: entry.measuredById != null ? l10n.rawWorkflowActor : null,
+        time: _stepDateTime(entry.measuredAt),
+        actorLabel: _actorLabel(l10n, entry.measuredByName, entry.measuredById),
       ),
       _StepInfo(
         label: l10n.cardStepperVehicleExit,
@@ -365,10 +370,12 @@ class _ProgressStepper extends StatelessWidget {
             : entry.measuredAt != null
             ? l10n.rawReceivingAwaitingRelease
             : l10n.cardStepperPending,
-        time: _figmaTime(entry.vehicleExitedAt),
-        actorLabel: entry.vehicleReleasedById != null
-            ? l10n.rawWorkflowActor
-            : null,
+        time: _stepDateTime(entry.vehicleExitedAt),
+        actorLabel: _actorLabel(
+          l10n,
+          entry.vehicleReleasedByName,
+          entry.vehicleReleasedById,
+        ),
       ),
     ];
 
@@ -382,7 +389,8 @@ class _ProgressStepper extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: SizedBox(
             width: contentWidth,
-            height: 104,
+            // ارتفاع إضافي لسطر اسم المنفّذ أسفل كل خطوة.
+            height: 118,
             child: Stack(
               alignment: Alignment.topCenter,
               children: [
@@ -523,11 +531,8 @@ class _StepperStep extends StatelessWidget {
           ),
         ),
         if (info.actorLabel != null)
-          Text(
-            info.actorLabel!,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
+          PernitActorName(
+            name: info.actorLabel!,
             style: const TextStyle(
               color: PernitColors.textSubtle,
               fontSize: 8,
@@ -536,17 +541,20 @@ class _StepperStep extends StatelessWidget {
             ),
           ),
         if (info.time.isNotEmpty)
-          Text(
-            info.time,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: PernitColors.textSubtle,
-              fontSize: 8,
-              height: 9 / 8,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              info.time,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: PernitColors.textSubtle,
+                fontSize: 8,
+                height: 9 / 8,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
+              ),
             ),
           ),
       ],
@@ -647,11 +655,27 @@ String _figmaDate(DateTime? date) {
       '${date.year.toString().padLeft(4, '0')}';
 }
 
-String _figmaTime(DateTime? date) {
+/// Step timestamp under each stepper circle, formatted like the
+/// receiving-card steps: local `yyyy-MM-dd HH:mm` (date and time).
+String _stepDateTime(DateTime? date) {
   if (date == null) {
     return '';
   }
-  return DateFormat.j().format(date);
+  final local = date.toLocal();
+  return '${local.year.toString().padLeft(4, '0')}-'
+      '${local.month.toString().padLeft(2, '0')}-'
+      '${local.day.toString().padLeft(2, '0')} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
+}
+
+/// The person who performed a step. Prefer the server-provided full
+/// name; fall back to the generic user label when only the id is known,
+/// and hide the line entirely when nobody is recorded.
+String? _actorLabel(AppLocalizations l10n, String? name, int? id) {
+  final trimmed = name?.trim();
+  if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+  return id != null ? l10n.rawWorkflowActor : null;
 }
 
 String _quantityValue(AppLocalizations l10n, double? value, String? unitName) {

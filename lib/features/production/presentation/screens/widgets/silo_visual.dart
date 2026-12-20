@@ -41,6 +41,9 @@ class SiloVisual extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final inKg = silo?.inputUnit == 'kg';
+    final unitLabel = inKg ? l10n.bulkRawSaleKg : l10n.ton;
+    String format(double kg) => formatSiloTons(inKg ? kg * 1000 : kg);
     final quantity = silo?.totalQuantityKg ?? stockKg;
     final capacity = silo?.maxCapacityKg ?? capacityKg;
     final knownCapacity = capacity != null && capacity > 0;
@@ -51,9 +54,9 @@ class SiloVisual extends StatelessWidget {
             : silo!.totalQuantityTon! * 1000);
     final quantityLabel = stockedKg == null
         ? '—'
-        : '${formatSiloTons(stockedKg)} ${l10n.ton}';
+        : '${format(stockedKg)} $unitLabel';
     final capacityLabel = knownCapacity
-        ? '${formatSiloTons(capacity)} ${l10n.ton}'
+        ? '${format(capacity)} $unitLabel'
         : '—';
     final layers = (layersData ?? silo!.stockLayers)
         .where((layer) => layer.availableQuantityKg > 0)
@@ -117,7 +120,8 @@ class SiloVisual extends StatelessWidget {
                               layers,
                               stockedKg ?? 0,
                               knownCapacity ? capacity : null,
-                              l10n.ton,
+                              unitLabel,
+                              inKg,
                               Directionality.of(context),
                               theme.textTheme.bodySmall?.fontFamily,
                             ),
@@ -166,7 +170,7 @@ class SiloVisual extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '${l10n.productionConsumptionAction} • ${l10n.prodAvailable} ${formatSiloTons(silo!.availableForProductionKg)} ${l10n.ton}',
+              '${l10n.productionConsumptionAction} • ${l10n.prodAvailable} ${format(silo!.availableForProductionKg)} $unitLabel',
               style: TextStyle(color: PernitColors.danger),
             ),
           ),
@@ -202,7 +206,7 @@ class SiloVisual extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${formatSiloTons(layer.availableQuantityKg)} ${l10n.ton}',
+                          '${format(layer.availableQuantityKg)} $unitLabel',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ],
@@ -261,6 +265,7 @@ class _SiloPainter extends CustomPainter {
   final double? capacity;
 
   final String unit;
+  final bool inKg;
   final TextDirection direction;
   final String? fontFamily;
 
@@ -273,6 +278,7 @@ class _SiloPainter extends CustomPainter {
     this.quantity,
     this.capacity,
     this.unit,
+    this.inKg,
     this.direction,
     this.fontFamily,
   );
@@ -411,8 +417,8 @@ class _SiloPainter extends CustomPainter {
                 fontWeight: FontWeight.w600,
               ),
               text: twoLines
-                  ? '${formatSiloTons(layer.availableQuantityKg)} $unit\n${layer.recordReference}'
-                  : '${formatSiloTons(layer.availableQuantityKg)} $unit · #${layer.id}',
+                  ? '${formatSiloTons(inKg ? layer.availableQuantityKg * 1000 : layer.availableQuantityKg)} $unit\n${layer.recordReference}'
+                  : '${formatSiloTons(inKg ? layer.availableQuantityKg * 1000 : layer.availableQuantityKg)} $unit · #${layer.id}',
             ),
             textAlign: TextAlign.center,
             textDirection: direction,
@@ -475,6 +481,7 @@ class _SiloPainter extends CustomPainter {
       oldDelegate.quantity != quantity ||
       oldDelegate.capacity != capacity ||
       oldDelegate.unit != unit ||
+      oldDelegate.inKg != inKg ||
       oldDelegate.direction != direction ||
       oldDelegate.fontFamily != fontFamily;
 }

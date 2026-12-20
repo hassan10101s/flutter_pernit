@@ -49,7 +49,9 @@ class ApiErrorHandler {
   Failure _handleResponse(Response<dynamic>? response) {
     final statusCode = response?.statusCode;
     final data = response?.data;
-    final validationErrors = _extractFieldErrors(data);
+    final validationErrors = <String, List<String>>{};
+    final fieldCodes = <String, List<String>>{};
+    _extractFieldErrors(data, validationErrors, fieldCodes);
     final serverMessages = _extractServerMessages(data);
     final serverCode = _nestedErrorString(data, 'code');
     final requestId = _nestedErrorString(data, 'request_id');
@@ -60,6 +62,7 @@ class ApiErrorHandler {
         code: FailureCode.validation,
         messageKey: 'failureValidation',
         fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
         nonFieldErrors: serverMessages,
         serverCode: serverCode,
         requestId: requestId,
@@ -94,6 +97,7 @@ class ApiErrorHandler {
             : 'failureSessionExpired',
         nonFieldErrors: serverMessages,
         fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
         serverCode: serverCode,
         requestId: requestId,
         details: safeDetails,
@@ -103,6 +107,7 @@ class ApiErrorHandler {
         messageKey: 'failureForbidden',
         nonFieldErrors: serverMessages,
         fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
         serverCode: serverCode,
         requestId: requestId,
         details: safeDetails,
@@ -112,6 +117,7 @@ class ApiErrorHandler {
         messageKey: 'failureNotFound',
         nonFieldErrors: serverMessages,
         fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
         serverCode: serverCode,
         requestId: requestId,
         details: safeDetails,
@@ -121,111 +127,84 @@ class ApiErrorHandler {
         messageKey: 'failureConflict',
         nonFieldErrors: serverMessages,
         fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
         serverCode: serverCode,
         requestId: requestId,
         details: safeDetails,
       ),
-      _ => const Failure(
+      _ => Failure(
         code: FailureCode.unknown,
-        messageKey: 'failureUnknown',
+        messageKey: statusCode == 429 ? 'failureRateLimit' : 'failureUnknown',
+        fieldErrors: validationErrors,
+        fieldErrorCodes: fieldCodes,
+        nonFieldErrors: serverMessages,
+        serverCode: serverCode,
+        requestId: requestId,
+        details: safeDetails,
       ),
     };
   }
 
-  Map<String, List<String>> _extractFieldErrors(Object? data) {
-    if (data is! Map) {
-      return const {};
-    }
-
-    final errors = <String, List<String>>{};
-    _collectFieldErrors(data, errors);
-    final nestedErrors = data['errors'];
-    if (nestedErrors is Map) {
-      _collectFieldErrors(nestedErrors, errors);
-    }
-    final contractError = data['error'];
-    if (contractError is Map) {
-      _collectContractFieldErrors(contractError['field_errors'], errors);
-      final details = contractError['details'];
-      if (details is Map) {
-        _collectContractFieldErrors(details['field_errors'], errors);
-      }
-    }
-    return errors;
-  }
-
-  void _collectFieldErrors(Map data, Map<String, List<String>> errors) {
-    for (final entry in data.entries) {
-      if (entry.key is! String) {
-        continue;
-      }
-
-      final value = entry.value;
-      if (entry.key == 'field_errors') {
-        _collectContractFieldErrors(value, errors);
-        continue;
-      }
-      if (_messageKeys.contains(entry.key)) {
-        continue;
-      }
-      if (value is List) {
-        final messages = value
-            .where((item) => item is String || item is num || item is bool)
-            .map(_safeMessage)
-            .nonNulls
-            .toList(growable: false);
-        if (messages.isNotEmpty) {
-          errors[entry.key as String] = messages;
-        }
-      } else if (value is String) {
-        final message = _safeMessage(value);
-        if (message != null) {
-          errors[entry.key as String] = [message];
-        }
-      } else if (value is Map) {
-        for (final nested in value.entries) {
-          if (nested.key is! String) {
-            continue;
-          }
-          final key = '${entry.key}.${nested.key}';
-          final nestedValue = nested.value;
-          if (nestedValue is List) {
-            final messages = nestedValue
-                .map(_safeMessage)
-                .nonNulls
-                .toList(growable: false);
-            if (messages.isNotEmpty) {
-              errors[key] = messages;
-            }
-          } else if (nestedValue is String) {
-            final message = _safeMessage(nestedValue);
-            if (message != null) {
-              errors[key] = [message];
-            }
-          }
-        }
-      }
-    }
-  }
-
-  void _collectContractFieldErrors(
-    Object? value,
+  void _extractFieldErrors(
+    Object? data,
     Map<String, List<String>> errors,
+    Map<String, List<String>> codes,
   ) {
-    if (value is! List) {
-      return;
-    }
-    for (final item in value.whereType<Map>()) {
-      final field = item['field']?.toString().trim();
-      final message = _safeMessage(item['message']);
-      if (field == null || field.isEmpty || message == null) {
-        continue;
+    if (data is! Map) return;
+    void add(String field, Object? value, [String code = '']) {
+      final message = _safeMessage(value);
+      if (message == null) return;
+      final fieldMessages = errors.putIfAbsent(field, () => []);
+      final fieldCodes = codes.putIfAbsent(field, () => []);
+      final existing = fieldMessages.indexOf(message);
+      if (existing >= 0) {
+        if (fieldCodes[existing].isEmpty && code.isNotEmpty) {
+          fieldCodes[existing] = code;
+        }
+        return;
       }
-      errors.update(
-        field,
-        (messages) => [...messages, message],
-        ifAbsent: () => [message],
-      );
+      fieldMessages.add(message);
+      fieldCodes.add(code);
+    }
+
+    void walk(Object? value, String field) {
+      if (value is Map) {
+        for (final entry in value.entries) {
+          final key = entry.key.toString();
+          walk(entry.value, field.isEmpty ? key : '$field.$key');
+        }
+      } else if (value is List) {
+        final indexed = value.any((item) => item is Map || item is List);
+        for (var index = 0; index < value.length; index++) {
+          walk(value[index], indexed ? '$field[$index]' : field);
+        }
+      } else if (value is String || value is num || value is bool) {
+        add(field.isEmpty ? 'non_field_errors' : field, value);
+      }
+    }
+
+    void contract(Object? value) {
+      if (value is! List) return;
+      for (final item in value.whereType<Map>()) {
+        final field = item['field']?.toString().trim();
+        if (field == null || field.isEmpty) continue;
+        add(field, item['message'], item['code']?.toString() ?? '');
+      }
+    }
+
+    // DRF's unwrapped errors and legacy {errors: {...}} payload.
+    for (final entry in data.entries) {
+      if (!_messageKeys.contains(entry.key)) {
+        walk(entry.value, entry.key.toString());
+      }
+    }
+    if (data['errors'] is Map) walk(data['errors'], '');
+    contract(data['field_errors']);
+    final error = data['error'];
+    if (error is Map) {
+      contract(error['field_errors']);
+      final details = error['details'];
+      if (details is Map) contract(details['field_errors']);
     }
   }
 
@@ -269,10 +248,9 @@ class ApiErrorHandler {
   }
 
   String? _nestedErrorString(Object? data, String key) {
-    if (data is! Map || data['error'] is! Map) {
-      return null;
-    }
-    final value = (data['error'] as Map)[key]?.toString().trim();
+    if (data is! Map) return null;
+    final error = data['error'];
+    final value = (error is Map ? error[key] : data[key])?.toString().trim();
     return value == null || value.isEmpty ? null : value;
   }
 
@@ -327,6 +305,12 @@ const _messageKeys = {
   'errors',
   'non_field_errors',
   'field_errors',
+  'code',
+  'request_id',
+  'details',
+  'status',
+  'status_code',
+  'success',
 };
 
 const _serverMessageKeys = {

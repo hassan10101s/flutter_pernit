@@ -39,6 +39,7 @@ class InvoiceIntakeRemoteDataSource {
             ),
       ],
       hasMore: payload.hasMore,
+      totalCount: payload.totalCount,
     );
   }
 

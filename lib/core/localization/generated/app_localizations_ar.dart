@@ -39,6 +39,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'الفحص لا يجمّد أي كمية. يُسجّل الاستهلاك عند السحب الفعلي من الصومعة المختارة.';
 
   @override
+  String get prodReworkStock => 'رصيد الريورك';
+
+  @override
+  String get prodReworkHint => 'دفعات مرتجع الجودة المخصصة لإعادة التصنيع';
+
+  @override
+  String get prodReturnedStock => 'مرتجعات العملاء';
+
+  @override
+  String get prodReturnedHint => 'سجل المرتجع بعد دخوله للحجر';
+
+  @override
   String get productionSiloStandaloneLoad => 'شحن الصومعة';
 
   @override
@@ -143,7 +155,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'تمت إضافة صومعة التخزين، وأصبحت متاحة لاختيارها في استلام الخام السائب.';
 
   @override
-  String get productionSiloSettingsTitle => 'صوامع خطوط الإنتاج';
+  String get productionSiloSettingsTitle => 'صوامع خامات خطوط الإنتاج';
 
   @override
   String get productionSiloPurpose =>
@@ -653,6 +665,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد أوامر إنتاج تحتاج إلى عينة الآن.';
 
   @override
+  String get prodQualityNoBatchesNeedSample =>
+      'لا توجد دفعات إنتاج بانتظار أخذ عينة الآن.';
+
+  @override
+  String prodQualityBatchBags(String count) {
+    return 'إجمالي العبوات: $count';
+  }
+
+  @override
+  String prodQualityBatchOrder(String order) {
+    return 'أمر الإنتاج: $order';
+  }
+
+  @override
   String get prodQualityPendingDecisionsEmpty =>
       'لا توجد عينات مكتملة تنتظر قرار الجودة.';
 
@@ -1029,7 +1055,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rawInventoryConfirm =>
-      'هل تريد تأكيد وزن الميزان الفعلي؟ ستُقفل القيمة والصورة بعد تحرير المركبة.';
+      'هل تريد تأكيد وزن الميزان الفعلي؟ ستُقفل القيمة والصورة بعد خروج السيارة.';
 
   @override
   String get rawInventorySuccess =>
@@ -1049,7 +1075,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawWorkflowActor => 'المستخدم';
 
   @override
-  String get rawReceivingAwaitingRelease => 'بانتظار تحرير المركبة';
+  String get rawReceivingAwaitingRelease => 'بانتظار خروج السيارة';
 
   @override
   String get rawReceivingComplete => 'اكتمل الاستلام';
@@ -1081,18 +1107,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawWorkflowStorageRecorded => 'تم تسجيل المخزن';
 
   @override
-  String get rawReceivingReleaseVehicle => 'تحرير المركبة';
+  String get rawReceivingReleaseVehicle => 'خروج السيارة';
 
   @override
-  String get rawReceivingReleaseConfirmTitle => 'تحرير المركبة';
+  String get rawReceivingReleaseConfirmTitle => 'خروج السيارة';
 
   @override
   String get rawReceivingReleaseConfirmMessage =>
-      'هل تريد تأكيد تحرير المركبة؟ ستُقفل بيانات المخزن ووزن الميزان بعد هذه العملية.';
+      'هل تريد تأكيد خروج السيارة؟ ستُقفل بيانات المخزن ووزن الميزان بعد هذه العملية.';
 
   @override
   String get rawReceivingReleaseSuccess =>
-      'تم تحرير المركبة واكتمال دورة الاستلام.';
+      'تم خروج السيارة واكتمال دورة الاستلام.';
 
   @override
   String get rawSilosTab => 'الصوامع';
@@ -1347,6 +1373,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get entryAvailableQuantity => 'متاح';
+
+  @override
+  String entryPoDetailSummary(String supplier, String available) {
+    return '$supplier • $available';
+  }
+
+  @override
+  String entryQuantityExceedsAvailable(String available) {
+    return 'الكمية تتجاوز الكمية المتاحة في أمر الشراء ($available). أدخل كمية حتى الحد المتاح.';
+  }
 
   @override
   String get entryMeasuredQuantity => 'مقاس';
@@ -2147,7 +2183,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catalogFormulasSubtitle =>
-      'مكونات ذرية بنسبة 100% وإصدارات معتمدة غير قابلة للتعديل';
+      'تركيبات الإنتاج بالكميات والنسب وإصدارات معتمدة';
 
   @override
   String get catalogFormulaCreate => 'إنشاء تركيبة';
@@ -2177,6 +2213,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catalogFormulaIngredients => 'مكونات التركيبة';
+
+  @override
+  String get catalogFormulaIngredientQuantity => 'كمية الخامة';
 
   @override
   String get catalogFormulaIngredientAdd => 'إضافة خامة';
@@ -2287,7 +2326,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get productionSiloBalances => 'أرصدة صوامع الإنتاج';
+  String get productionSiloBalances => 'أرصدة صوامع خامات الإنتاج';
 
   @override
   String productionSiloBalance(String quantity) {
@@ -2965,7 +3004,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emptySalesInvoices => 'لا توجد فواتير مبيعات بعد';
 
   @override
-  String get silosTitle => 'صوامع الإنتاج';
+  String get silosTitle => 'صوامع خامات الإنتاج';
 
   @override
   String get silosList => 'الصوامع';
@@ -3004,7 +3043,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get siloDeleteConfirm => 'حذف هذه الصومعة؟';
 
   @override
-  String get emptySilos => 'لا توجد صوامع إنتاج بعد';
+  String get emptySilos => 'لا توجد صوامع خامات إنتاج بعد';
 
   @override
   String get ton => 'طن';
@@ -3028,7 +3067,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancel => 'إلغاء';
 
   @override
-  String get silosSubtitle => 'إدارة صوامع الإنتاج وطبقات المخزون.';
+  String get silosSubtitle => 'إدارة صوامع خامات الإنتاج وطبقات المخزون.';
 
   @override
   String get siloOverview => 'نظرة عامة';
@@ -3115,7 +3154,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get productionSiloBalancesSubtitle =>
-      'الرصيد المتاح حالياً في صوامع الإنتاج';
+      'الرصيد المتاح حالياً في صوامع خامات الإنتاج';
 
   @override
   String get productionBatchesSubtitle => 'الدفعات النهائية المسجلة لهذا الطلب';
@@ -3185,6 +3224,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get paymentCollect => 'تسجيل تحصيل';
 
   @override
+  String get paymentPaySupplier => 'دفع للمورّد';
+
+  @override
+  String invoiceMaterials(String names) {
+    return 'الخامات: $names';
+  }
+
+  @override
+  String invoiceProducts(String names) {
+    return 'المنتجات: $names';
+  }
+
+  @override
+  String get accountsOpenInvoice => 'فتح الفاتورة';
+
+  @override
   String get paymentSaveDraft => 'حفظ مسودة الدفعة';
 
   @override
@@ -3213,6 +3268,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get siloDeliverySource => 'مصدر التحميل';
+
+  @override
+  String get productionScaleImageOptional => 'صورة الميزان (اختياري)';
+
+  @override
+  String get productionSelectScaleImageOptional =>
+      'اختيار صورة الميزان — اختياري، يمكن التحميل بدونها';
+
+  @override
+  String siloSourceSupplier(String name) {
+    return 'المورّد: $name';
+  }
+
+  @override
+  String siloSourceDate(String date) {
+    return 'تاريخ الاستلام: $date';
+  }
+
+  @override
+  String siloSourceWarehouse(String name) {
+    return 'المخزن: $name';
+  }
+
+  @override
+  String siloSourceBatch(String code) {
+    return 'كود الدفعة: $code';
+  }
+
+  @override
+  String siloSourceLot(String lot) {
+    return 'تشغيلة المورّد: $lot';
+  }
+
+  @override
+  String siloSourceBags(String count) {
+    return 'العبوات المتاحة: $count';
+  }
 
   @override
   String siloAvailableTons(String quantity) {

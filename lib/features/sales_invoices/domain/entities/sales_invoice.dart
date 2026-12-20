@@ -63,6 +63,16 @@ class SalesInvoice extends Equatable {
     this.lines = const [],
   });
 
+  /// أسماء/أنواع المنتجات المميزة في بنود الفاتورة بترتيب ظهورها.
+  List<String> get productNames {
+    final seen = <String>{};
+    return [
+      for (final line in lines)
+        if (line.description.trim().isNotEmpty)
+          if (seen.add(line.description.trim())) line.description.trim(),
+    ];
+  }
+
   @override
   List<Object?> get props => [
     id,

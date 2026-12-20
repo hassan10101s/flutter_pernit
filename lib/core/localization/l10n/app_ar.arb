@@ -6,6 +6,10 @@
   "productionAvailabilityWarehouse": "المتاح من المخازن والمرتجع: {quantity}",
   "productionAvailabilitySilo": "المتاح في صوامع الخط: {quantity}",
   "productionAvailabilityAdvisory": "الفحص لا يجمّد أي كمية. يُسجّل الاستهلاك عند السحب الفعلي من الصومعة المختارة.",
+  "prodReworkStock": "رصيد الريورك",
+  "prodReworkHint": "دفعات مرتجع الجودة المخصصة لإعادة التصنيع",
+  "prodReturnedStock": "مرتجعات العملاء",
+  "prodReturnedHint": "سجل المرتجع بعد دخوله للحجر",
   "productionSiloStandaloneLoad": "شحن الصومعة",
   "productionSiloLoadSaved": "تم تسجيل شحن الصومعة.",
   "productionSiloLoadUncertain": "قد تكون الشحنة اتسجّلت. أعد نفس العملية للتأكد من نتيجتها.",
@@ -38,7 +42,7 @@
   "rawStorageSiloCapacity": "السعة (اختياري)",
   "rawStorageSiloCapacityError": "أدخل سعة موجبة وصحيحة بالطن.",
   "rawStorageSiloSaved": "تمت إضافة صومعة التخزين، وأصبحت متاحة لاختيارها في استلام الخام السائب.",
-  "productionSiloSettingsTitle": "صوامع خطوط الإنتاج",
+  "productionSiloSettingsTitle": "صوامع خامات خطوط الإنتاج",
   "productionSiloPurpose": "تتبع خطوط الإنتاج وتغذّي أوامر الإنتاج بالخامات.",
   "bulkRawSaleTitle": "بيع الخامات السائب",
   "bulkRawSaleSource": "العميل ومصدر السحب",
@@ -263,6 +267,23 @@
   "prodQualityResultsEmpty": "لا توجد نتائج معمل إنتاج متاحة.",
   "prodQualityChecksEmpty": "لا توجد قرارات جودة إنتاج متاحة.",
   "prodQualityNoOrdersNeedSample": "لا توجد أوامر إنتاج تحتاج إلى عينة الآن.",
+  "prodQualityNoBatchesNeedSample": "لا توجد دفعات إنتاج بانتظار أخذ عينة الآن.",
+  "prodQualityBatchBags": "إجمالي العبوات: {count}",
+  "@prodQualityBatchBags": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prodQualityBatchOrder": "أمر الإنتاج: {order}",
+  "@prodQualityBatchOrder": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
   "prodQualityPendingDecisionsEmpty": "لا توجد عينات مكتملة تنتظر قرار الجودة.",
   "prodQualityNeedsSampleFilter": "بحاجة إلى عينة",
   "prodQualitySampledFilter": "تم أخذ العينة",
@@ -485,13 +506,13 @@
       }
     }
   },
-  "rawInventoryConfirm": "هل تريد تأكيد وزن الميزان الفعلي؟ ستُقفل القيمة والصورة بعد تحرير المركبة.",
+  "rawInventoryConfirm": "هل تريد تأكيد وزن الميزان الفعلي؟ ستُقفل القيمة والصورة بعد خروج السيارة.",
   "rawInventorySuccess": "تم تسجيل وزن الميزان ودخول الكمية المقبولة إلى المخزون المتاح. حرّر المركبة لإنهاء الدورة.",
   "rawReceivingAwaitingWeight": "بانتظار الوزن",
   "rawReceivingAwaitingStorage": "مقبولة — بانتظار بيانات المخزن",
   "rawReceivingWaitingPrevious": "بانتظار اكتمال الخطوة الإلزامية السابقة",
   "rawWorkflowActor": "المستخدم",
-  "rawReceivingAwaitingRelease": "بانتظار تحرير المركبة",
+  "rawReceivingAwaitingRelease": "بانتظار خروج السيارة",
   "rawReceivingComplete": "اكتمل الاستلام",
   "rawReceivingRecordWeight": "تسجيل وزن الميزان",
   "rawReceivingRecordStorage": "تسجيل التخزين",
@@ -502,10 +523,10 @@
   "rawReceivingStorageConfirm": "هل تريد تأكيد موقع التخزين ورقم تشغيلة المورد؟",
   "rawReceivingStorageSuccess": "تم تسجيل موقع التخزين ورقم تشغيلة المورد.",
   "rawWorkflowStorageRecorded": "تم تسجيل المخزن",
-  "rawReceivingReleaseVehicle": "تحرير المركبة",
-  "rawReceivingReleaseConfirmTitle": "تحرير المركبة",
-  "rawReceivingReleaseConfirmMessage": "هل تريد تأكيد تحرير المركبة؟ ستُقفل بيانات المخزن ووزن الميزان بعد هذه العملية.",
-  "rawReceivingReleaseSuccess": "تم تحرير المركبة واكتمال دورة الاستلام.",
+  "rawReceivingReleaseVehicle": "خروج السيارة",
+  "rawReceivingReleaseConfirmTitle": "خروج السيارة",
+  "rawReceivingReleaseConfirmMessage": "هل تريد تأكيد خروج السيارة؟ ستُقفل بيانات المخزن ووزن الميزان بعد هذه العملية.",
+  "rawReceivingReleaseSuccess": "تم خروج السيارة واكتمال دورة الاستلام.",
   "rawSilosTab": "الصوامع",
   "rawSilosEmpty": "لا توجد صوامع تخزين خامات",
   "rawLayerBlocked": "غير متاح للسحب",
@@ -614,6 +635,8 @@
   "entryNoWarehouse": "بدون مخزن",
   "entryAcceptedQuantity": "مقبول",
   "entryAvailableQuantity": "متاح",
+  "entryPoDetailSummary": "{supplier} • {available}",
+  "entryQuantityExceedsAvailable": "الكمية تتجاوز الكمية المتاحة في أمر الشراء ({available}). أدخل كمية حتى الحد المتاح.",
   "entryMeasuredQuantity": "مقاس",
   "entrySampled": "عينة",
   "entryLabDone": "المعمل",
@@ -934,7 +957,7 @@
   "catalogPackageSaved": "تم حفظ مواصفات العبوة.",
   "catalogPackageEmpty": "لم تتم إضافة مواصفات عبوات.",
   "catalogFormulasTitle": "إصدارات التركيبات",
-  "catalogFormulasSubtitle": "مكونات ذرية بنسبة 100% وإصدارات معتمدة غير قابلة للتعديل",
+  "catalogFormulasSubtitle": "تركيبات الإنتاج بالكميات والنسب وإصدارات معتمدة",
   "catalogFormulaCreate": "إنشاء تركيبة",
   "catalogFormulaEdit": "تعديل مسودة التركيبة",
   "catalogFormulaEmpty": "لا توجد تركيبات مطابقة للفلاتر الحالية.",
@@ -945,6 +968,7 @@
   "catalogFormulaVersion": "الإصدار {version}",
   "@catalogFormulaVersion": {"placeholders": {"version": {"type": "int"}}},
   "catalogFormulaIngredients": "مكونات التركيبة",
+  "catalogFormulaIngredientQuantity": "كمية الخامة",
   "catalogFormulaIngredientAdd": "إضافة خامة",
   "catalogFormulaRawMaterial": "الخامة",
   "catalogFormulaPercentage": "النسبة المئوية",
@@ -980,7 +1004,7 @@
   "productionRequirements": "متطلبات خامات التركيبة",
   "productionRequirementQuantity": "المطلوب: {quantity} كجم",
   "@productionRequirementQuantity": {"placeholders": {"quantity": {"type": "String"}}},
-  "productionSiloBalances": "أرصدة صوامع الإنتاج",
+  "productionSiloBalances": "أرصدة صوامع خامات الإنتاج",
   "productionSiloBalance": "المتاح: {quantity} كجم",
   "@productionSiloBalance": {"placeholders": {"quantity": {"type": "String"}}},
   "productionDeliveredTotal": "المحمّل: {quantity} كجم",
@@ -1208,7 +1232,7 @@
   "emptyPayments": "لا توجد مدفوعات بعد",
   "emptyPurchaseInvoices": "لا توجد فواتير مشتريات بعد",
   "emptySalesInvoices": "لا توجد فواتير مبيعات بعد",
-  "silosTitle": "صوامع الإنتاج",
+  "silosTitle": "صوامع خامات الإنتاج",
   "silosList": "الصوامع",
   "siloCode": "الكود",
   "siloName": "الاسم",
@@ -1221,7 +1245,7 @@
   "siloCreate": "إضافة صومعة",
   "siloEdit": "تعديل الصومعة",
   "siloDeleteConfirm": "حذف هذه الصومعة؟",
-  "emptySilos": "لا توجد صوامع إنتاج بعد",
+  "emptySilos": "لا توجد صوامع خامات إنتاج بعد",
   "ton": "طن",
   "requiredField": "مطلوب",
   "invalidNumber": "أدخل رقماً صحيحاً",
@@ -1229,7 +1253,7 @@
   "deleteSiloMessage": "حذف الصومعة",
   "delete": "حذف",
   "cancel": "إلغاء",
-  "silosSubtitle": "إدارة صوامع الإنتاج وطبقات المخزون.",
+  "silosSubtitle": "إدارة صوامع خامات الإنتاج وطبقات المخزون.",
   "siloOverview": "نظرة عامة",
   "siloStockLayers": "طبقات المخزون",
   "siloMovements": "الحركات",
@@ -1257,7 +1281,7 @@
   "productionMinutesShort": "د",
   "productionNoItems": "لا توجد عناصر.",
   "productionRequirementsSubtitle": "المواد المطلوبة وفق الصيغة النشطة",
-  "productionSiloBalancesSubtitle": "الرصيد المتاح حالياً في صوامع الإنتاج",
+  "productionSiloBalancesSubtitle": "الرصيد المتاح حالياً في صوامع خامات الإنتاج",
   "productionBatchesSubtitle": "الدفعات النهائية المسجلة لهذا الطلب",
   "productionDeliveriesSubtitle": "المواد المحمّلة إلى صومعة",
   "productionConsumptionsSubtitle": "الاستهلاك المسجل مقابل المتطلبات",
@@ -1280,6 +1304,24 @@
   "salesInvoicePdfError": "تعذر تصدير الفاتورة.",
   "siloReturnWarehouse": "إرجاع للمخزن",
   "paymentCollect": "تسجيل تحصيل",
+  "paymentPaySupplier": "دفع للمورّد",
+  "invoiceMaterials": "الخامات: {names}",
+  "@invoiceMaterials": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceProducts": "المنتجات: {names}",
+  "@invoiceProducts": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsOpenInvoice": "فتح الفاتورة",
   "paymentSaveDraft": "حفظ مسودة الدفعة",
   "paymentPost": "ترحيل الدفعة",
   "paymentPostConfirm": "هل تريد ترحيل هذه الدفعة على الفاتورة؟",
@@ -1290,6 +1332,56 @@
   "paymentCheque": "شيك",
   "paymentPositiveAmount": "أدخل مبلغ دفعة أكبر من صفر.",
   "siloDeliverySource": "مصدر التحميل",
+  "productionScaleImageOptional": "صورة الميزان (اختياري)",
+  "productionSelectScaleImageOptional": "اختيار صورة الميزان — اختياري، يمكن التحميل بدونها",
+  "siloSourceSupplier": "المورّد: {name}",
+  "@siloSourceSupplier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceDate": "تاريخ الاستلام: {date}",
+  "@siloSourceDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceWarehouse": "المخزن: {name}",
+  "@siloSourceWarehouse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceBatch": "كود الدفعة: {code}",
+  "@siloSourceBatch": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceLot": "تشغيلة المورّد: {lot}",
+  "@siloSourceLot": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceBags": "العبوات المتاحة: {count}",
+  "@siloSourceBags": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "siloAvailableTons": "المتاح {quantity} طن",
   "@siloAvailableTons": {
     "placeholders": {

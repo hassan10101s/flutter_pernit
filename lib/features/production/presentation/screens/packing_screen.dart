@@ -44,13 +44,13 @@ class PackingCubit extends SafeCubit<PackingState> {
     final result = await workflow.searchLookups(
       ProductionWorkflowLookupType.warehouses,
       search: query,
-      warehouseType: 'finished_goods',
     );
     return switch (result) {
       ApiSuccess(:final data) => data,
       ApiFailure() => const [],
     };
   }
+
   Future<ApiResult<bool>?> submit(
     int? id,
     String action,
@@ -430,10 +430,7 @@ class _PackingView extends StatelessWidget {
     if (result case ApiFailure(:final failure)) {
       PernitFeedback.error(
         context,
-        failure.serverCode?.startsWith("packing.") == true ||
-                failure.code == FailureCode.validation
-            ? l.packConflict
-            : FailureMessageLocalizer.messageForFailure(l, failure),
+        FailureMessageLocalizer.messageForFailure(l, failure),
       );
     } else {
       PernitFeedback.success(
@@ -472,9 +469,7 @@ class _PackingView extends StatelessWidget {
       return;
     }
     ProductionLookup selected =
-        warehouses
-            .where((w) => w.label.contains('منتج تام'))
-            .firstOrNull ??
+        warehouses.where((w) => w.label.contains('منتج تام')).firstOrNull ??
         warehouses.where((w) => w.id == order?.warehouseId).firstOrNull ??
         warehouses.first;
     final data = await _showProductionSheet<Map<String, dynamic>>(

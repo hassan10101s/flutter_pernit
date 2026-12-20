@@ -207,10 +207,23 @@ class _SalesInvoiceTile extends StatelessWidget {
             ? const PernitIconDisc(Icons.request_quote_outlined)
             : null,
         title: Text(invoice.invoiceNo),
-        subtitle: Text(
-          '${l10n.salesInvoiceCustomer}: ${invoice.customerName} | '
-          '${l10n.salesInvoiceAmount}: ${invoice.totalAmount} '
-          '${invoice.currencyCode}',
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (invoice.productNames.isNotEmpty)
+              Text(
+                l10n.invoiceProducts(invoice.productNames.join('، ')),
+                style: const TextStyle(
+                  color: PernitColors.primaryDark,
+                  fontSize: 12,
+                ),
+              ),
+            Text(
+              '${l10n.salesInvoiceCustomer}: ${invoice.customerName} | '
+              '${l10n.salesInvoiceAmount}: ${invoice.totalAmount} '
+              '${invoice.currencyCode}',
+            ),
+          ],
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,

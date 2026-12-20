@@ -13,6 +13,12 @@ class EligibleMaterialSource extends Equatable {
   final int? sourceWarehouseId;
   final int? sourceStorageSiloId;
 
+  /// بيانات وصفية اختيارية يعرضها شحن الصومعة بدل الكود فقط؛ قد لا
+  /// يرسلها الخادم لكل أنواع المصادر، والعرض يخفي ما هو غائب.
+  final String? supplierName;
+  final DateTime? receivedAt;
+  final String? warehouseName;
+
   const EligibleMaterialSource({
     required this.id,
     required this.sourceType,
@@ -25,6 +31,9 @@ class EligibleMaterialSource extends Equatable {
     required this.handlingMode,
     this.sourceWarehouseId,
     this.sourceStorageSiloId,
+    this.supplierName,
+    this.receivedAt,
+    this.warehouseName,
   });
 
   bool get isBulk =>
@@ -44,5 +53,8 @@ class EligibleMaterialSource extends Equatable {
     handlingMode,
     sourceWarehouseId,
     sourceStorageSiloId,
+    supplierName,
+    receivedAt,
+    warehouseName,
   ];
 }

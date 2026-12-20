@@ -4,16 +4,18 @@ class FormulaIngredientDraft extends Equatable {
   final int rawMaterialId;
   final String rawMaterialName;
   final String percentage;
+  final String? quantityKg;
 
   const FormulaIngredientDraft({
     required this.rawMaterialId,
     required this.rawMaterialName,
-    required this.percentage,
+    this.percentage = "",
+    this.quantityKg,
   });
 
   bool get isValid =>
-      rawMaterialId > 0 && (double.tryParse(percentage) ?? 0) > 0;
+      rawMaterialId > 0 && (double.tryParse(quantityKg ?? percentage) ?? 0) > 0;
 
   @override
-  List<Object?> get props => [rawMaterialId, rawMaterialName, percentage];
+  List<Object?> get props => [rawMaterialId, rawMaterialName, percentage, quantityKg];
 }

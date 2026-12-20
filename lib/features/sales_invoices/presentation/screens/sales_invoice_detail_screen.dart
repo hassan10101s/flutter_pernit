@@ -277,6 +277,15 @@ class _InvoiceHeader extends StatelessWidget {
                 ),
               ],
             ),
+            if (invoice.productNames.isNotEmpty) ...[
+              SizedBox(height: 6.h),
+              Text(
+                l10n.invoiceProducts(invoice.productNames.join('، ')),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: PernitColors.primaryDark,
+                ),
+              ),
+            ],
             SizedBox(height: 12.h),
             _InvoiceFact(
               label: l10n.salesInvoiceCustomer,

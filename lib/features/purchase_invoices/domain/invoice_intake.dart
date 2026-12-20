@@ -28,6 +28,7 @@ typedef PendingPurchaseReceipt = ({
 typedef PendingReceiptPage = ({
   List<PendingPurchaseReceipt> rows,
   bool hasMore,
+  int totalCount,
 });
 
 class ExternalInvoiceDraft {

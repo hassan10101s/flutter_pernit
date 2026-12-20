@@ -11,13 +11,14 @@ Future<SiloTransferDraft?> showSiloTransferDialog(
   BuildContext context, {
   required int siloId,
   required double currentQuantityKg,
+  String inputUnit = "ton",
   required Future<List<ProductionLookup>> Function(String query) searchSilos,
   required bool submitting,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final quantity = TextEditingController();
   final reason = TextEditingController();
-  var unit = MassUnit.kg;
+  var unit = inputUnit == "kg" ? MassUnit.kg : MassUnit.ton;
   ProductionLookup? destination;
 
   final result = await showDialog<SiloTransferDraft>(

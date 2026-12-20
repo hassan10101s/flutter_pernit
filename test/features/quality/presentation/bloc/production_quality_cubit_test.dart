@@ -6,6 +6,7 @@ import 'package:flutter_pernit/features/quality/domain/entities/production_analy
 import 'package:flutter_pernit/features/quality/domain/entities/production_lab_sample.dart';
 import 'package:flutter_pernit/features/quality/domain/entities/production_lab_result.dart';
 import 'package:flutter_pernit/features/quality/domain/entities/production_order_lookup.dart';
+import 'package:flutter_pernit/features/quality/domain/entities/production_quality_batch.dart';
 import 'package:flutter_pernit/features/quality/domain/entities/production_quality_check.dart';
 import 'package:flutter_pernit/features/quality/domain/repos/production_quality_repository.dart';
 import 'package:flutter_pernit/features/quality/domain/usecases/create_production_lab_result_use_case.dart';
@@ -739,6 +740,11 @@ class _FakeProductionQualityRepository implements ProductionQualityRepository {
   @override
   Future<ApiResult<List<ProductionAnalysisParameterLookup>>>
   loadAnalysisParameters() async {
+    return ApiSuccess([]);
+  }
+
+  @override
+  Future<ApiResult<List<ProductionQualityBatch>>> loadPendingBatches() async {
     return ApiSuccess([]);
   }
 }

@@ -52,6 +52,7 @@ import '../../features/quality/domain/usecases/create_production_lab_result_use_
 import '../../features/quality/domain/usecases/create_production_lab_sample_use_case.dart';
 import '../../features/quality/domain/usecases/complete_production_lab_sample_use_case.dart';
 import '../../features/quality/domain/usecases/load_analysis_parameters_use_case.dart';
+import '../../features/quality/domain/usecases/load_pending_production_batches_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_results_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_lab_samples_use_case.dart';
 import '../../features/quality/domain/usecases/load_production_order_by_id_use_case.dart'
@@ -207,75 +208,69 @@ void configureDependencies() {
     )
     ..registerLazySingleton<ApiErrorHandler>(() => const ApiErrorHandler())
     // Payments
-  ..registerLazySingleton<PaymentRemoteDataSource>(
-    () => DioPaymentRemoteDataSource(sl()),
-  )
-  ..registerLazySingleton<PaymentRepository>(
-    () => PaymentRepositoryImpl(sl(), sl()),
-  )
-  ..registerLazySingleton<LoadPaymentsUseCase>(
-    () => LoadPaymentsUseCase(sl()),
-  )
-  ..registerLazySingleton<CreatePaymentUseCase>(
-    () => CreatePaymentUseCase(sl()),
-  )
-  ..registerLazySingleton<DeletePaymentUseCase>(
-    () => DeletePaymentUseCase(sl()),
-  )
-  ..registerLazySingleton<PostPaymentUseCase>(
-    () => PostPaymentUseCase(sl()),
-  )
-  ..registerFactory<PaymentCubit>(
-    () => PaymentCubit(sl(), sl(), sl(), sl()),
-  )
-  // Purchase Invoices
-  ..registerLazySingleton<PurchaseInvoiceRemoteDataSource>(
-    () => DioPurchaseInvoiceRemoteDataSource(sl()),
-  )
-  ..registerLazySingleton<PurchaseInvoiceRepository>(
-    () => PurchaseInvoiceRepositoryImpl(sl(), sl()),
-  )
-  ..registerLazySingleton<LoadPurchaseInvoicesUseCase>(
-    () => LoadPurchaseInvoicesUseCase(sl()),
-  )
-  ..registerLazySingleton<CreatePurchaseInvoiceUseCase>(
-    () => CreatePurchaseInvoiceUseCase(sl()),
-  )
-  ..registerLazySingleton<UpdatePurchaseInvoiceUseCase>(
-    () => UpdatePurchaseInvoiceUseCase(sl()),
-  )
-  ..registerLazySingleton<DeletePurchaseInvoiceUseCase>(
-    () => DeletePurchaseInvoiceUseCase(sl()),
-  )
-  ..registerFactory<PurchaseInvoiceCubit>(
-    () => PurchaseInvoiceCubit(sl(), sl(), sl(), sl()),
-  )
-  // Sales Invoices
-  ..registerLazySingleton<SalesInvoiceRemoteDataSource>(
-    () => DioSalesInvoiceRemoteDataSource(sl()),
-  )
-  ..registerLazySingleton<SalesInvoiceRepository>(
-    () => SalesInvoiceRepositoryImpl(sl(), sl()),
-  )
-  ..registerLazySingleton<LoadSalesInvoicesUseCase>(
-    () => LoadSalesInvoicesUseCase(sl()),
-  )
-  ..registerLazySingleton<LoadSalesInvoiceUseCase>(
-    () => LoadSalesInvoiceUseCase(sl()),
-  )
-  ..registerLazySingleton<PriceSalesInvoiceUseCase>(
-    () => PriceSalesInvoiceUseCase(sl()),
-  )
-  ..registerLazySingleton<PostSalesInvoiceUseCase>(
-    () => PostSalesInvoiceUseCase(sl()),
-  )
-  ..registerFactory<SalesInvoiceCubit>(
-    () => SalesInvoiceCubit(sl()),
-  )
-  ..registerFactory<SalesInvoiceDetailCubit>(
-    () => SalesInvoiceDetailCubit(sl(), sl(), sl()),
-  )
-  ..registerLazySingleton<ScreenRecordRemoteDataSource>(
+    ..registerLazySingleton<PaymentRemoteDataSource>(
+      () => DioPaymentRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<PaymentRepository>(
+      () => PaymentRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<LoadPaymentsUseCase>(
+      () => LoadPaymentsUseCase(sl()),
+    )
+    ..registerLazySingleton<CreatePaymentUseCase>(
+      () => CreatePaymentUseCase(sl()),
+    )
+    ..registerLazySingleton<DeletePaymentUseCase>(
+      () => DeletePaymentUseCase(sl()),
+    )
+    ..registerLazySingleton<PostPaymentUseCase>(() => PostPaymentUseCase(sl()))
+    ..registerFactory<PaymentCubit>(() => PaymentCubit(sl(), sl(), sl(), sl()))
+    // Purchase Invoices
+    ..registerLazySingleton<PurchaseInvoiceRemoteDataSource>(
+      () => DioPurchaseInvoiceRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<PurchaseInvoiceRepository>(
+      () => PurchaseInvoiceRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<LoadPurchaseInvoicesUseCase>(
+      () => LoadPurchaseInvoicesUseCase(sl()),
+    )
+    ..registerLazySingleton<CreatePurchaseInvoiceUseCase>(
+      () => CreatePurchaseInvoiceUseCase(sl()),
+    )
+    ..registerLazySingleton<UpdatePurchaseInvoiceUseCase>(
+      () => UpdatePurchaseInvoiceUseCase(sl()),
+    )
+    ..registerLazySingleton<DeletePurchaseInvoiceUseCase>(
+      () => DeletePurchaseInvoiceUseCase(sl()),
+    )
+    ..registerFactory<PurchaseInvoiceCubit>(
+      () => PurchaseInvoiceCubit(sl(), sl(), sl(), sl()),
+    )
+    // Sales Invoices
+    ..registerLazySingleton<SalesInvoiceRemoteDataSource>(
+      () => DioSalesInvoiceRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<SalesInvoiceRepository>(
+      () => SalesInvoiceRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<LoadSalesInvoicesUseCase>(
+      () => LoadSalesInvoicesUseCase(sl()),
+    )
+    ..registerLazySingleton<LoadSalesInvoiceUseCase>(
+      () => LoadSalesInvoiceUseCase(sl()),
+    )
+    ..registerLazySingleton<PriceSalesInvoiceUseCase>(
+      () => PriceSalesInvoiceUseCase(sl()),
+    )
+    ..registerLazySingleton<PostSalesInvoiceUseCase>(
+      () => PostSalesInvoiceUseCase(sl()),
+    )
+    ..registerFactory<SalesInvoiceCubit>(() => SalesInvoiceCubit(sl()))
+    ..registerFactory<SalesInvoiceDetailCubit>(
+      () => SalesInvoiceDetailCubit(sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<ScreenRecordRemoteDataSource>(
       () => DioScreenRecordRemoteDataSource(sl()),
     )
     ..registerLazySingleton<ScreenRecordRepositoryDependencies>(
@@ -453,6 +448,9 @@ void configureDependencies() {
     ..registerLazySingleton<LoadAnalysisParametersUseCase>(
       () => LoadAnalysisParametersUseCase(sl()),
     )
+    ..registerLazySingleton<LoadPendingProductionBatchesUseCase>(
+      () => LoadPendingProductionBatchesUseCase(sl()),
+    )
     ..registerFactory<ProductionQualityCubit>(
       () => ProductionQualityCubit(
         sl(),
@@ -464,6 +462,7 @@ void configureDependencies() {
         sl(),
         sl(),
         sl(),
+        loadBatches: sl(),
       ),
     )
     ..registerLazySingleton<ProductQualityWorkflowRemoteDataSource>(
@@ -523,23 +522,27 @@ void configureDependencies() {
         sl(),
       ),
     )
-    ..registerLazySingleton<AuthGuard>(() => AuthGuard(
-      () => sl<AuthSessionCubit>().state is AuthSessionAuthenticated,
-    ))
-    ..registerLazySingleton<PermissionGuard>(() => PermissionGuard(
-      (permissions) {
-        if (!sl.isRegistered<AuthSessionCubit>()) return true;
-        final state = sl<AuthSessionCubit>().state;
-        return state is AuthSessionAuthenticated &&
-            state.session.user.hasAllPermissions(permissions);
-      },
-      (groups) {
-        if (!sl.isRegistered<AuthSessionCubit>()) return true;
-        final state = sl<AuthSessionCubit>().state;
-        return state is AuthSessionAuthenticated &&
-            state.session.user.hasAnyGroup(groups);
-      },
-    ))
+    ..registerLazySingleton<AuthGuard>(
+      () => AuthGuard(
+        () => sl<AuthSessionCubit>().state is AuthSessionAuthenticated,
+      ),
+    )
+    ..registerLazySingleton<PermissionGuard>(
+      () => PermissionGuard(
+        (permissions) {
+          if (!sl.isRegistered<AuthSessionCubit>()) return true;
+          final state = sl<AuthSessionCubit>().state;
+          return state is AuthSessionAuthenticated &&
+              state.session.user.hasAllPermissions(permissions);
+        },
+        (groups) {
+          if (!sl.isRegistered<AuthSessionCubit>()) return true;
+          final state = sl<AuthSessionCubit>().state;
+          return state is AuthSessionAuthenticated &&
+              state.session.user.hasAnyGroup(groups);
+        },
+      ),
+    )
     ..registerLazySingleton<AppRouter>(() => AppRouter(sl(), sl()))
     ..registerLazySingleton<NotificationRouter>(() => NotificationRouter())
     ..registerLazySingleton<DioNotificationRemoteDataSource>(
@@ -739,15 +742,21 @@ void configureDependencies() {
     ..registerLazySingleton<BulkRawSaleRepository>(
       () => BulkRawSaleRepositoryImpl(sl(), sl(), sl(), sl()),
     )
-    ..registerLazySingleton<CompleteBulkRawSale>(() => CompleteBulkRawSale(sl()))
+    ..registerLazySingleton<CompleteBulkRawSale>(
+      () => CompleteBulkRawSale(sl()),
+    )
     ..registerFactory<BulkRawSaleCubit>(() => BulkRawSaleCubit(sl(), sl()))
-    ..registerLazySingleton<InvoiceIntakeRemoteDataSource>(() => InvoiceIntakeRemoteDataSource(sl()))
+    ..registerLazySingleton<InvoiceIntakeRemoteDataSource>(
+      () => InvoiceIntakeRemoteDataSource(sl()),
+    )
     ..registerLazySingleton<InvoiceIntakeRepository>(
       () => InvoiceIntakeRepositoryImpl(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<InvoiceIntake>(() => InvoiceIntake(sl()))
     ..registerFactory<InvoiceIntakeCubit>(() => InvoiceIntakeCubit(sl(), sl()))
-    ..registerFactory<RawStorageSiloRecordsCubit>(() => RawStorageSiloRecordsCubit(sl()))
+    ..registerFactory<RawStorageSiloRecordsCubit>(
+      () => RawStorageSiloRecordsCubit(sl()),
+    )
     ..registerFactory<SalesListCubit>(() => SalesListCubit(sl(), sl()))
     ..registerFactory<SalesDetailCubit>(
       () => SalesDetailCubit(sl(), sl(), sl(), sl(), sl()),
@@ -829,7 +838,7 @@ void configureDependencies() {
     ..registerLazySingleton<ProductionWorkflowRepository>(
       () => ProductionWorkflowRepositoryImpl(sl(), sl(), sl(), sl()),
     )
-    ..registerFactory<PackingCubit>(()=>PackingCubit(sl()))
+    ..registerFactory<PackingCubit>(() => PackingCubit(sl()))
     ..registerLazySingleton<LoadProductionWorkflowUseCase>(
       () => LoadProductionWorkflowUseCase(sl()),
     )
@@ -844,21 +853,11 @@ void configureDependencies() {
     ..registerLazySingleton<ProductionSiloRepository>(
       () => ProductionSiloRepositoryImpl(sl(), sl()),
     )
-    ..registerLazySingleton<LoadSilosUseCase>(
-      () => LoadSilosUseCase(sl()),
-    )
-    ..registerLazySingleton<LoadSiloUseCase>(
-      () => LoadSiloUseCase(sl()),
-    )
-    ..registerLazySingleton<CreateSiloUseCase>(
-      () => CreateSiloUseCase(sl()),
-    )
-    ..registerLazySingleton<UpdateSiloUseCase>(
-      () => UpdateSiloUseCase(sl()),
-    )
-    ..registerLazySingleton<DeleteSiloUseCase>(
-      () => DeleteSiloUseCase(sl()),
-    )
+    ..registerLazySingleton<LoadSilosUseCase>(() => LoadSilosUseCase(sl()))
+    ..registerLazySingleton<LoadSiloUseCase>(() => LoadSiloUseCase(sl()))
+    ..registerLazySingleton<CreateSiloUseCase>(() => CreateSiloUseCase(sl()))
+    ..registerLazySingleton<UpdateSiloUseCase>(() => UpdateSiloUseCase(sl()))
+    ..registerLazySingleton<DeleteSiloUseCase>(() => DeleteSiloUseCase(sl()))
     ..registerLazySingleton<LoadSiloMovementsUseCase>(
       () => LoadSiloMovementsUseCase(sl()),
     )
@@ -879,7 +878,14 @@ void configureDependencies() {
     )
     ..registerFactory<ProductionSiloDetailCubit>(
       () => ProductionSiloDetailCubit(
-        sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
       ),
     )
     // Production Lines
@@ -889,18 +895,10 @@ void configureDependencies() {
     ..registerLazySingleton<ProductionLineRepository>(
       () => ProductionLineRepositoryImpl(sl(), sl()),
     )
-    ..registerLazySingleton<LoadLinesUseCase>(
-      () => LoadLinesUseCase(sl()),
-    )
-    ..registerLazySingleton<CreateLineUseCase>(
-      () => CreateLineUseCase(sl()),
-    )
-    ..registerLazySingleton<UpdateLineUseCase>(
-      () => UpdateLineUseCase(sl()),
-    )
-    ..registerLazySingleton<DeleteLineUseCase>(
-      () => DeleteLineUseCase(sl()),
-    )
+    ..registerLazySingleton<LoadLinesUseCase>(() => LoadLinesUseCase(sl()))
+    ..registerLazySingleton<CreateLineUseCase>(() => CreateLineUseCase(sl()))
+    ..registerLazySingleton<UpdateLineUseCase>(() => UpdateLineUseCase(sl()))
+    ..registerLazySingleton<DeleteLineUseCase>(() => DeleteLineUseCase(sl()))
     ..registerFactory<ProductionLineCubit>(
       () => ProductionLineCubit(sl(), sl(), sl(), sl()),
     );

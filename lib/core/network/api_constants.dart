@@ -74,6 +74,7 @@ class ApiConstants {
       '${erpBasePath}lab-results-raw-materials/';
   static const rawMaterialPhysicalLabResults =
       '${erpBasePath}physical-lab-results-raw-materials/';
+  static const productionReturns = '${erpBasePath}production-returns/';
   static const reworkLots = '${erpBasePath}rework-lots/';
   static const wasteLots = '${erpBasePath}waste-lots/';
   static const productionSilos = '${erpBasePath}production-silos/';

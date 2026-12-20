@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pernit/features/quality/data/models/production_lab_result_model.dart';
 import 'package:flutter_pernit/features/quality/data/models/production_lab_sample_model.dart';
+import 'package:flutter_pernit/features/quality/data/models/production_quality_batch_model.dart';
 import 'package:flutter_pernit/features/quality/data/models/production_quality_check_model.dart';
 
 void main() {
@@ -236,6 +237,28 @@ void main() {
       final model = ProductionQualityCheckModel.fromJson(json);
 
       expect(model.comments, isNull);
+    });
+  });
+
+  group('ProductionQualityBatchModel', () {
+    test('maps a pending finished batch with its order and product', () {
+      final batch = ProductionQualityBatchModel.fromJson({
+        'id': 41,
+        'batch_code': 'FG-2026-041',
+        'production_order': 91,
+        'production_order_detail': {'display_name': 'PO-2026-091'},
+        'product_detail': {'display_name': 'Feed Mix'},
+        'total_bags': 200,
+        'qc_status': 'pending',
+      }).toEntity();
+
+      expect(batch.id, 41);
+      expect(batch.batchCode, 'FG-2026-041');
+      expect(batch.productionOrderId, 91);
+      expect(batch.productionOrderCode, 'PO-2026-091');
+      expect(batch.productName, 'Feed Mix');
+      expect(batch.totalBags, 200);
+      expect(batch.qcStatus, 'pending');
     });
   });
 }

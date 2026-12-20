@@ -5,6 +5,8 @@ import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/cards/pernit_menu_card.dart';
 import '../../../../design_system/widgets/pernit_panel_header.dart';
+import '../production_workflow_presentation.dart';
+import 'widgets/silo_action_buttons.dart';
 
 class ProductionScreen extends StatelessWidget {
   const ProductionScreen({super.key});
@@ -50,6 +52,34 @@ class ProductionScreen extends StatelessWidget {
           onTap: () => Navigator.pushNamed(context, Routes.packingSilos),
         ),
         verticalSpace(12),
+        if (hasSiloPermission('erpsystem.view_reworklot')) ...[
+          PernitMenuCard(
+            icon: Icons.recycling,
+            title: l10n.prodReworkStock,
+            subtitle: l10n.prodReworkHint,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MaterialOriginScreen(returned: false),
+              ),
+            ),
+          ),
+          verticalSpace(12),
+        ],
+        if (hasSiloPermission('erpsystem.view_inventoryproduct')) ...[
+          PernitMenuCard(
+            icon: Icons.assignment_return_outlined,
+            title: l10n.prodReturnedStock,
+            subtitle: l10n.prodReturnedHint,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MaterialOriginScreen(returned: true),
+              ),
+            ),
+          ),
+          verticalSpace(12),
+        ],
         PernitMenuCard(
           icon: Icons.precision_manufacturing_rounded,
           title: l10n.prodLinesTitle,

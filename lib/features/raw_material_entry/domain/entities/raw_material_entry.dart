@@ -83,9 +83,13 @@ class RawMaterialEntry extends Equatable {
   final DateTime? warehouseEnteredAt;
   final DateTime? vehicleExitedAt;
   final int? receivedById;
+  final String? receivedByName;
   final int? storageRecordedById;
+  final String? storageRecordedByName;
   final int? measuredById;
+  final String? measuredByName;
   final int? vehicleReleasedById;
+  final String? vehicleReleasedByName;
   final int? receivingDurationSeconds;
   final EntryMetadata? metadata;
   bool get partiallyRejected =>
@@ -140,9 +144,13 @@ class RawMaterialEntry extends Equatable {
     this.warehouseEnteredAt,
     this.vehicleExitedAt,
     this.receivedById,
+    this.receivedByName,
     this.storageRecordedById,
+    this.storageRecordedByName,
     this.measuredById,
+    this.measuredByName,
     this.vehicleReleasedById,
+    this.vehicleReleasedByName,
     this.receivingDurationSeconds,
     this.metadata,
   });
@@ -196,9 +204,13 @@ class RawMaterialEntry extends Equatable {
     warehouseEnteredAt,
     vehicleExitedAt,
     receivedById,
+    receivedByName,
     storageRecordedById,
+    storageRecordedByName,
     measuredById,
+    measuredByName,
     vehicleReleasedById,
+    vehicleReleasedByName,
     receivingDurationSeconds,
     metadata,
   ];

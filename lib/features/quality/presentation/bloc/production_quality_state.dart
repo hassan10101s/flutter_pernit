@@ -5,6 +5,7 @@ import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_order_lookup.dart';
+import '../../domain/entities/production_quality_batch.dart';
 import '../../domain/entities/production_quality_check.dart';
 
 sealed class ProductionQualityState extends Equatable {
@@ -21,6 +22,7 @@ sealed class ProductionQualityState extends Equatable {
   final int checksPage;
   final bool checksHasMore;
   final List<ProductionOrderLookup> productionOrders;
+  final List<ProductionQualityBatch> productionBatches;
   final bool isLoadingSamples;
   final bool isLoadingResults;
   final bool isLoadingChecks;
@@ -44,6 +46,7 @@ sealed class ProductionQualityState extends Equatable {
     this.checksPage = 1,
     this.checksHasMore = false,
     this.productionOrders = const [],
+    this.productionBatches = const [],
     this.isLoadingSamples = false,
     this.isLoadingResults = false,
     this.isLoadingChecks = false,
@@ -69,6 +72,7 @@ sealed class ProductionQualityState extends Equatable {
     checksPage,
     checksHasMore,
     productionOrders,
+    productionBatches,
     isLoadingSamples,
     isLoadingResults,
     isLoadingChecks,
@@ -107,6 +111,7 @@ final class ProductionQualityLoaded extends ProductionQualityState {
     required super.checksPage,
     required super.checksHasMore,
     required super.productionOrders,
+    super.productionBatches,
     super.analysisParameters,
   });
 }
@@ -126,6 +131,7 @@ final class ProductionQualityTabLoading extends ProductionQualityState {
     required super.checksPage,
     required super.checksHasMore,
     required super.productionOrders,
+    super.productionBatches,
     super.isLoadingSamples = false,
     super.isLoadingResults = false,
     super.isLoadingChecks = false,
@@ -148,6 +154,7 @@ final class ProductionQualityCreating extends ProductionQualityState {
     required super.checksPage,
     required super.checksHasMore,
     required super.productionOrders,
+    super.productionBatches,
     super.isCreatingSample = false,
     super.isCreatingResult = false,
     super.creatingSampleOrderId,
@@ -171,6 +178,7 @@ final class ProductionQualityError extends ProductionQualityState {
     required super.checksPage,
     required super.checksHasMore,
     required super.productionOrders,
+    super.productionBatches,
     super.analysisParameters,
   });
 }

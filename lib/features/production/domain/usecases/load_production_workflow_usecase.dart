@@ -1,3 +1,4 @@
+import '../entities/material_stock_origin.dart';
 import '../entities/packing.dart';
 import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_result.dart';
@@ -9,6 +10,9 @@ import '../repos/production_workflow_repository.dart';
 class LoadProductionWorkflowUseCase {
   final ProductionWorkflowRepository _repository;
   const LoadProductionWorkflowUseCase(this._repository);
+  Future<ApiResult<List<MaterialStockOrigin>>> origins({
+    required bool returned,
+  }) => _repository.loadOrigins(returned: returned);
   Future<ApiResult<PackingBoard>> board() => _repository.packingBoard();
   Future<ApiResult<List<PackingEvent>>> history(int id) =>
       _repository.packingHistory(id);

@@ -4,6 +4,7 @@ import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_order_lookup.dart';
+import '../../domain/entities/production_quality_batch.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../../domain/repos/production_quality_repository.dart';
 import '../datasources/production_quality_remote_data_source.dart';
@@ -11,6 +12,7 @@ import '../models/production_analysis_parameter_lookup_model.dart';
 import '../models/production_lab_sample_model.dart';
 import '../models/production_lab_result_model.dart';
 import '../models/production_order_lookup_model.dart';
+import '../models/production_quality_batch_model.dart';
 import '../models/production_quality_check_model.dart';
 
 class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
@@ -144,6 +146,16 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
       final payload = await _dataSource.fetchProductionOrderById(id);
       final item = ProductionOrderLookupModel.fromJson(payload).toEntity();
       return ApiSuccess(item);
+    } on Object catch (e) {
+      return ApiFailure(_errorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<List<ProductionQualityBatch>>> loadPendingBatches() async {
+    try {
+      final payload = await _dataSource.fetchPendingBatches();
+      return ApiSuccess(ProductionQualityBatchModel.listFromJson(payload));
     } on Object catch (e) {
       return ApiFailure(_errorHandler.handle(e));
     }

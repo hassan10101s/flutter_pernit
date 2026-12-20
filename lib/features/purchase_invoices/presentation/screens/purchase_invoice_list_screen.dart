@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/constants/permissions.dart';
+import '../../../../core/errors/api_result.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -16,7 +17,10 @@ import '../../../../design_system/widgets/pernit_empty_state.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/widgets/pernit_error_view.dart';
 import '../../../../design_system/utils/permission_helpers.dart';
+import '../../../payments/domain/entities/payment.dart';
+import '../../../payments/presentation/screens/payment_form_screen.dart';
 import '../../domain/entities/purchase_invoice.dart';
+import '../../domain/invoice_intake.dart';
 import '../bloc/purchase_invoice_cubit.dart';
 import '../bloc/purchase_invoice_state.dart';
 import 'invoice_intake_screens.dart';
@@ -48,11 +52,31 @@ class _PurchaseInvoiceListView extends StatefulWidget {
 
 class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
   final _scrollController = ScrollController();
+  int? _pendingReceiptsCount;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    if (hasPermission(Permissions.postPurchaseInvoice)) {
+      _loadPendingReceiptsCount();
+    }
+  }
+
+  /// عدد الاستلامات التي تنتظر فاتورة المورّد لعرضه كبادج على الزر.
+  Future<void> _loadPendingReceiptsCount() async {
+    try {
+      final result = await sl<InvoiceIntake>().pending(1);
+      if (!mounted) return;
+      switch (result) {
+        case ApiSuccess(:final data):
+          setState(() => _pendingReceiptsCount = data.totalCount);
+        case ApiFailure():
+          break;
+      }
+    } on Object catch (_) {
+      // البادج اختياري: غيابه لا يعطّل القائمة.
+    }
   }
 
   @override
@@ -60,6 +84,21 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
     _scrollController.dispose();
     super.dispose();
   }
+
+  /// المتبقّي الفعلي: من الخادم إن وُجد، وإلا صافي الفاتورة كاملًا.
+  String? _effectiveOutstanding(PurchaseInvoice invoice) {
+    final outstanding = invoice.outstandingAmount;
+    if (outstanding != null) return outstanding;
+    return (ErpDecimal.tryParse(invoice.netAmount)?.isPositive ?? false)
+        ? invoice.netAmount
+        : null;
+  }
+
+  bool _canPaySupplier(PurchaseInvoice invoice) =>
+      invoice.status == InvoiceStatus.posted &&
+      hasPermission(Permissions.addPayment) &&
+      (ErpDecimal.tryParse(_effectiveOutstanding(invoice) ?? '')?.isPositive ??
+          false);
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
@@ -95,12 +134,6 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
 
     final body = Column(
       children: [
-        if (hasPermission(Permissions.postPurchaseInvoice))
-          _invoiceAction(
-            l10n.pendingPurchaseReceipts,
-            Routes.pendingPurchaseReceipts,
-            Icons.local_shipping_outlined,
-          ),
         if (hasPermission(Permissions.addPurchaseInvoice))
           _invoiceAction(
             l10n.externalPurchaseInvoice,
@@ -108,6 +141,8 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
             Icons.add_rounded,
           ),
         Expanded(child: list),
+        if (hasPermission(Permissions.postPurchaseInvoice))
+          _pendingReceiptsAction(l10n),
       ],
     );
     return widget.embedded
@@ -129,6 +164,32 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
       },
     ),
   );
+
+  /// زر «استلامات تنتظر فاتورة المورّد» في أسفل القائمة، مع بادج بعددها.
+  Widget _pendingReceiptsAction(AppLocalizations l10n) {
+    final count = _pendingReceiptsCount ?? 0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 12.h),
+      child: Badge.count(
+        count: count,
+        isLabelVisible: count > 0,
+        backgroundColor: PernitColors.danger,
+        textColor: PernitColors.textInverse,
+        alignment: AlignmentDirectional.topEnd,
+        offset: Offset(10.w, -8.h),
+        child: PernitButton(
+          label: l10n.pendingPurchaseReceipts,
+          icon: Icons.local_shipping_outlined,
+          onPressed: () async {
+            await Navigator.pushNamed(context, Routes.pendingPurchaseReceipts);
+            if (!mounted) return;
+            await context.read<PurchaseInvoiceCubit>().load();
+            if (mounted) await _loadPendingReceiptsCount();
+          },
+        ),
+      ),
+    );
+  }
 
   Widget _buildBody(
     BuildContext context,
@@ -162,6 +223,26 @@ class _PurchaseInvoiceListViewState extends State<_PurchaseInvoiceListView> {
             final invoice = state.items[index];
             return _PurchaseInvoiceTile(
               invoice: invoice,
+              onPay: _canPaySupplier(invoice)
+                  ? () async {
+                      final payment = await openInvoicePayment(
+                        context,
+                        invoiceId: invoice.id,
+                        invoiceNo: invoice.invoiceNo,
+                        invoiceType: 'purchase',
+                        partyName: invoice.supplierName,
+                        currencyCode: 'EGP',
+                        outstandingAmount: _effectiveOutstanding(invoice),
+                        canPost: hasPermission(Permissions.postPayment),
+                      );
+                      if (!context.mounted) return;
+                      await context.read<PurchaseInvoiceCubit>().load();
+                      if (payment?.status == PaymentStatus.posted &&
+                          context.mounted) {
+                        PernitFeedback.success(context, l10n.paymentPosted);
+                      }
+                    }
+                  : null,
               onOpen: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) =>
@@ -214,10 +295,12 @@ class _PurchaseInvoiceTile extends StatelessWidget {
   final PurchaseInvoice invoice;
   final VoidCallback onOpen;
   final VoidCallback? onPost;
+  final VoidCallback? onPay;
   const _PurchaseInvoiceTile({
     required this.invoice,
     required this.onOpen,
     this.onPost,
+    this.onPay,
   });
 
   @override
@@ -258,6 +341,14 @@ class _PurchaseInvoiceTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (invoice.materialNames.isNotEmpty)
+              Text(
+                l10n.invoiceMaterials(invoice.materialNames.join('، ')),
+                style: const TextStyle(
+                  color: PernitColors.primaryDark,
+                  fontSize: 12,
+                ),
+              ),
             if (invoice.externalReference case final reference?)
               Text(reference),
             Text(invoice.supplierName),
@@ -283,6 +374,15 @@ class _PurchaseInvoiceTile extends StatelessWidget {
                 ),
               ],
             ),
+            if (onPay != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: onPay,
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(l10n.paymentPaySupplier),
+                ),
+              ),
           ],
         ),
       ),

@@ -6,6 +6,11 @@ import '../../domain/production_workflow_domain.dart';
 import '../models/production_workflow_mappers.dart';
 
 abstract class ProductionWorkflowRemoteDataSource {
+  Future<Map<String, dynamic>> getOrigins({
+    required bool returned,
+    required int page,
+  });
+
   Future<Map<String, dynamic>> getPacking({int? id});
   Future<void> postPacking(
     int? id,
@@ -61,6 +66,19 @@ class DioProductionWorkflowRemoteDataSource
   final Map<ProductionWorkflowLookupType, CancelToken> _lookupTokens = {};
 
   DioProductionWorkflowRemoteDataSource(this._dio);
+
+  @override
+  Future<Map<String, dynamic>> getOrigins({
+    required bool returned,
+    required int page,
+  }) async {
+    final response = await _dio.get<dynamic>(
+      returned ? ApiConstants.productionReturns : ApiConstants.reworkLots,
+      queryParameters: {'page': page},
+    );
+    return _map(response.data);
+  }
+
   @override
   Future<Map<String, dynamic>> getPacking({int? id}) async {
     final path = ApiConstants.packingSilos;
@@ -141,8 +159,7 @@ class DioProductionWorkflowRemoteDataSource
       ProductionWorkflowLookupType.packageSpecs =>
         ApiConstants.productPackageSpecs,
     };
-    final isPackageSpecs =
-        type == ProductionWorkflowLookupType.packageSpecs;
+    final isPackageSpecs = type == ProductionWorkflowLookupType.packageSpecs;
     final items = <Map<String, dynamic>>[];
     var page = 1;
     while (true) {
@@ -155,11 +172,11 @@ class DioProductionWorkflowRemoteDataSource
           if (type == ProductionWorkflowLookupType.formulas)
             'status': 'approved',
           if (productId != null &&
-              (type == ProductionWorkflowLookupType.formulas ||
-                  isPackageSpecs))
+              (type == ProductionWorkflowLookupType.formulas || isPackageSpecs))
             'product': productId,
-          if (type == ProductionWorkflowLookupType.warehouses)
-            'warehouse_type': warehouseType ?? 'finished_goods',
+          if (type == ProductionWorkflowLookupType.warehouses &&
+              warehouseType != null)
+            'warehouse_type': warehouseType,
         },
         cancelToken: token,
       );

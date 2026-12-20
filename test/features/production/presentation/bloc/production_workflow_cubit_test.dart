@@ -1,3 +1,4 @@
+import 'package:flutter_pernit/features/production/domain/entities/material_stock_origin.dart';
 import 'package:flutter_pernit/features/production/domain/entities/packing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -352,6 +353,11 @@ void main() {
 
 class _FakeProductionWorkflowRepository
     implements ProductionWorkflowRepository {
+  @override
+  Future<ApiResult<List<MaterialStockOrigin>>> loadOrigins({
+    required bool returned,
+  }) async => const ApiSuccess([]);
+
   @override
   Future<ApiResult<PackingBoard>> packingBoard() async =>
       (const ApiSuccess<PackingBoard>((

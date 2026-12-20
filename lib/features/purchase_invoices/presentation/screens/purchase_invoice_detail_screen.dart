@@ -7,11 +7,16 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/helpers/json_helpers.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
+import '../../../../core/constants/permissions.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
+import '../../../../core/value_objects/erp_decimal.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/widgets/pernit_error_view.dart';
+import '../../../payments/domain/entities/payment.dart';
+import '../../../payments/presentation/screens/payment_form_screen.dart';
 import '../../domain/entities/purchase_invoice.dart';
 import '../../domain/repos/purchase_invoice_repository.dart';
 import 'purchase_invoice_document.dart';
@@ -69,6 +74,40 @@ class _PurchaseInvoiceDetailScreenState
     );
   }
 
+  /// المتبقّي الفعلي: من الخادم إن وُجد، وإلا صافي الفاتورة كاملًا.
+  String? _effectiveOutstanding(PurchaseInvoice invoice) {
+    final outstanding = invoice.outstandingAmount;
+    if (outstanding != null) return outstanding;
+    return (ErpDecimal.tryParse(invoice.netAmount)?.isPositive ?? false)
+        ? invoice.netAmount
+        : null;
+  }
+
+  bool _canPaySupplier(PurchaseInvoice invoice) =>
+      invoice.status == InvoiceStatus.posted &&
+      hasPermission(Permissions.addPayment) &&
+      (ErpDecimal.tryParse(_effectiveOutstanding(invoice) ?? '')?.isPositive ??
+          false);
+
+  Future<void> _paySupplier(PurchaseInvoice invoice) async {
+    final l10n = AppLocalizations.of(context)!;
+    final payment = await openInvoicePayment(
+      context,
+      invoiceId: invoice.id,
+      invoiceNo: invoice.invoiceNo,
+      invoiceType: 'purchase',
+      partyName: invoice.supplierName,
+      currencyCode: 'EGP',
+      outstandingAmount: _effectiveOutstanding(invoice),
+      canPost: hasPermission(Permissions.postPayment),
+    );
+    if (!mounted) return;
+    setState(() => _invoice = _fetch());
+    if (payment?.status == PaymentStatus.posted) {
+      PernitFeedback.success(context, l10n.paymentPosted);
+    }
+  }
+
   Widget _body(
     BuildContext context,
     AppLocalizations l10n,
@@ -105,6 +144,15 @@ class _PurchaseInvoiceDetailScreenState
                       ),
                   ],
                 ),
+                if (invoice.materialNames.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.invoiceMaterials(invoice.materialNames.join('، ')),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: PernitColors.primaryDark,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 _Fact(l10n.purchaseInvoiceSupplier, invoice.supplierName),
                 if (formatDate(invoice.invoiceDate) case final date?)
@@ -177,6 +225,14 @@ class _PurchaseInvoiceDetailScreenState
             ),
           ),
         ),
+        if (_canPaySupplier(invoice)) ...[
+          const SizedBox(height: 12),
+          PernitButton(
+            label: l10n.paymentPaySupplier,
+            icon: Icons.payments_outlined,
+            onPressed: () => _paySupplier(invoice),
+          ),
+        ],
         if (posted) ...[
           const SizedBox(height: 12),
           PernitButton(

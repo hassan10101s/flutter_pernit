@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/widgets/pernit_actor_name.dart';
 import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -432,7 +433,7 @@ class _WorkflowStepTile extends StatelessWidget {
               ),
             ),
           if (actorName != null && actorName.isNotEmpty)
-            _WorkflowActorName(
+            PernitActorName(
               name: actorName,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 9.sp,
@@ -443,43 +444,6 @@ class _WorkflowStepTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _WorkflowActorName extends StatelessWidget {
-  final String name;
-  final TextStyle? style;
-
-  const _WorkflowActorName({required this.name, this.style});
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final text = TextPainter(
-        text: TextSpan(text: name, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout(maxWidth: constraints.maxWidth);
-      final needsAbbreviation = text.didExceedMaxLines;
-      text.dispose();
-      final names = name.split(RegExp(r'\s+'));
-      final label = needsAbbreviation && names.length > 1
-          ? '${names.first} ${String.fromCharCode(names[1].runes.first)}…'
-          : name;
-      return Tooltip(
-        message: name,
-        excludeFromSemantics: true,
-        child: Text(
-          label,
-          semanticsLabel: name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: style,
-        ),
-      );
-    },
-  );
 }
 
 class _WorkflowFact extends StatelessWidget {

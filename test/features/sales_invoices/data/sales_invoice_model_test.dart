@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_pernit/features/purchase_invoices/data/models/purchase_invoice_model.dart';
 import 'package:flutter_pernit/features/sales_invoices/data/models/sales_invoice_model.dart';
 
 void main() {
@@ -68,5 +69,46 @@ void main() {
     expect(invoice.lines.single.productId, 8);
     expect(invoice.lines.single.quantityTons, '2.500000');
     expect(invoice.lines.single.unitPrice, '12000.000000');
+    expect(invoice.productNames, ['Finished product']);
+  });
+
+  test('purchase invoice exposes distinct material names in line order', () {
+    final invoice = PurchaseInvoiceModel.fromJson({
+      'id': 7,
+      'invoice_no': 'PIN-7',
+      'supplier': 3,
+      'supplier_name': 'Supplier Co',
+      'invoice_date': '2026-12-01',
+      'total_amount': '100',
+      'tax_amount': '0',
+      'net_amount': '100',
+      'outstanding_amount': '40',
+      'status': 'posted',
+      'lines': [
+        {
+          'material_name': 'Corn',
+          'quantity': '10',
+          'unit_code': 'ton',
+          'unit_price': '5',
+          'total_amount': '50',
+        },
+        {
+          'material_name': 'Corn',
+          'quantity': '10',
+          'unit_code': 'ton',
+          'unit_price': '5',
+          'total_amount': '50',
+        },
+        {
+          'material_name': 'Soy',
+          'quantity': '1',
+          'unit_code': 'ton',
+          'unit_price': '5',
+          'total_amount': '5',
+        },
+      ],
+    });
+
+    expect(invoice.materialNames, ['Corn', 'Soy']);
   });
 }

@@ -237,7 +237,8 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
       values['bag_count'] = draft.bagCount;
       values['actual_quantity'] = draft.actualQuantity?.trim();
     }
-    if (!draft.isBulk) {
+    // صورة الميزان اختيارية: تُرفق فقط إن التقطها المستخدم.
+    if (!draft.isBulk && (draft.weightImagePath?.trim().isNotEmpty ?? false)) {
       values['weight_image'] = await MultipartFile.fromFile(
         draft.weightImagePath!,
       );
@@ -315,6 +316,46 @@ class ProductionWorkflowRepositoryImpl implements ProductionWorkflowRepository {
       return true;
     },
   );
+  @override
+  Future<ApiResult<List<MaterialStockOrigin>>> loadOrigins({
+    required bool returned,
+  }) => _execute(() async {
+    final result = <MaterialStockOrigin>[];
+    var page = 1;
+    while (true) {
+      final payload = await _remote.getOrigins(
+        returned: returned,
+        page: page++,
+      );
+      for (final item in parseItems(payload)) {
+        final packages = parseInt(item['available_bags']);
+        final unitKg =
+            double.tryParse(item['package_weight_kg_snapshot'].toString()) ?? 0;
+        String display(String key) =>
+            (item[key] as Map?)?['display_name']?.toString() ?? '—';
+        result.add((
+          id: parseInt(item['id']) ?? 0,
+          materialId: parseInt(item['raw_material']),
+          name: returned
+              ? item['product']?.toString() ?? ''
+              : display('raw_material_detail'),
+          reference: returned
+              ? item['reference']?.toString() ?? ''
+              : display('source_batch_detail'),
+          warehouse: returned
+              ? item['warehouse']?.toString() ?? ''
+              : display('warehouse_detail'),
+          quantityKg: returned
+              ? double.tryParse(item['quantity_kg'].toString()) ?? 0
+              : (packages ?? 0) * unitKg,
+          packages: returned ? null : packages,
+          reason: item['reason']?.toString(),
+        ));
+      }
+      if (payload['next'] == null) return result;
+    }
+  });
+
   Future<ApiResult<T>> _validated<T>(
     bool valid,
     Future<T> Function() request,

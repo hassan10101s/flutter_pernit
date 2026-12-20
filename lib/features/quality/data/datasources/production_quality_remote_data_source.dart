@@ -29,6 +29,10 @@ abstract class ProductionQualityRemoteDataSource {
 
   Future<List<Map<String, dynamic>>> fetchProductionOrders({String? search});
 
+  /// دفعات الإنتاج الفعلية المعلّقة للجودة (`qc_status=pending`)
+  /// عبر كل الصفحات.
+  Future<List<dynamic>> fetchPendingBatches();
+
   Future<Map<String, dynamic>> fetchProductionOrderById(int id);
 }
 
@@ -85,6 +89,7 @@ class DioProductionQualityRemoteDataSource
   CancelToken? _checksCancelToken;
   CancelToken? _paramsCancelToken;
   CancelToken? _ordersCancelToken;
+  CancelToken? _batchesCancelToken;
 
   @override
   Future<ProductionLabSamplePagePayload> fetchSamples({
@@ -250,16 +255,54 @@ class DioProductionQualityRemoteDataSource
   }) async {
     _ordersCancelToken?.cancel();
     _ordersCancelToken = CancelToken();
-    final response = await _dio.get<dynamic>(
-      ApiConstants.productionOrders,
-      queryParameters: {
-        'ordering': '-created_at',
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-      },
-      cancelToken: _ordersCancelToken,
-    );
+    final token = _ordersCancelToken;
+    final items = <Map<String, dynamic>>[];
+    // تصفح كل الصفحات حتى لا تضيع أوامر أقدم من الصفحة الأولى.
+    for (var page = 1; page <= 20; page++) {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.productionOrders,
+        queryParameters: {
+          'ordering': '-created_at',
+          'page': page,
+          if (search != null && search.trim().isNotEmpty)
+            'search': search.trim(),
+        },
+        cancelToken: token,
+      );
 
-    return _listFromPayload(response.data);
+      items.addAll(_listFromPayload(response.data));
+      if (!_hasNextPage(response.data)) break;
+    }
+
+    return items;
+  }
+
+  @override
+  Future<List<dynamic>> fetchPendingBatches() async {
+    _batchesCancelToken?.cancel();
+    _batchesCancelToken = CancelToken();
+    final token = _batchesCancelToken;
+    final items = <dynamic>[];
+    // الدفعات المعلّقة للجودة عبر كل الصفحات.
+    for (var page = 1; page <= 20; page++) {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.finishedGoodsBatches,
+        queryParameters: {'qc_status': 'pending', 'page': page},
+        cancelToken: token,
+      );
+
+      final payload = _parsePage(response.data, page: page);
+      items.addAll(payload.rawItems);
+      if (!payload.hasMore) break;
+    }
+
+    return items;
+  }
+
+  bool _hasNextPage(Object? data) {
+    if (data is! Map<String, dynamic>) return false;
+    final next = data['next'];
+    return next is String && next.isNotEmpty;
   }
 
   @override

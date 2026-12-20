@@ -136,13 +136,29 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                   ),
                   _fieldBox(
                     width,
-                    _LookupAutocompleteField(
-                      label: l10n.entryPurchaseOrderDetail,
-                      hint: l10n.entryPurchaseOrderDetailHint,
-                      icon: Icons.receipt_long_outlined,
-                      options: widget.lookups.purchaseOrderDetails,
-                      selectedOption: _purchaseOrderDetail,
-                      onSelected: _selectPurchaseOrderDetail,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _LookupAutocompleteField(
+                          label: l10n.entryPurchaseOrderDetail,
+                          hint: l10n.entryPurchaseOrderDetailHint,
+                          icon: Icons.receipt_long_outlined,
+                          options: widget.lookups.purchaseOrderDetails,
+                          selectedOption: _purchaseOrderDetail,
+                          onSelected: _selectPurchaseOrderDetail,
+                        ),
+                        if (_purchaseOrderDetail != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _poDetailSummary(l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: PernitColors.textMuted),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   _fieldBox(
@@ -172,10 +188,19 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                           RegExp(r'^\d*\.?\d{0,4}'),
                         ),
                       ],
+                      onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         labelText: l10n.entryQuantity,
                         hintText: l10n.entryQuantityHint,
                         prefixIcon: const Icon(Icons.scale_outlined),
+                        // Live over-limit feedback while typing, so the
+                        // user sees the purchase-order limit before
+                        // trying to submit.
+                        errorText: _exceedsAvailableQuantity
+                            ? l10n.entryQuantityExceedsAvailable(
+                                _formattedAvailableQuantity(l10n),
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -232,6 +257,40 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
     });
   }
 
+  double? get _availableQuantity =>
+      double.tryParse(_purchaseOrderDetail?.availableQuantity ?? '');
+
+  bool get _exceedsAvailableQuantity {
+    final available = _availableQuantity;
+    final quantity = double.tryParse(_quantityController.text.trim());
+    return available != null && quantity != null && quantity > available + 1e-9;
+  }
+
+  String _formattedAvailableQuantity(AppLocalizations l10n) {
+    final option = _purchaseOrderDetail!;
+    return l10n.entryQuantityValue(
+      option.availableQuantity!.trim(),
+      option.unitName?.trim() ?? '',
+    );
+  }
+
+  String _poDetailSummary(AppLocalizations l10n) {
+    final option = _purchaseOrderDetail!;
+    final supplier = option.supplierName?.trim();
+    final supplierLabel =
+        supplier != null && supplier.isNotEmpty
+            ? '${l10n.entrySupplier}${l10n.entryMetaSeparator}$supplier'
+            : l10n.entryNoSupplier;
+    if (option.availableQuantity?.trim().isNotEmpty != true) {
+      return supplierLabel;
+    }
+    return l10n.entryPoDetailSummary(
+      supplierLabel,
+      '${l10n.entryAvailableQuantity}${l10n.entryMetaSeparator}'
+          '${l10n.entryQuantityValue(option.availableQuantity!.trim(), option.unitName?.trim() ?? '')}',
+    );
+  }
+
   void _submit() {
     final l10n = AppLocalizations.of(context)!;
     final quantity = double.tryParse(_quantityController.text.trim());
@@ -242,6 +301,14 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
         quantity == null ||
         quantity <= 0) {
       setState(() => _errorMessage = l10n.entryRequiredFields);
+      return;
+    }
+    if (_exceedsAvailableQuantity) {
+      setState(
+        () => _errorMessage = l10n.entryQuantityExceedsAvailable(
+          _formattedAvailableQuantity(l10n),
+        ),
+      );
       return;
     }
 

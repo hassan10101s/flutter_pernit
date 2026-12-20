@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/helpers/display_decimal.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
@@ -13,9 +14,42 @@ import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../domain/entities/payment.dart';
 import '../bloc/payment_cubit.dart';
 
+/// فتح نموذج دفعة مرتبط بفاتورة (تحصيل من عميل أو دفع لمورّد).
+Future<Payment?> openInvoicePayment(
+  BuildContext context, {
+  required int invoiceId,
+  required String invoiceNo,
+  required String invoiceType,
+  String? partyName,
+  String? currencyCode,
+  String? outstandingAmount,
+  required bool canPost,
+}) {
+  return Navigator.of(context).push<Payment>(
+    MaterialPageRoute(
+      builder: (_) => BlocProvider(
+        create: (_) => sl<PaymentCubit>(),
+        child: PaymentFormScreen(
+          invoiceId: invoiceId,
+          invoiceNo: invoiceNo,
+          invoiceType: invoiceType,
+          partyName: partyName,
+          currencyCode: currencyCode,
+          outstandingAmount: outstandingAmount,
+          canPost: canPost,
+        ),
+      ),
+    ),
+  );
+}
+
 class PaymentFormScreen extends StatefulWidget {
   final int? invoiceId;
   final String? invoiceNo;
+
+  /// `sales` لتحصيل من عميل، و`purchase` لدفع لمورّد.
+  final String? invoiceType;
+  final String? partyName;
   final String? currencyCode;
   final String? outstandingAmount;
   final bool canPost;
@@ -24,6 +58,8 @@ class PaymentFormScreen extends StatefulWidget {
     super.key,
     this.invoiceId,
     this.invoiceNo,
+    this.invoiceType,
+    this.partyName,
     this.currencyCode,
     this.outstandingAmount,
     this.canPost = false,
@@ -43,11 +79,16 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
   Payment? _saved;
   bool _working = false;
 
+  bool get _isPurchaseInvoice => widget.invoiceType == 'purchase';
+
   @override
   void initState() {
     super.initState();
     if (widget.invoiceId != null) {
-      _paymentType = PaymentType.incoming;
+      // تحصيل من عميل (مبيعات) وارد، ودفع لمورّد (مشتريات) صادر.
+      _paymentType = _isPurchaseInvoice
+          ? PaymentType.outgoing
+          : PaymentType.incoming;
       _amountController.text = widget.outstandingAmount ?? '';
     }
   }
@@ -71,9 +112,9 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       PaymentDraft(
         paymentNo: _paymentNoController.text.trim(),
         paymentType: _paymentType,
-        invoiceType: _paymentType == PaymentType.incoming
-            ? 'sales'
-            : 'purchase',
+        invoiceType:
+            widget.invoiceType ??
+            (_paymentType == PaymentType.incoming ? 'sales' : 'purchase'),
         invoiceId: widget.invoiceId,
         amount: ErpDecimal.parse(_amountController.text).toJson(),
         paymentDate: DateTime.now(),
@@ -134,7 +175,11 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.invoiceId == null ? l10n.paymentCreate : l10n.paymentCollect,
+          widget.invoiceId == null
+              ? l10n.paymentCreate
+              : _isPurchaseInvoice
+              ? l10n.paymentPaySupplier
+              : l10n.paymentCollect,
         ),
       ),
       body: Padding(
@@ -149,7 +194,11 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
                   leading: const PernitIconDisc(Icons.receipt_long_rounded),
                   title: Text(invoiceNo, textDirection: TextDirection.ltr),
                   subtitle: Text(
-                    '${l10n.salesInvoiceOutstanding}  ${displayDecimal(widget.outstandingAmount ?? '')} ${widget.currencyCode ?? ''}',
+                    [
+                      if (widget.partyName?.trim().isNotEmpty ?? false)
+                        widget.partyName!.trim(),
+                      '${l10n.salesInvoiceOutstanding}  ${displayDecimal(widget.outstandingAmount ?? '')} ${widget.currencyCode ?? ''}',
+                    ].join('\n'),
                   ),
                 ),
               if (draft != null) ...[

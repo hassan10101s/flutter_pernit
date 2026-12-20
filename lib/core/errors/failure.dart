@@ -6,6 +6,7 @@ class Failure extends Equatable {
   final FailureCode code;
   final String messageKey;
   final Map<String, List<String>> fieldErrors;
+  final Map<String, List<String>> fieldErrorCodes;
   final List<String> nonFieldErrors;
   final String? serverCode;
   final String? requestId;
@@ -15,6 +16,7 @@ class Failure extends Equatable {
     required this.code,
     required this.messageKey,
     this.fieldErrors = const {},
+    this.fieldErrorCodes = const {},
     this.nonFieldErrors = const [],
     this.serverCode,
     this.requestId,
@@ -26,6 +28,7 @@ class Failure extends Equatable {
     code,
     messageKey,
     fieldErrors,
+    fieldErrorCodes,
     nonFieldErrors,
     serverCode,
     requestId,

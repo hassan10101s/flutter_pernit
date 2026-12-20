@@ -1,3 +1,4 @@
+import '../entities/material_stock_origin.dart';
 import '../entities/packing.dart';
 import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_result.dart';
@@ -20,6 +21,10 @@ typedef ProductionMaterialAvailability = ({
 });
 
 abstract class ProductionWorkflowRepository {
+  Future<ApiResult<List<MaterialStockOrigin>>> loadOrigins({
+    required bool returned,
+  });
+
   Future<ApiResult<PackingBoard>> packingBoard();
   Future<ApiResult<List<PackingEvent>>> packingHistory(int id);
   Future<ApiResult<bool>> packingWrite(

@@ -38,6 +38,7 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
             code: _text(item['code']),
             name: _text(item['name']),
             rawMaterialId: parseInt(item['current_raw_material']),
+            inputUnit: _nullableText(item['input_unit']) ?? 'ton',
             physicalKg: _text(
               item['physical_quantity_kg'] ?? item['available_quantity_kg'],
             ),
@@ -133,20 +134,48 @@ DowntimeRecord parseDowntime(Map<String, dynamic> json) => DowntimeRecord(
   durationSeconds: parseInt(json['duration_seconds']),
 );
 
-EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) =>
-    EligibleMaterialSource(
-      id: parseInt(json['id']) ?? 0,
-      sourceType: _text(json['source_type']),
-      label: _display(json['source_detail']),
-      rawMaterialName: _text(json['raw_material_name']),
-      receiptBatchCode: _text(json['receipt_batch_code']),
-      supplierLotNo: _text(json['supplier_lot_no']),
-      availableQuantityKg: _text(json['available_quantity_kg']),
-      availableBags: parseInt(json['available_bags']),
-      sourceWarehouseId: parseInt(json['source_warehouse']),
-      sourceStorageSiloId: parseInt(json['source_storage_silo']),
-      handlingMode: _text(json['handling_mode']),
-    );
+EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) {
+  final detail = json['source_detail'] is Map
+      ? Map<String, dynamic>.from(json['source_detail'] as Map)
+      : const <String, dynamic>{};
+  // المورّد والتاريخ والمخزن حقول وصفية: تُقرأ من أعلى مستوى أو من
+  // كائنات التفاصيل المتداخلة إن أرسلها الخادم، وتظل غائبة بخلاف ذلك.
+  final supplierName =
+      _nullableText(json['supplier_name']) ??
+      _nullableText(detail['supplier_name']) ??
+      _display(json['supplier_detail']).nullIfEmpty ??
+      _display(detail['supplier']);
+  final receivedAt =
+      _date(json['received_at'] ?? json['vehicle_arrived_at']) ??
+      _date(json['created_at'] ?? json['receipt_date'] ?? json['date']) ??
+      _date(detail['received_at'] ?? detail['vehicle_arrived_at']) ??
+      _date(detail['created_at'] ?? detail['receipt_date'] ?? detail['date']);
+  final warehouseName =
+      _nullableText(json['warehouse_name']) ??
+      _nullableText(detail['warehouse_name']) ??
+      _display(json['warehouse_detail']).nullIfEmpty ??
+      _display(detail['warehouse']);
+  return EligibleMaterialSource(
+    id: parseInt(json['id']) ?? 0,
+    sourceType: _text(json['source_type']),
+    label: _display(json['source_detail']),
+    rawMaterialName: _text(json['raw_material_name']),
+    receiptBatchCode: _text(json['receipt_batch_code']),
+    supplierLotNo: _text(json['supplier_lot_no']),
+    availableQuantityKg: _text(json['available_quantity_kg']),
+    availableBags: parseInt(json['available_bags']),
+    sourceWarehouseId: parseInt(json['source_warehouse']),
+    sourceStorageSiloId: parseInt(json['source_storage_silo']),
+    handlingMode: _text(json['handling_mode']),
+    supplierName: supplierName.nullIfEmpty,
+    receivedAt: receivedAt,
+    warehouseName: warehouseName.nullIfEmpty,
+  );
+}
+
+extension on String? {
+  String? get nullIfEmpty => (this == null || this!.isEmpty) ? null : this;
+}
 
 ProductionLookup parseLookup(
   Map<String, dynamic> json,

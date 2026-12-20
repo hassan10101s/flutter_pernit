@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/value_objects/erp_decimal.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
@@ -17,14 +18,20 @@ class ProductionSiloFormScreen extends StatefulWidget {
   const ProductionSiloFormScreen({super.key, this.silo});
 
   @override
-  State<ProductionSiloFormScreen> createState() => _ProductionSiloFormScreenState();
+  State<ProductionSiloFormScreen> createState() =>
+      _ProductionSiloFormScreenState();
 }
 
 class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
+  final _capacityController = TextEditingController();
   final _nameController = TextEditingController();
   bool _isSubmitting = false;
+  String _inputUnit = "ton";
+  ErpDecimal? _capacityKg(String? value) => _inputUnit == "kg"
+      ? ErpDecimal.tryParseLocalized(value)
+      : ErpDecimal.tryParseLocalizedTonsAsKg(value);
 
   PernitLookupItem<int>? _selectedLine;
   PernitLookupItem<int>? _selectedWarehouse;
@@ -34,6 +41,12 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
     super.initState();
     if (widget.silo != null) {
       _codeController.text = widget.silo!.code;
+      _inputUnit = widget.silo!.inputUnit;
+      if (widget.silo!.maxCapacityKg != null) {
+        _capacityController.text =
+            (widget.silo!.maxCapacityKg! / (_inputUnit == "ton" ? 1000 : 1))
+                .toString();
+      }
       _nameController.text = widget.silo!.name;
       _selectedLine = PernitLookupItem(
         value: widget.silo!.productionLine,
@@ -50,6 +63,7 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
   @override
   void dispose() {
     _codeController.dispose();
+    _capacityController.dispose();
     _nameController.dispose();
     super.dispose();
   }
@@ -95,7 +109,11 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
     final cubit = context.read<ProductionSiloCubit>();
     final draft = ProductionSiloDraft(
       code: _codeController.text.trim(),
+      maxCapacityKg: double.tryParse(
+        _capacityKg(_capacityController.text)?.value ?? "",
+      ),
       name: _nameController.text.trim(),
+      inputUnit: _inputUnit,
       productionLine: _selectedLine!.value,
       productionWipWarehouse: _selectedWarehouse!.value,
     );
@@ -108,14 +126,18 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     if (failure == null) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } else {
       showFailure(context, failure);
     }
   }
 
   PernitLookupItem<int> _lookupItem(ProductionLookup lookup) =>
-      PernitLookupItem(value: lookup.id, label: lookup.label, subtitle: lookup.subtitle);
+      PernitLookupItem(
+        value: lookup.id,
+        label: lookup.label,
+        subtitle: lookup.subtitle,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -134,46 +156,119 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
                 controller: _codeController,
                 decoration: InputDecoration(labelText: l10n.siloCode),
                 enabled: !_isSubmitting,
-                validator: (v) => (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
               ),
               SizedBox(height: 12.h),
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.siloName),
                 enabled: !_isSubmitting,
-                validator: (v) => (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? l10n.requiredField : null,
               ),
               SizedBox(height: 12.h),
-              PernitLookupAutocompleteField<int>(
-                fetchItems: (query) async {
-                  final items = await context.read<ProductionSiloCubit>().searchLines(query);
-                  return items.map(_lookupItem).toList(growable: false);
-                },
-                selectedItem: _selectedLine,
-                onSelected: (item) => setState(() => _selectedLine = item),
-                onCleared: () => setState(() => _selectedLine = null),
-                labelText: l10n.siloProductionLine,
-                hintText: l10n.siloProductionLine,
-                emptyText: l10n.commonNoResults,
-                errorText: '',
-                loadingText: l10n.commonLoading,
-                retryText: l10n.commonRetry,
-              ),
+              if (isEditing)
+                ListTile(
+                  title: Text(l10n.siloProductionLine),
+                  subtitle: Text(
+                    widget.silo!.productionLineName ?? _selectedLine!.label,
+                  ),
+                )
+              else
+                PernitLookupAutocompleteField<int>(
+                  fetchItems: (query) async {
+                    final items = await context
+                        .read<ProductionSiloCubit>()
+                        .searchLines(query);
+                    return items.map(_lookupItem).toList(growable: false);
+                  },
+                  selectedItem: _selectedLine,
+                  onSelected: (item) => setState(() => _selectedLine = item),
+                  onCleared: () => setState(() => _selectedLine = null),
+                  labelText: l10n.siloProductionLine,
+                  hintText: l10n.siloProductionLine,
+                  emptyText: l10n.commonNoResults,
+                  errorText: '',
+                  loadingText: l10n.commonLoading,
+                  retryText: l10n.commonRetry,
+                ),
               SizedBox(height: 12.h),
-              PernitLookupAutocompleteField<int>(
-                fetchItems: (query) async {
-                  final items = await context.read<ProductionSiloCubit>().searchWipWarehouses(query);
-                  return items.map(_lookupItem).toList(growable: false);
+              if (isEditing)
+                ListTile(
+                  title: Text(l10n.siloWarehouse),
+                  subtitle: Text(
+                    widget.silo!.warehouseName ?? _selectedWarehouse!.label,
+                  ),
+                )
+              else
+                PernitLookupAutocompleteField<int>(
+                  fetchItems: (query) async {
+                    final items = await context
+                        .read<ProductionSiloCubit>()
+                        .searchWipWarehouses(query);
+                    return items.map(_lookupItem).toList(growable: false);
+                  },
+                  selectedItem: _selectedWarehouse,
+                  onSelected: (item) =>
+                      setState(() => _selectedWarehouse = item),
+                  onCleared: () => setState(() => _selectedWarehouse = null),
+                  labelText: l10n.siloWarehouse,
+                  hintText: l10n.siloWarehouse,
+                  emptyText: l10n.commonNoResults,
+                  errorText: '',
+                  loadingText: l10n.commonLoading,
+                  retryText: l10n.commonRetry,
+                ),
+              SizedBox(height: 12.h),
+              TextFormField(
+                controller: _capacityController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                enabled: !_isSubmitting,
+                decoration: InputDecoration(
+                  labelText: l10n.siloVisualCapacity,
+                  suffix: DropdownButton<String>(
+                    value: _inputUnit,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      DropdownMenuItem(value: 'ton', child: Text(l10n.ton)),
+                      DropdownMenuItem(
+                        value: 'kg',
+                        child: Text(l10n.bulkRawSaleKg),
+                      ),
+                    ],
+                    onChanged: _isSubmitting
+                        ? null
+                        : (value) {
+                            if (value == null || value == _inputUnit) return;
+                            final previous = _capacityKg(
+                              _capacityController.text,
+                            );
+                            setState(() {
+                              _inputUnit = value;
+                              if (previous != null) {
+                                _capacityController.text =
+                                    (double.parse(previous.value) /
+                                            (value == 'ton' ? 1000 : 1))
+                                        .toString();
+                              }
+                            });
+                          },
+                  ),
+                ),
+                validator: (value) {
+                  if ((value ?? '').trim().isEmpty) return l10n.requiredField;
+                  final kg = _capacityKg(value!);
+                  if (kg == null ||
+                      !kg.isPositive ||
+                      (double.tryParse(kg.value) ?? 0) <
+                          (widget.silo?.totalQuantityKg ?? 0)) {
+                    return l10n.rawStorageSiloCapacityError;
+                  }
+                  return null;
                 },
-                selectedItem: _selectedWarehouse,
-                onSelected: (item) => setState(() => _selectedWarehouse = item),
-                onCleared: () => setState(() => _selectedWarehouse = null),
-                labelText: l10n.siloWarehouse,
-                hintText: l10n.siloWarehouse,
-                emptyText: l10n.commonNoResults,
-                errorText: '',
-                loadingText: l10n.commonLoading,
-                retryText: l10n.commonRetry,
               ),
               SizedBox(height: 24.h),
               PernitButton(

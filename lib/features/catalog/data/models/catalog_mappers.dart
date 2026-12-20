@@ -160,14 +160,15 @@ Map<String, dynamic> formulaPayload(FormulaDraft draft) => {
   'code': draft.code.trim(),
   'name': draft.name.trim(),
   'batch_size_kg': draft.batchSizeKg.trim(),
-  'ingredients': draft.ingredients
-      .map(
-        (item) => {
-          'raw_material_id': item.rawMaterialId,
-          'percentage': item.percentage.trim(),
-        },
-      )
-      .toList(growable: false),
+  // The API requires `percentage` per ingredient (totalling exactly 100);
+  // a user-entered quantity is converted by [FormulaDraft.percentages].
+  'ingredients': [
+    for (var i = 0; i < draft.ingredients.length; i++)
+      {
+        'raw_material_id': draft.ingredients[i].rawMaterialId,
+        'percentage': draft.percentages[i],
+      },
+  ],
 };
 
 List<Map<String, dynamic>> mapsFromJson(Object? value) {

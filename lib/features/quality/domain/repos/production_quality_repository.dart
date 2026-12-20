@@ -3,6 +3,7 @@ import '../entities/production_analysis_parameter_lookup.dart';
 import '../entities/production_lab_sample.dart';
 import '../entities/production_lab_result.dart';
 import '../entities/production_order_lookup.dart';
+import '../entities/production_quality_batch.dart';
 import '../entities/production_quality_check.dart';
 
 abstract class ProductionQualityRepository {
@@ -31,4 +32,7 @@ abstract class ProductionQualityRepository {
 
   Future<ApiResult<List<ProductionAnalysisParameterLookup>>>
   loadAnalysisParameters();
+
+  /// دفعات الإنتاج الفعلية المعلّقة للجودة التي يمكن أخذ عينة منها.
+  Future<ApiResult<List<ProductionQualityBatch>>> loadPendingBatches();
 }

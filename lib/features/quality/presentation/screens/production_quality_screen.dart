@@ -20,6 +20,7 @@ import '../../domain/entities/production_analysis_parameter_lookup.dart';
 import '../../domain/entities/production_lab_sample.dart';
 import '../../domain/entities/production_lab_result.dart';
 import '../../domain/entities/production_order_lookup.dart';
+import '../../domain/entities/production_quality_batch.dart';
 import '../../domain/entities/production_quality_check.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../core/constants/permissions.dart';
@@ -64,9 +65,9 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
     return BlocConsumer<ProductionQualityCubit, ProductionQualityState>(
       listener: (context, state) {
         if (state.failure != null) {
-          final message = FailureMessageLocalizer.messageFor(
+          final message = FailureMessageLocalizer.messageForFailure(
             l10n,
-            state.failure!.messageKey,
+            state.failure!,
           );
           PernitFeedback.error(context, message);
         }
@@ -83,7 +84,10 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
           );
         }
 
-        final pendingSampleCount = _pendingSampleOrders(state).length;
+        final pendingBatches = _pendingSampleBatches(state);
+        final pendingSampleCount = pendingBatches.isNotEmpty
+            ? pendingBatches.length
+            : _pendingSampleOrders(state).length;
         final pendingDecisionCount = _pendingDecisionSamples(state).length;
 
         return ColoredBox(
@@ -155,6 +159,18 @@ List<ProductionOrderLookup> _pendingSampleOrders(ProductionQualityState state) {
       .toList(growable: false);
 }
 
+/// الدفعات الفعلية التي لم يُؤخذ لها عينة بعد (العينة تُنشأ لأمرها).
+List<ProductionQualityBatch> _pendingSampleBatches(
+  ProductionQualityState state,
+) {
+  final sampledOrderIds = state.samples
+      .map((sample) => sample.productionOrderId)
+      .toSet();
+  return state.productionBatches
+      .where((batch) => !sampledOrderIds.contains(batch.productionOrderId))
+      .toList(growable: false);
+}
+
 bool _orderCanNeedSample(ProductionOrderLookup order) {
   final status = order.status?.trim().toLowerCase();
   return status != 'cancelled';
@@ -222,6 +238,7 @@ class _SamplesTab extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProductionQualityCubit>();
     final pendingOrders = _pendingSampleOrders(state);
+    final pendingBatches = _pendingSampleBatches(state);
     final sampledCount = state.samples.length;
 
     if (state.isLoadingSamples && state.samples.isEmpty) {
@@ -241,8 +258,23 @@ class _SamplesTab extends StatelessWidget {
           ),
           SizedBox(height: 12.h),
           if (selectedFilter == _SampleFilter.needsSample)
-            if (pendingOrders.isEmpty)
-              _EmptyState(message: l10n.prodQualityNoOrdersNeedSample)
+            if (pendingBatches.isNotEmpty)
+              for (final batch in pendingBatches)
+                _PendingBatchCard(
+                  batch: batch,
+                  isLoading:
+                      state.isCreatingSample &&
+                      state.creatingSampleOrderId == batch.productionOrderId,
+                  onCreateSample:
+                      state.isCreatingSample ||
+                          !_hasPermission(Permissions.addLabSampleOfProduct)
+                      ? null
+                      : () => cubit.createSample(
+                          productionOrderId: batch.productionOrderId,
+                        ),
+                )
+            else if (pendingOrders.isEmpty)
+              _EmptyState(message: l10n.prodQualityNoBatchesNeedSample)
             else
               for (final order in pendingOrders)
                 _PendingSampleOrderCard(
@@ -313,19 +345,23 @@ class _SamplesTab extends StatelessWidget {
     BuildContext context, {
     ProductionOrderLookup? initialOrder,
   }) {
+    // الورقة تُبنى بسياق مسار جديد خارج شجرة BlocProvider، لذا نمرّر
+    // الكيوبت نفسه صراحة بدل قراءته من سياق الورقة (وإلا ProviderNotFound).
+    final cubit = context.read<ProductionQualityCubit>();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
-      builder: (_) => CreateSampleSheet(
-        initialOrder: initialOrder,
-        onCreated: (orderId) {
-          if (!context.mounted) return;
-          context.read<ProductionQualityCubit>().createSample(
-            productionOrderId: orderId,
-          );
-        },
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: CreateSampleSheet(
+          initialOrder: initialOrder,
+          onCreated: (orderId) {
+            if (!context.mounted) return;
+            cubit.createSample(productionOrderId: orderId);
+          },
+        ),
       ),
     );
   }
@@ -364,6 +400,96 @@ class _SampleFilterBar extends StatelessWidget {
           badgeCount: sampledCount,
         ),
       ],
+    );
+  }
+}
+
+/// بطاقة دفعة إنتاج فعلية بانتظار أخذ عينة.
+class _PendingBatchCard extends StatelessWidget {
+  final ProductionQualityBatch batch;
+  final bool isLoading;
+  final VoidCallback? onCreateSample;
+
+  const _PendingBatchCard({
+    required this.batch,
+    required this.isLoading,
+    required this.onCreateSample,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(12.r),
+      decoration: BoxDecoration(
+        color: PernitColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: PernitColors.borderMuted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.inventory_2_outlined,
+                color: PernitColors.primary,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    batch.batchCode,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                ),
+              ),
+              PernitStatusBadge(
+                label: l10n.prodQualityStatusPending,
+                tone: PernitStatusBadgeTone.pending,
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          if (batch.productName?.trim().isNotEmpty ?? false)
+            Text(
+              batch.productName!.trim(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
+          if (batch.productionOrderCode?.trim().isNotEmpty ?? false)
+            Padding(
+              padding: EdgeInsets.only(top: 4.h),
+              child: Text(
+                l10n.prodQualityBatchOrder(batch.productionOrderCode!.trim()),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall?.copyWith(color: PernitColors.textMuted),
+              ),
+            ),
+          if (batch.totalBags > 0)
+            Padding(
+              padding: EdgeInsets.only(top: 4.h),
+              child: Text(
+                l10n.prodQualityBatchBags('${batch.totalBags}'),
+                style: text.bodySmall?.copyWith(color: PernitColors.textMuted),
+              ),
+            ),
+          SizedBox(height: 10.h),
+          PernitButton(
+            label: l10n.prodQualityCreateSampleAction,
+            icon: Icons.colorize_outlined,
+            isLoading: isLoading,
+            onPressed: isLoading ? null : onCreateSample,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -528,24 +654,30 @@ class _ResultsTab extends StatelessWidget {
   }
 
   void _showCreateResultSheet(BuildContext context) {
-    final currentSamples = context.read<ProductionQualityCubit>().state.samples;
+    // الورقة تُبنى بسياق مسار جديد خارج شجرة BlocProvider، لذا نمرّر
+    // الكيوبت نفسه صراحة بدل قراءته من سياق الورقة (وإلا ProviderNotFound).
+    final cubit = context.read<ProductionQualityCubit>();
+    final currentSamples = cubit.state.samples;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: PernitColors.surface,
-      builder: (_) => CreateResultSheet(
-        loadedSamples: currentSamples,
-        onCreated: (sampleId, parameterId, isPhysical, value) {
-          if (!context.mounted) return;
-          context.read<ProductionQualityCubit>().createResult(
-            sampleId: sampleId,
-            parameterId: parameterId,
-            isPhysical: isPhysical,
-            value: value,
-          );
-        },
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: CreateResultSheet(
+          loadedSamples: currentSamples,
+          onCreated: (sampleId, parameterId, isPhysical, value) {
+            if (!context.mounted) return;
+            cubit.createResult(
+              sampleId: sampleId,
+              parameterId: parameterId,
+              isPhysical: isPhysical,
+              value: value,
+            );
+          },
+        ),
       ),
     );
   }

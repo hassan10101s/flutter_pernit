@@ -39,13 +39,12 @@ class MaterialDeliveryDraft extends Equatable {
             (source.sourceStorageSiloId ?? 0) <= 0)) {
       return false;
     }
+    // صورة الميزان اختيارية في كل أنواع المصادر؛ تُرفق إن وُجدت فقط.
     if (isRework) {
       return (bagCount ?? 0) > 0 &&
-          (double.tryParse(actualQuantity ?? '') ?? 0) > 0 &&
-          (weightImagePath?.trim().isNotEmpty ?? false);
+          (double.tryParse(actualQuantity ?? '') ?? 0) > 0;
     }
-    return (double.tryParse(quantity) ?? 0) > 0 &&
-        (isBulk || (weightImagePath?.trim().isNotEmpty ?? false));
+    return (double.tryParse(quantity) ?? 0) > 0;
   }
 
   @override

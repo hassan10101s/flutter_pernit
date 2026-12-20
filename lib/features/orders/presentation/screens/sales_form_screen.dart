@@ -1,3 +1,4 @@
+import '../../../../core/localization/failure_message_localizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -97,9 +98,11 @@ class _SalesFormViewState extends State<_SalesFormView> {
   Failure? _lastFailure;
 
   String? _fieldError(Failure? failure, String field) {
-    final errors = failure?.fieldErrors[field];
-    if (errors == null || errors.isEmpty) return null;
-    return errors.first;
+    return FailureMessageLocalizer.messageForField(
+      AppLocalizations.of(context)!,
+      failure,
+      field,
+    );
   }
 
   @override
@@ -272,19 +275,24 @@ class _SalesFormViewState extends State<_SalesFormView> {
                   minLines: 3,
                   maxLines: 5,
                 ),
-                if (failure != null && failure.nonFieldErrors.isNotEmpty) ...[
+                if (failure != null &&
+                    (failure.nonFieldErrors.isNotEmpty ||
+                        failure.fieldErrors.isNotEmpty)) ...[
                   SizedBox(height: 8.h),
-                  ...failure.nonFieldErrors.map(
-                    (e) => Padding(
-                      padding: EdgeInsets.only(bottom: 4.h),
-                      child: Text(
-                        e,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
+                  ...FailureMessageLocalizer.messageForFailure(l10n, failure)
+                      .split("\n")
+                      .map(
+                        (e) => Padding(
+                          padding: EdgeInsets.only(bottom: 4.h),
+                          child: Text(
+                            e,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
                 ],
                 SizedBox(height: 20.h),
                 PernitButton(

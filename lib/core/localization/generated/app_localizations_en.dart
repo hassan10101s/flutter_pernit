@@ -39,6 +39,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'This check does not hold stock. Actual consumption is recorded from the selected silo.';
 
   @override
+  String get prodReworkStock => 'Rework stock';
+
+  @override
+  String get prodReworkHint => 'Quality dispositions ready for rework';
+
+  @override
+  String get prodReturnedStock => 'Customer returns';
+
+  @override
+  String get prodReturnedHint => 'Returned lots recorded in quarantine';
+
+  @override
   String get productionSiloStandaloneLoad => 'Load silo';
 
   @override
@@ -143,7 +155,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Storage silo added. It can now be selected on bulk receipts.';
 
   @override
-  String get productionSiloSettingsTitle => 'Production silos';
+  String get productionSiloSettingsTitle =>
+      'Production-line raw-material silos';
 
   @override
   String get productionSiloPurpose =>
@@ -656,6 +669,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'No production orders currently need a sample.';
 
   @override
+  String get prodQualityNoBatchesNeedSample =>
+      'No production batches are currently waiting for a sample.';
+
+  @override
+  String prodQualityBatchBags(String count) {
+    return 'Total bags: $count';
+  }
+
+  @override
+  String prodQualityBatchOrder(String order) {
+    return 'Production order: $order';
+  }
+
+  @override
   String get prodQualityPendingDecisionsEmpty =>
       'No completed samples are waiting for a quality decision.';
 
@@ -1039,7 +1066,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rawInventoryConfirm =>
-      'Confirm the actual scale weight? The value and image will be locked after vehicle release.';
+      'Confirm the actual scale weight? The value and image will be locked after the vehicle exits.';
 
   @override
   String get rawInventorySuccess =>
@@ -1059,7 +1086,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawWorkflowActor => 'User';
 
   @override
-  String get rawReceivingAwaitingRelease => 'Awaiting vehicle release';
+  String get rawReceivingAwaitingRelease => 'Awaiting vehicle exit';
 
   @override
   String get rawReceivingComplete => 'Receiving complete';
@@ -1092,18 +1119,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawWorkflowStorageRecorded => 'Storage recorded';
 
   @override
-  String get rawReceivingReleaseVehicle => 'Release vehicle';
+  String get rawReceivingReleaseVehicle => 'Vehicle exit';
 
   @override
-  String get rawReceivingReleaseConfirmTitle => 'Release vehicle';
+  String get rawReceivingReleaseConfirmTitle => 'Vehicle exit';
 
   @override
   String get rawReceivingReleaseConfirmMessage =>
-      'Confirm vehicle release? Storage and scale-weight data will be locked after this action.';
+      'Confirm vehicle exit? Storage and scale-weight data will be locked after this action.';
 
   @override
   String get rawReceivingReleaseSuccess =>
-      'The vehicle was released and the receiving workflow was completed.';
+      'The vehicle exited and the receiving workflow was completed.';
 
   @override
   String get rawSilosTab => 'Silos';
@@ -1359,6 +1386,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryAvailableQuantity => 'Available';
+
+  @override
+  String entryPoDetailSummary(String supplier, String available) {
+    return '$supplier • $available';
+  }
+
+  @override
+  String entryQuantityExceedsAvailable(String available) {
+    return 'Quantity exceeds the available purchase order quantity ($available). Enter a quantity up to the available amount.';
+  }
 
   @override
   String get entryMeasuredQuantity => 'Measured';
@@ -2163,7 +2200,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogFormulasSubtitle =>
-      'Atomic 100% compositions with immutable approved versions';
+      'Production recipes by quantity and percentage, with approved versions';
 
   @override
   String get catalogFormulaCreate => 'Create formula';
@@ -2193,6 +2230,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogFormulaIngredients => 'Formula ingredients';
+
+  @override
+  String get catalogFormulaIngredientQuantity => 'Ingredient quantity';
 
   @override
   String get catalogFormulaIngredientAdd => 'Add raw material';
@@ -2304,7 +2344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get productionSiloBalances => 'Production silo balances';
+  String get productionSiloBalances => 'Production raw-material silo balances';
 
   @override
   String productionSiloBalance(String quantity) {
@@ -2992,7 +3032,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptySalesInvoices => 'No sales invoices yet';
 
   @override
-  String get silosTitle => 'Production Silos';
+  String get silosTitle => 'Production Raw-Material Silos';
 
   @override
   String get silosList => 'Silos';
@@ -3031,7 +3071,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get siloDeleteConfirm => 'Delete this silo?';
 
   @override
-  String get emptySilos => 'No production silos yet';
+  String get emptySilos => 'No production raw-material silos yet';
 
   @override
   String get ton => 'ton';
@@ -3055,7 +3095,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get silosSubtitle => 'Manage production silos and stock layers.';
+  String get silosSubtitle =>
+      'Manage production raw-material silos and stock layers.';
 
   @override
   String get siloOverview => 'Overview';
@@ -3144,7 +3185,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get productionSiloBalancesSubtitle =>
-      'Stock currently available in production silos';
+      'Stock currently available in production raw-material silos';
 
   @override
   String get productionBatchesSubtitle =>
@@ -3216,6 +3257,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentCollect => 'Record collection';
 
   @override
+  String get paymentPaySupplier => 'Pay supplier';
+
+  @override
+  String invoiceMaterials(String names) {
+    return 'Materials: $names';
+  }
+
+  @override
+  String invoiceProducts(String names) {
+    return 'Products: $names';
+  }
+
+  @override
+  String get accountsOpenInvoice => 'Open invoice';
+
+  @override
   String get paymentSaveDraft => 'Save draft payment';
 
   @override
@@ -3244,6 +3301,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get siloDeliverySource => 'Loading source';
+
+  @override
+  String get productionScaleImageOptional => 'Scale image (optional)';
+
+  @override
+  String get productionSelectScaleImageOptional =>
+      'Select a scale image — optional, you can load without it';
+
+  @override
+  String siloSourceSupplier(String name) {
+    return 'Supplier: $name';
+  }
+
+  @override
+  String siloSourceDate(String date) {
+    return 'Receipt date: $date';
+  }
+
+  @override
+  String siloSourceWarehouse(String name) {
+    return 'Warehouse: $name';
+  }
+
+  @override
+  String siloSourceBatch(String code) {
+    return 'Batch code: $code';
+  }
+
+  @override
+  String siloSourceLot(String lot) {
+    return 'Supplier lot: $lot';
+  }
+
+  @override
+  String siloSourceBags(String count) {
+    return 'Available bags: $count';
+  }
 
   @override
   String siloAvailableTons(String quantity) {

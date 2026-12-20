@@ -245,7 +245,7 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
   }
 
   void _showSiloForm(BuildContext context) {
-    Navigator.of(context).push<ProductionSilo>(
+    Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: context.read<ProductionSiloCubit>(),

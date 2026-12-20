@@ -12,6 +12,7 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
   BuildContext context, {
   required int siloId,
   required double currentQuantityKg,
+  String inputUnit = "ton",
   required Future<List<ProductionLookup>> Function(String query)
   searchWarehouses,
   required bool submitting,
@@ -19,7 +20,7 @@ Future<SiloWarehouseReturnDraft?> showSiloReturnDialog(
   final l10n = AppLocalizations.of(context)!;
   final quantity = TextEditingController();
   final reason = TextEditingController();
-  var unit = MassUnit.kg;
+  var unit = inputUnit == "kg" ? MassUnit.kg : MassUnit.ton;
   ProductionLookup? warehouse;
   XFile? weightImage;
 

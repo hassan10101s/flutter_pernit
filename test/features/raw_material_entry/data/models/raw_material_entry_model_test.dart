@@ -20,9 +20,13 @@ void main() {
       'measured_image': '/media/weights/receipt.webp',
       'vehicle_arrived_at': '2026-07-14T08:00:00Z',
       'received_by': 4,
+      'received_by_name': 'Receiver One',
       'storage_recorded_by': 7,
+      'storage_recorded_by_name': 'Storage Keeper',
       'measured_by': 7,
+      'measured_by_name': 'Weigher',
       'vehicle_released_by': 8,
+      'vehicle_released_by_name': 'Gate Keeper',
       'receiving_duration_seconds': 5400,
       'warehouse': 5,
       'warehouse_name': 'Main Warehouse',
@@ -55,6 +59,10 @@ void main() {
     expect(entry.measuredImage, '/media/weights/receipt.webp');
     expect(entry.vehicleArrivedAt, DateTime.parse('2026-07-14T08:00:00Z'));
     expect(entry.vehicleReleasedById, 8);
+    expect(entry.receivedByName, 'Receiver One');
+    expect(entry.storageRecordedByName, 'Storage Keeper');
+    expect(entry.measuredByName, 'Weigher');
+    expect(entry.vehicleReleasedByName, 'Gate Keeper');
     expect(entry.receivingDurationSeconds, 5400);
     expect(entry.status, RawMaterialEntryStatus.qcPending);
     expect(entry.quantityFromSupplier, 20.5);

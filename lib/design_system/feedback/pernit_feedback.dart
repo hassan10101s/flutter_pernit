@@ -75,7 +75,13 @@ class PernitFeedback {
   }
 
   static void error(BuildContext context, String message) {
-    show(context, message: message, tone: PernitFeedbackTone.error);
+    final lines = message.split('\n').length;
+    show(
+      context,
+      message: message,
+      tone: PernitFeedbackTone.error,
+      duration: Duration(seconds: (5 + lines * 2).clamp(7, 25).toInt()),
+    );
   }
 }
 
@@ -243,7 +249,7 @@ class _PernitFeedbackCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               message,
-                              maxLines: 4,
+                              maxLines: message.contains("\n") ? 12 : 6,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(

@@ -140,6 +140,30 @@ abstract class AppLocalizations {
   /// **'This check does not hold stock. Actual consumption is recorded from the selected silo.'**
   String get productionAvailabilityAdvisory;
 
+  /// No description provided for @prodReworkStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework stock'**
+  String get prodReworkStock;
+
+  /// No description provided for @prodReworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality dispositions ready for rework'**
+  String get prodReworkHint;
+
+  /// No description provided for @prodReturnedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer returns'**
+  String get prodReturnedStock;
+
+  /// No description provided for @prodReturnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned lots recorded in quarantine'**
+  String get prodReturnedHint;
+
   /// No description provided for @productionSiloStandaloneLoad.
   ///
   /// In en, this message translates to:
@@ -335,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @productionSiloSettingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Production silos'**
+  /// **'Production-line raw-material silos'**
   String get productionSiloSettingsTitle;
 
   /// No description provided for @productionSiloPurpose.
@@ -1262,6 +1286,24 @@ abstract class AppLocalizations {
   /// **'No production orders currently need a sample.'**
   String get prodQualityNoOrdersNeedSample;
 
+  /// No description provided for @prodQualityNoBatchesNeedSample.
+  ///
+  /// In en, this message translates to:
+  /// **'No production batches are currently waiting for a sample.'**
+  String get prodQualityNoBatchesNeedSample;
+
+  /// No description provided for @prodQualityBatchBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Total bags: {count}'**
+  String prodQualityBatchBags(String count);
+
+  /// No description provided for @prodQualityBatchOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Production order: {order}'**
+  String prodQualityBatchOrder(String order);
+
   /// No description provided for @prodQualityPendingDecisionsEmpty.
   ///
   /// In en, this message translates to:
@@ -1931,7 +1973,7 @@ abstract class AppLocalizations {
   /// No description provided for @rawInventoryConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Confirm the actual scale weight? The value and image will be locked after vehicle release.'**
+  /// **'Confirm the actual scale weight? The value and image will be locked after the vehicle exits.'**
   String get rawInventoryConfirm;
 
   /// No description provided for @rawInventorySuccess.
@@ -1967,7 +2009,7 @@ abstract class AppLocalizations {
   /// No description provided for @rawReceivingAwaitingRelease.
   ///
   /// In en, this message translates to:
-  /// **'Awaiting vehicle release'**
+  /// **'Awaiting vehicle exit'**
   String get rawReceivingAwaitingRelease;
 
   /// No description provided for @rawReceivingComplete.
@@ -2027,25 +2069,25 @@ abstract class AppLocalizations {
   /// No description provided for @rawReceivingReleaseVehicle.
   ///
   /// In en, this message translates to:
-  /// **'Release vehicle'**
+  /// **'Vehicle exit'**
   String get rawReceivingReleaseVehicle;
 
   /// No description provided for @rawReceivingReleaseConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Release vehicle'**
+  /// **'Vehicle exit'**
   String get rawReceivingReleaseConfirmTitle;
 
   /// No description provided for @rawReceivingReleaseConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'Confirm vehicle release? Storage and scale-weight data will be locked after this action.'**
+  /// **'Confirm vehicle exit? Storage and scale-weight data will be locked after this action.'**
   String get rawReceivingReleaseConfirmMessage;
 
   /// No description provided for @rawReceivingReleaseSuccess.
   ///
   /// In en, this message translates to:
-  /// **'The vehicle was released and the receiving workflow was completed.'**
+  /// **'The vehicle exited and the receiving workflow was completed.'**
   String get rawReceivingReleaseSuccess;
 
   /// No description provided for @rawSilosTab.
@@ -2527,6 +2569,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Available'**
   String get entryAvailableQuantity;
+
+  /// No description provided for @entryPoDetailSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{supplier} • {available}'**
+  String entryPoDetailSummary(String supplier, String available);
+
+  /// No description provided for @entryQuantityExceedsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity exceeds the available purchase order quantity ({available}). Enter a quantity up to the available amount.'**
+  String entryQuantityExceedsAvailable(String available);
 
   /// No description provided for @entryMeasuredQuantity.
   ///
@@ -4055,7 +4109,7 @@ abstract class AppLocalizations {
   /// No description provided for @catalogFormulasSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Atomic 100% compositions with immutable approved versions'**
+  /// **'Production recipes by quantity and percentage, with approved versions'**
   String get catalogFormulasSubtitle;
 
   /// No description provided for @catalogFormulaCreate.
@@ -4111,6 +4165,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Formula ingredients'**
   String get catalogFormulaIngredients;
+
+  /// No description provided for @catalogFormulaIngredientQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient quantity'**
+  String get catalogFormulaIngredientQuantity;
 
   /// No description provided for @catalogFormulaIngredientAdd.
   ///
@@ -4313,7 +4373,7 @@ abstract class AppLocalizations {
   /// No description provided for @productionSiloBalances.
   ///
   /// In en, this message translates to:
-  /// **'Production silo balances'**
+  /// **'Production raw-material silo balances'**
   String get productionSiloBalances;
 
   /// No description provided for @productionSiloBalance.
@@ -5584,7 +5644,7 @@ abstract class AppLocalizations {
   /// No description provided for @silosTitle.
   ///
   /// In en, this message translates to:
-  /// **'Production Silos'**
+  /// **'Production Raw-Material Silos'**
   String get silosTitle;
 
   /// No description provided for @silosList.
@@ -5662,7 +5722,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptySilos.
   ///
   /// In en, this message translates to:
-  /// **'No production silos yet'**
+  /// **'No production raw-material silos yet'**
   String get emptySilos;
 
   /// No description provided for @ton.
@@ -5710,7 +5770,7 @@ abstract class AppLocalizations {
   /// No description provided for @silosSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Manage production silos and stock layers.'**
+  /// **'Manage production raw-material silos and stock layers.'**
   String get silosSubtitle;
 
   /// No description provided for @siloOverview.
@@ -5878,7 +5938,7 @@ abstract class AppLocalizations {
   /// No description provided for @productionSiloBalancesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Stock currently available in production silos'**
+  /// **'Stock currently available in production raw-material silos'**
   String get productionSiloBalancesSubtitle;
 
   /// No description provided for @productionBatchesSubtitle.
@@ -6013,6 +6073,30 @@ abstract class AppLocalizations {
   /// **'Record collection'**
   String get paymentCollect;
 
+  /// No description provided for @paymentPaySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay supplier'**
+  String get paymentPaySupplier;
+
+  /// No description provided for @invoiceMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials: {names}'**
+  String invoiceMaterials(String names);
+
+  /// No description provided for @invoiceProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products: {names}'**
+  String invoiceProducts(String names);
+
+  /// No description provided for @accountsOpenInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Open invoice'**
+  String get accountsOpenInvoice;
+
   /// No description provided for @paymentSaveDraft.
   ///
   /// In en, this message translates to:
@@ -6072,6 +6156,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading source'**
   String get siloDeliverySource;
+
+  /// No description provided for @productionScaleImageOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale image (optional)'**
+  String get productionScaleImageOptional;
+
+  /// No description provided for @productionSelectScaleImageOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a scale image — optional, you can load without it'**
+  String get productionSelectScaleImageOptional;
+
+  /// No description provided for @siloSourceSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier: {name}'**
+  String siloSourceSupplier(String name);
+
+  /// No description provided for @siloSourceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt date: {date}'**
+  String siloSourceDate(String date);
+
+  /// No description provided for @siloSourceWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse: {name}'**
+  String siloSourceWarehouse(String name);
+
+  /// No description provided for @siloSourceBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch code: {code}'**
+  String siloSourceBatch(String code);
+
+  /// No description provided for @siloSourceLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier lot: {lot}'**
+  String siloSourceLot(String lot);
+
+  /// No description provided for @siloSourceBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Available bags: {count}'**
+  String siloSourceBags(String count);
 
   /// No description provided for @siloAvailableTons.
   ///

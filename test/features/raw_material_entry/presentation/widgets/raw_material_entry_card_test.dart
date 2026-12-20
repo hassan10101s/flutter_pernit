@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_pernit/core/data/models/workflow_info_model.dart';
 import 'package:flutter_pernit/core/localization/generated/app_localizations.dart';
 import 'package:flutter_pernit/design_system/tokens/pernit_colors.dart';
@@ -80,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Received into inventory'), findsOneWidget);
-    expect(find.text('Awaiting vehicle release'), findsOneWidget);
+    expect(find.text('Awaiting vehicle exit'), findsOneWidget);
   });
 
   testWidgets('rejected entry marks every progress circle red', (tester) async {
@@ -146,9 +145,39 @@ void main() {
 
     expect(find.textContaining('By: Sam Rivera'), findsOneWidget);
     expect(find.textContaining('Rejected - By: QA Reviewer'), findsOneWidget);
-    expect(find.text(DateFormat.j().format(sampleTime)), findsOneWidget);
-    expect(find.text(DateFormat.j().format(decisionTime)), findsOneWidget);
+    // Usernames also appear below the step circles, like the
+    // receiving card in the raw-material warehouse.
+    expect(find.text('Sam Rivera'), findsOneWidget);
+    expect(find.text('QA Reviewer'), findsOneWidget);
+    expect(find.text(_stepDateTime(sampleTime)), findsOneWidget);
+    expect(find.text(_stepDateTime(decisionTime)), findsOneWidget);
   });
+
+  testWidgets(
+    'shows the receiving person name and arrival date below the circle',
+    (tester) async {
+      final arrivedAt = DateTime.utc(2026, 7, 14, 8, 30);
+      final entry = _entry.copyWith(
+        receivedById: 42,
+        receivedByName: 'Mona Adel',
+        createdAt: arrivedAt,
+      );
+      await tester.pumpWidget(_app(entry));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mona Adel'), findsOneWidget);
+      expect(find.text(_stepDateTime(arrivedAt)), findsOneWidget);
+    },
+  );
+}
+
+String _stepDateTime(DateTime date) {
+  final local = date.toLocal();
+  return '${local.year.toString().padLeft(4, '0')}-'
+      '${local.month.toString().padLeft(2, '0')}-'
+      '${local.day.toString().padLeft(2, '0')} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
 }
 
 Widget _app(RawMaterialEntry entry) {
@@ -190,10 +219,12 @@ extension on RawMaterialEntry {
   RawMaterialEntry copyWith({
     RawMaterialEntryStatus? status,
     int? receivedById,
+    String? receivedByName,
     bool? isInStock,
     double? measuredQuantity,
     DateTime? measuredAt,
     DateTime? warehouseEnteredAt,
+    DateTime? createdAt,
     EntryMetadata? metadata,
   }) {
     return RawMaterialEntry(
@@ -219,8 +250,9 @@ extension on RawMaterialEntry {
       driverName: driverName,
       lotNo: lotNo,
       expiryDate: expiryDate,
-      createdAt: createdAt,
+      createdAt: createdAt ?? this.createdAt,
       receivedById: receivedById ?? this.receivedById,
+      receivedByName: receivedByName ?? this.receivedByName,
       measuredAt: measuredAt ?? this.measuredAt,
       warehouseEnteredAt: warehouseEnteredAt ?? this.warehouseEnteredAt,
       metadata: metadata ?? this.metadata,

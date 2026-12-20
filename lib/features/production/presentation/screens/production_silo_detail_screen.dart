@@ -12,6 +12,7 @@ import '../../../../design_system/widgets/pernit_button.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../domain/entities/production_silo.dart';
 import '../bloc/production_silo_detail_cubit.dart';
+import '../bloc/production_silo_cubit.dart';
 import '../bloc/production_silo_detail_state.dart';
 import '../production_workflow_presentation.dart';
 import 'production_silo_form_screen.dart';
@@ -179,23 +180,27 @@ class _DetailViewState extends State<_DetailView>
       appBar: AppBar(
         title: Text(silo.name),
         actions: [
-          IconButton(
-            tooltip: l10n.siloEdit,
-            onPressed: state.submitting
-                ? null
-                : () async {
-                    final updated = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ProductionSiloFormScreen(silo: silo),
-                      ),
-                    );
-                    if (updated == true && context.mounted) {
-                      cubit.load(silo.id);
-                    }
-                  },
-            icon: const Icon(Icons.edit_outlined),
-          ),
+          if (hasSiloPermission("erpsystem.change_productionsilo"))
+            IconButton(
+              tooltip: l10n.siloEdit,
+              onPressed: state.submitting
+                  ? null
+                  : () async {
+                      final updated = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BlocProvider(
+                            create: (_) => sl<ProductionSiloCubit>(),
+                            child: ProductionSiloFormScreen(silo: silo),
+                          ),
+                        ),
+                      );
+                      if (updated == true && context.mounted) {
+                        cubit.load(silo.id);
+                      }
+                    },
+              icon: const Icon(Icons.edit_outlined),
+            ),
           IconButton(
             tooltip: l10n.commonRetry,
             onPressed: state.submitting ? null : () => cubit.load(silo.id),
@@ -293,6 +298,7 @@ class _DetailViewState extends State<_DetailView>
       context,
       siloId: siloId,
       currentQuantityKg: qtyKg,
+      inputUnit: s is ProductionSiloDetailLoaded ? s.silo.inputUnit : "ton",
       searchSilos: (q) => cubit.searchSilos(q),
       submitting: submitting,
     );
@@ -318,6 +324,7 @@ class _DetailViewState extends State<_DetailView>
       context,
       siloId: siloId,
       currentQuantityKg: qtyKg,
+      inputUnit: s is ProductionSiloDetailLoaded ? s.silo.inputUnit : "ton",
       searchWarehouses: (q) => cubit.searchWarehouses(q),
       submitting: submitting,
     );

@@ -9,6 +9,10 @@
   "productionAvailabilitySilo": "Available in this line's silos: {quantity}",
   "@productionAvailabilitySilo": {"placeholders":{"quantity":{"type":"String"}}},
   "productionAvailabilityAdvisory": "This check does not hold stock. Actual consumption is recorded from the selected silo.",
+  "prodReworkStock": "Rework stock",
+  "prodReworkHint": "Quality dispositions ready for rework",
+  "prodReturnedStock": "Customer returns",
+  "prodReturnedHint": "Returned lots recorded in quarantine",
   "productionSiloStandaloneLoad": "Load silo",
   "productionSiloLoadSaved": "The silo load was recorded.",
   "productionSiloLoadUncertain": "The load may have been recorded. Retry the same submission to check its outcome.",
@@ -41,7 +45,7 @@
   "rawStorageSiloCapacity": "Capacity (optional)",
   "rawStorageSiloCapacityError": "Enter a valid positive capacity in tons.",
   "rawStorageSiloSaved": "Storage silo added. It can now be selected on bulk receipts.",
-  "productionSiloSettingsTitle": "Production silos",
+  "productionSiloSettingsTitle": "Production-line raw-material silos",
   "productionSiloPurpose": "Belong to production lines and supply active production orders.",
   "rawReceivingNoStorageSilos": "No raw-material silos are registered. Add a silo in Settings and retry.",
   "bulkRawSaleTitle": "Bulk raw-material sale",
@@ -267,6 +271,23 @@
   "prodQualityResultsEmpty": "No production lab results available.",
   "prodQualityChecksEmpty": "No production quality decisions available.",
   "prodQualityNoOrdersNeedSample": "No production orders currently need a sample.",
+  "prodQualityNoBatchesNeedSample": "No production batches are currently waiting for a sample.",
+  "prodQualityBatchBags": "Total bags: {count}",
+  "@prodQualityBatchBags": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prodQualityBatchOrder": "Production order: {order}",
+  "@prodQualityBatchOrder": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
   "prodQualityPendingDecisionsEmpty": "No completed samples are waiting for a quality decision.",
   "prodQualityNeedsSampleFilter": "Needs sample",
   "prodQualitySampledFilter": "Sampled",
@@ -489,13 +510,13 @@
       }
     }
   },
-  "rawInventoryConfirm": "Confirm the actual scale weight? The value and image will be locked after vehicle release.",
+  "rawInventoryConfirm": "Confirm the actual scale weight? The value and image will be locked after the vehicle exits.",
   "rawInventorySuccess": "The actual scale weight was recorded and the accepted quantity entered available inventory. Release the vehicle to finish.",
   "rawReceivingAwaitingWeight": "Awaiting weight",
   "rawReceivingAwaitingStorage": "Accepted — awaiting storage data",
   "rawReceivingWaitingPrevious": "Waiting for the previous required step",
   "rawWorkflowActor": "User",
-  "rawReceivingAwaitingRelease": "Awaiting vehicle release",
+  "rawReceivingAwaitingRelease": "Awaiting vehicle exit",
   "rawReceivingComplete": "Receiving complete",
   "rawReceivingRecordWeight": "Record scale weight",
   "rawReceivingRecordStorage": "Record storage",
@@ -505,10 +526,10 @@
   "rawReceivingStorageConfirm": "Confirm the storage location and supplier lot?",
   "rawReceivingStorageSuccess": "Storage location and supplier lot were recorded.",
   "rawWorkflowStorageRecorded": "Storage recorded",
-  "rawReceivingReleaseVehicle": "Release vehicle",
-  "rawReceivingReleaseConfirmTitle": "Release vehicle",
-  "rawReceivingReleaseConfirmMessage": "Confirm vehicle release? Storage and scale-weight data will be locked after this action.",
-  "rawReceivingReleaseSuccess": "The vehicle was released and the receiving workflow was completed.",
+  "rawReceivingReleaseVehicle": "Vehicle exit",
+  "rawReceivingReleaseConfirmTitle": "Vehicle exit",
+  "rawReceivingReleaseConfirmMessage": "Confirm vehicle exit? Storage and scale-weight data will be locked after this action.",
+  "rawReceivingReleaseSuccess": "The vehicle exited and the receiving workflow was completed.",
   "rawSilosTab": "Silos",
   "rawSilosEmpty": "No raw material storage silos",
   "rawLayerBlocked": "Unavailable for withdrawal",
@@ -617,6 +638,19 @@
   "entryNoWarehouse": "No warehouse",
   "entryAcceptedQuantity": "Accepted",
   "entryAvailableQuantity": "Available",
+  "entryPoDetailSummary": "{supplier} • {available}",
+  "@entryPoDetailSummary": {
+    "placeholders": {
+      "supplier": { "type": "String" },
+      "available": { "type": "String" }
+    }
+  },
+  "entryQuantityExceedsAvailable": "Quantity exceeds the available purchase order quantity ({available}). Enter a quantity up to the available amount.",
+  "@entryQuantityExceedsAvailable": {
+    "placeholders": {
+      "available": { "type": "String" }
+    }
+  },
   "entryMeasuredQuantity": "Measured",
   "entrySampled": "Sample",
   "entryLabDone": "Lab",
@@ -937,7 +971,7 @@
   "catalogPackageSaved": "Package specification saved.",
   "catalogPackageEmpty": "No package specifications have been added.",
   "catalogFormulasTitle": "Formula versions",
-  "catalogFormulasSubtitle": "Atomic 100% compositions with immutable approved versions",
+  "catalogFormulasSubtitle": "Production recipes by quantity and percentage, with approved versions",
   "catalogFormulaCreate": "Create formula",
   "catalogFormulaEdit": "Edit draft formula",
   "catalogFormulaEmpty": "No formulas match the current filters.",
@@ -948,6 +982,7 @@
   "catalogFormulaVersion": "Version {version}",
   "@catalogFormulaVersion": {"placeholders": {"version": {"type": "int"}}},
   "catalogFormulaIngredients": "Formula ingredients",
+  "catalogFormulaIngredientQuantity": "Ingredient quantity",
   "catalogFormulaIngredientAdd": "Add raw material",
   "catalogFormulaRawMaterial": "Raw material",
   "catalogFormulaPercentage": "Percentage",
@@ -983,7 +1018,7 @@
   "productionRequirements": "Formula material requirements",
   "productionRequirementQuantity": "Required: {quantity} kg",
   "@productionRequirementQuantity": {"placeholders": {"quantity": {"type": "String"}}},
-  "productionSiloBalances": "Production silo balances",
+  "productionSiloBalances": "Production raw-material silo balances",
   "productionSiloBalance": "Available: {quantity} kg",
   "@productionSiloBalance": {"placeholders": {"quantity": {"type": "String"}}},
   "productionDeliveredTotal": "Delivered: {quantity} kg",
@@ -1211,7 +1246,7 @@
   "emptyPayments": "No payments yet",
   "emptyPurchaseInvoices": "No purchase invoices yet",
   "emptySalesInvoices": "No sales invoices yet",
-  "silosTitle": "Production Silos",
+  "silosTitle": "Production Raw-Material Silos",
   "silosList": "Silos",
   "siloCode": "Code",
   "siloName": "Name",
@@ -1224,7 +1259,7 @@
   "siloCreate": "Add Silo",
   "siloEdit": "Edit Silo",
   "siloDeleteConfirm": "Delete this silo?",
-  "emptySilos": "No production silos yet",
+  "emptySilos": "No production raw-material silos yet",
   "ton": "ton",
   "requiredField": "Required",
   "invalidNumber": "Enter a valid number",
@@ -1232,7 +1267,7 @@
   "deleteSiloMessage": "Delete silo",
   "delete": "Delete",
   "cancel": "Cancel",
-  "silosSubtitle": "Manage production silos and stock layers.",
+  "silosSubtitle": "Manage production raw-material silos and stock layers.",
   "siloOverview": "Overview",
   "siloStockLayers": "Stock Layers",
   "siloMovements": "Movements",
@@ -1260,7 +1295,7 @@
   "productionMinutesShort": "m",
   "productionNoItems": "No items.",
   "productionRequirementsSubtitle": "Materials required by the active formula",
-  "productionSiloBalancesSubtitle": "Stock currently available in production silos",
+  "productionSiloBalancesSubtitle": "Stock currently available in production raw-material silos",
   "productionBatchesSubtitle": "Finished batches recorded for this order",
   "productionDeliveriesSubtitle": "Materials loaded into a silo",
   "productionConsumptionsSubtitle": "Consumption recorded against requirements",
@@ -1283,6 +1318,24 @@
   "salesInvoicePdfError": "Could not export the invoice.",
   "siloReturnWarehouse": "Return to warehouse",
   "paymentCollect": "Record collection",
+  "paymentPaySupplier": "Pay supplier",
+  "invoiceMaterials": "Materials: {names}",
+  "@invoiceMaterials": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceProducts": "Products: {names}",
+  "@invoiceProducts": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsOpenInvoice": "Open invoice",
   "paymentSaveDraft": "Save draft payment",
   "paymentPost": "Post payment",
   "paymentPostConfirm": "Post this payment to the invoice?",
@@ -1293,6 +1346,56 @@
   "paymentCheque": "Cheque",
   "paymentPositiveAmount": "Enter a positive payment amount.",
   "siloDeliverySource": "Loading source",
+  "productionScaleImageOptional": "Scale image (optional)",
+  "productionSelectScaleImageOptional": "Select a scale image — optional, you can load without it",
+  "siloSourceSupplier": "Supplier: {name}",
+  "@siloSourceSupplier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceDate": "Receipt date: {date}",
+  "@siloSourceDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceWarehouse": "Warehouse: {name}",
+  "@siloSourceWarehouse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceBatch": "Batch code: {code}",
+  "@siloSourceBatch": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceLot": "Supplier lot: {lot}",
+  "@siloSourceLot": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "siloSourceBags": "Available bags: {count}",
+  "@siloSourceBags": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "siloAvailableTons": "Available {quantity} ton",
   "@siloAvailableTons": {
     "placeholders": {
