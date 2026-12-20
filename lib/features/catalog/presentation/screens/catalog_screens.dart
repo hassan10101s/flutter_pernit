@@ -1003,13 +1003,10 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
       );
   }
 
-  double get _batchKg => double.tryParse(ErpDecimal.tryParseLocalized(_batch.text)?.value ?? '') ?? 0;
   double get _totalKg => _ingredients.fold<double>(
     0, (sum,item)=>sum+(double.tryParse(item.quantityKg?.value??'')??0),
   );
-  double get _total => _batchKg > 0 ? _totalKg * 100 / _batchKg : 0;
-  String _quantityText(double value) => value.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
-  String _percentText(double value) => value.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
+  String _quantityText(double value, {int decimals = 6}) => value.toStringAsFixed(decimals).replaceFirst(RegExp(r'\.?0+$'), '');
 
   void _addIngredient() {
     setState(()=>_ingredients.add(_IngredientInput()));
@@ -1122,7 +1119,7 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
                 ...List.generate(_ingredients.length, (index) {
                   final input = _ingredients[index];
                   final kg = double.tryParse(input.quantityKg?.value ?? '')??0;
-                  final percentage = _batchKg>0 ? 100*kg/_batchKg : 0.0;
+                  final percentage = FormulaDraft.displayPercentage(kg, _totalKg);
                   return Card(
                     key: ObjectKey(input),
                     margin: const EdgeInsets.symmetric(vertical: 6),
@@ -1165,7 +1162,7 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
                               setState((){
                                 input.unit=value;
                                 if(previous!=null){
-                                  input.quantity.text=_quantityText(double.parse(previous.value)/(value=='ton'?1000:1));
+                                  input.quantity.text=_quantityText(double.parse(previous.value)/(value=='ton'?1000:1), decimals: value=='ton'?9:6);
                                 }
                               });
                             }:null,
@@ -1174,7 +1171,7 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
                           Container(
                             padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
                             decoration:BoxDecoration(color:PernitColors.primary.withValues(alpha:.08),borderRadius:BorderRadius.circular(10)),
-                            child:Text('${_percentText(percentage)}%',textDirection:TextDirection.ltr,
+                            child:Text('$percentage%',textDirection:TextDirection.ltr,
                               style:TextStyle(color:PernitColors.primary,fontWeight:FontWeight.bold)),
                           ),
                         ]),
@@ -1183,7 +1180,7 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
                   );
                 }),
                 if(!editable) Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(
-                  l10n.catalogFormulaTotal(_percentText(_total)),
+                  l10n.catalogFormulaTotal('${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}'),
                   style:Theme.of(context).textTheme.titleMedium,
                 )),
                 if (formula != null) ...[
@@ -1197,10 +1194,10 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
               ? Material(color:Colors.white,elevation:8,child:SafeArea(
                   minimum:const EdgeInsets.fromLTRB(16,10,16,12),
                   child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    Row(children:[
-                      Expanded(child:Text(l10n.catalogFormulaTotal(_percentText(_total)),style:Theme.of(context).textTheme.titleMedium)),
-                      Text('${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}',style:Theme.of(context).textTheme.bodyMedium),
-                    ]),
+                    Text(
+                      l10n.catalogFormulaTotal('${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height:10),
                     OutlinedButton.icon(
                       key:const ValueKey('formula-add-ingredient'),
@@ -1230,10 +1227,6 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
     }
     if (materialIds.toSet().length != materialIds.length) {
       PernitFeedback.warning(context, l10n.catalogFormulaDuplicateMaterial);
-      return;
-    }
-    if ((_total - 100).abs() >= 0.001) {
-      PernitFeedback.warning(context, l10n.catalogFormulaTotalRequired);
       return;
     }
     final ok = await context.read<FormulaFormCubit>().save(
@@ -1477,11 +1470,6 @@ class _EmptyState extends StatelessWidget {
 
 String? Function(String?) _required(AppLocalizations l10n) =>
     (value) => value?.trim().isEmpty ?? true ? l10n.commonFieldRequired : null;
-
-String? Function(String?) _positive(AppLocalizations l10n) =>
-    (value) => (double.tryParse(value?.trim() ?? '') ?? 0) <= 0
-    ? l10n.catalogFormInvalid
-    : null;
 
 CatalogLookup _fromRelation(RelationDisplay? relation, int id) => CatalogLookup(
   id: id,

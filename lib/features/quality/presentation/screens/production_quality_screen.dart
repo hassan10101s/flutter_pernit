@@ -1,4 +1,3 @@
-import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -85,10 +84,8 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
         }
 
         final pendingBatches = _pendingSampleBatches(state);
-        final pendingSampleCount = pendingBatches.isNotEmpty
-            ? pendingBatches.length
-            : _pendingSampleOrders(state).length;
-        final pendingDecisionCount = _pendingDecisionSamples(state).length;
+        final pendingSampleCount = pendingBatches.length;
+        final pendingDecisionCount = _pendingDecisionBatches(state).length;
 
         return ColoredBox(
           color: PernitColors.background,
@@ -149,51 +146,19 @@ class _ProductionQualityViewState extends State<_ProductionQualityView> {
   }
 }
 
-List<ProductionOrderLookup> _pendingSampleOrders(ProductionQualityState state) {
-  final sampledOrderIds = state.samples
-      .map((sample) => sample.productionOrderId)
-      .toSet();
-  return state.productionOrders
-      .where((order) => _orderCanNeedSample(order))
-      .where((order) => !sampledOrderIds.contains(order.id))
-      .toList(growable: false);
-}
-
-/// الدفعات الفعلية التي لم يُؤخذ لها عينة بعد (العينة تُنشأ لأمرها).
 List<ProductionQualityBatch> _pendingSampleBatches(
   ProductionQualityState state,
 ) {
-  final sampledOrderIds = state.samples
-      .map((sample) => sample.productionOrderId)
-      .toSet();
   return state.productionBatches
-      .where((batch) => !sampledOrderIds.contains(batch.productionOrderId))
+      .where((batch) => batch.sampleStatus == 'needs_sample')
       .toList(growable: false);
 }
 
-bool _orderCanNeedSample(ProductionOrderLookup order) {
-  final status = order.status?.trim().toLowerCase();
-  return status != 'cancelled';
-}
-
-List<ProductionLabSample> _pendingDecisionSamples(
+List<ProductionQualityBatch> _pendingDecisionBatches(
   ProductionQualityState state,
 ) {
-  final decidedOrderCodes = state.checks
-      .map((check) => check.productionOrderCode?.trim())
-      .whereType<String>()
-      .where((code) => code.isNotEmpty)
-      .toSet();
-  return state.samples
-      .where((sample) {
-        if (sample.status != 'completed') {
-          return false;
-        }
-        final code = sample.productionOrderCode?.trim();
-        return code == null ||
-            code.isEmpty ||
-            !decidedOrderCodes.contains(code);
-      })
+  return state.productionBatches
+      .where((batch) => batch.sampleStatus == 'completed')
       .toList(growable: false);
 }
 
@@ -237,7 +202,6 @@ class _SamplesTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProductionQualityCubit>();
-    final pendingOrders = _pendingSampleOrders(state);
     final pendingBatches = _pendingSampleBatches(state);
     final sampledCount = state.samples.length;
 
@@ -252,7 +216,7 @@ class _SamplesTab extends StatelessWidget {
         children: [
           _SampleFilterBar(
             selected: selectedFilter,
-            needsSampleCount: pendingOrders.length,
+            needsSampleCount: pendingBatches.length,
             sampledCount: sampledCount,
             onSelected: onFilterChanged,
           ),
@@ -271,26 +235,11 @@ class _SamplesTab extends StatelessWidget {
                       ? null
                       : () => cubit.createSample(
                           productionOrderId: batch.productionOrderId,
+                          finishedGoodsBatchId: batch.id,
                         ),
                 )
-            else if (pendingOrders.isEmpty)
-              _EmptyState(message: l10n.prodQualityNoBatchesNeedSample)
             else
-              for (final order in pendingOrders)
-                _PendingSampleOrderCard(
-                  order: order,
-                  isLoading:
-                      state.isCreatingSample &&
-                      state.creatingSampleOrderId == order.id,
-                  onCreateSample:
-                      state.isCreatingSample ||
-                          !_hasPermission(Permissions.addLabSampleOfProduct)
-                      ? null
-                      : () => _showCreateSampleSheet(
-                          context,
-                          initialOrder: order,
-                        ),
-                )
+              _EmptyState(message: l10n.prodQualityNoBatchesNeedSample)
           else if (state.samples.isEmpty)
             _EmptyState(message: l10n.prodQualitySamplesEmpty)
           else ...[
@@ -309,6 +258,17 @@ class _SamplesTab extends StatelessWidget {
             for (final sample in state.samples)
               _SampleCard(
                 sample: sample,
+                onRecordResult:
+                    sample.status == 'pending' &&
+                        (_hasPermission(Permissions.addLabResultProduct) ||
+                            _hasPermission(
+                              Permissions.addPhysicalLabResultProduct,
+                            ))
+                    ? () => _showProductionResultSheet(
+                        context,
+                        initialSample: sample,
+                      )
+                    : null,
                 onComplete:
                     sample.status == 'pending' &&
                         _hasPermission(Permissions.changeLabSampleOfProduct)
@@ -494,111 +454,6 @@ class _PendingBatchCard extends StatelessWidget {
   }
 }
 
-class _PendingSampleOrderCard extends StatelessWidget {
-  final ProductionOrderLookup order;
-  final bool isLoading;
-  final VoidCallback? onCreateSample;
-
-  const _PendingSampleOrderCard({
-    required this.order,
-    required this.isLoading,
-    required this.onCreateSample,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      margin: EdgeInsets.only(bottom: 10.h),
-      padding: EdgeInsets.all(12.r),
-      decoration: BoxDecoration(
-        color: PernitColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: PernitColors.borderMuted),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.pending_actions_outlined,
-                color: PernitColors.primary,
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    order.orderNo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ),
-              _ProductionOrderStatusBadge(status: order.status),
-            ],
-          ),
-          if (order.formulaName != null && order.formulaName!.isNotEmpty) ...[
-            SizedBox(height: 6.h),
-            Text(
-              order.formulaName!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
-            ),
-          ],
-          if (order.totalTons != null && order.totalTons!.isNotEmpty) ...[
-            SizedBox(height: 6.h),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                '${order.totalTons} t',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
-              ),
-            ),
-          ],
-          SizedBox(height: 10.h),
-          PernitButton(
-            label: l10n.prodQualityCreateSampleAction,
-            icon: Icons.colorize_outlined,
-            isLoading: isLoading,
-            onPressed: isLoading ? null : onCreateSample,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProductionOrderStatusBadge extends StatelessWidget {
-  final String? status;
-
-  const _ProductionOrderStatusBadge({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final label = status?.trim();
-    if (label == null || label.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final tone = switch (label) {
-      'completed' || 'in_progress' => PernitStatusBadgeTone.success,
-      'cancelled' => PernitStatusBadgeTone.danger,
-      _ => PernitStatusBadgeTone.pending,
-    };
-    return PernitStatusBadge(
-      label: orderStatusLabel(AppLocalizations.of(context)!, label),
-      tone: tone,
-    );
-  }
-}
-
 class _ResultsTab extends StatelessWidget {
   final ProductionQualityState state;
 
@@ -653,34 +508,41 @@ class _ResultsTab extends StatelessWidget {
     );
   }
 
-  void _showCreateResultSheet(BuildContext context) {
-    // الورقة تُبنى بسياق مسار جديد خارج شجرة BlocProvider، لذا نمرّر
-    // الكيوبت نفسه صراحة بدل قراءته من سياق الورقة (وإلا ProviderNotFound).
-    final cubit = context.read<ProductionQualityCubit>();
-    final currentSamples = cubit.state.samples;
+  void _showCreateResultSheet(BuildContext context) =>
+      _showProductionResultSheet(context);
+}
 
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: PernitColors.surface,
-      builder: (_) => BlocProvider.value(
-        value: cubit,
-        child: CreateResultSheet(
-          loadedSamples: currentSamples,
-          onCreated: (sampleId, parameterId, isPhysical, value) {
-            if (!context.mounted) return;
-            cubit.createResult(
-              sampleId: sampleId,
-              parameterId: parameterId,
-              isPhysical: isPhysical,
-              value: value,
-            );
-          },
-        ),
+void _showProductionResultSheet(
+  BuildContext context, {
+  ProductionLabSample? initialSample,
+}) {
+  // الورقة تُبنى بسياق مسار جديد خارج شجرة BlocProvider، لذا نمرّر
+  // الكيوبت نفسه صراحة بدل قراءته من سياق الورقة (وإلا ProviderNotFound).
+  final cubit = context.read<ProductionQualityCubit>();
+  final currentSamples = cubit.state.samples;
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: PernitColors.surface,
+    builder: (_) => BlocProvider.value(
+      value: cubit,
+      child: CreateResultSheet(
+        loadedSamples: currentSamples,
+        initialSample: initialSample,
+        onCreated: (sampleId, parameterId, isPhysical, value) {
+          if (!context.mounted) return;
+          cubit.createResult(
+            sampleId: sampleId,
+            parameterId: parameterId,
+            isPhysical: isPhysical,
+            value: value,
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ChecksTab extends StatelessWidget {
@@ -702,7 +564,7 @@ class _ChecksTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProductionQualityCubit>();
-    final pendingSamples = _pendingDecisionSamples(state);
+    final pendingSamples = _pendingDecisionBatches(state);
     final visibleChecks = selectedStatusFilter == _DecisionStatusFilter.all
         ? state.checks
         : state.checks
@@ -732,8 +594,8 @@ class _ChecksTab extends StatelessWidget {
             if (pendingSamples.isEmpty)
               _EmptyState(message: l10n.prodQualityPendingDecisionsEmpty)
             else
-              for (final sample in pendingSamples)
-                _PendingDecisionSampleCard(sample: sample)
+              for (final batch in pendingSamples)
+                _PendingDecisionBatchCard(batch: batch)
           else if (state.checks.isEmpty)
             _EmptyState(message: l10n.prodQualityChecksEmpty)
           else ...[
@@ -864,10 +726,10 @@ class _DecisionStatusFilterField extends StatelessWidget {
   }
 }
 
-class _PendingDecisionSampleCard extends StatelessWidget {
-  final ProductionLabSample sample;
+class _PendingDecisionBatchCard extends StatelessWidget {
+  final ProductionQualityBatch batch;
 
-  const _PendingDecisionSampleCard({required this.sample});
+  const _PendingDecisionBatchCard({required this.batch});
 
   @override
   Widget build(BuildContext context) {
@@ -894,15 +756,14 @@ class _PendingDecisionSampleCard extends StatelessWidget {
                 child: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Text(
-                    sample.productionOrderCode ??
-                        l10n.entryIdPrefix(sample.id.toString()),
+                    batch.batchCode,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
               ),
-              _StatusBadge(status: sample.status, l10n: l10n),
+              _StatusBadge(status: "completed", l10n: l10n),
             ],
           ),
           SizedBox(height: 8.h),
@@ -912,26 +773,24 @@ class _PendingDecisionSampleCard extends StatelessWidget {
               context,
             ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
           ),
-          if (sample.quantityTaken != null) ...[
-            SizedBox(height: 6.h),
-            Text(
-              '${l10n.prodQualityQuantityTaken}: ${sample.quantityTaken}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
-            ),
-          ],
+          if (batch.productName != null) Text(batch.productName!),
+          if (batch.productionOrderCode != null)
+            Text(batch.productionOrderCode!),
           SizedBox(height: 10.h),
           PernitButton(
             label: l10n.qualityOpenWorkspace,
             icon: Icons.fact_check_outlined,
-            onPressed: sample.productionOrderId <= 0
+            onPressed: batch.productionOrderId <= 0
                 ? null
-                : () => Navigator.pushNamed(
-                    context,
-                    Routes.productQualityWorkspace,
-                    arguments: sample.productionOrderId,
-                  ),
+                : () async {
+                    final cubit = context.read<ProductionQualityCubit>();
+                    await Navigator.pushNamed(
+                      context,
+                      Routes.productQualityWorkspace,
+                      arguments: batch.productionOrderId,
+                    );
+                    if (context.mounted) await cubit.loadSampleQueue();
+                  },
           ),
         ],
       ),
@@ -942,8 +801,13 @@ class _PendingDecisionSampleCard extends StatelessWidget {
 class _SampleCard extends StatelessWidget {
   final ProductionLabSample sample;
   final VoidCallback? onComplete;
+  final VoidCallback? onRecordResult;
 
-  const _SampleCard({required this.sample, this.onComplete});
+  const _SampleCard({
+    required this.sample,
+    this.onComplete,
+    this.onRecordResult,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -964,7 +828,8 @@ class _SampleCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  sample.productionOrderCode ??
+                  sample.batchCode ??
+                      sample.productionOrderCode ??
                       l10n.entryIdPrefix(sample.id.toString()),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
@@ -979,6 +844,14 @@ class _SampleCard extends StatelessWidget {
               style: Theme.of(
                 context,
               ).textTheme.bodySmall?.copyWith(color: PernitColors.textMuted),
+            ),
+          ],
+          if (onRecordResult != null) ...[
+            SizedBox(height: 10.h),
+            PernitButton(
+              label: l10n.prodQualityCreateResult,
+              icon: Icons.science_outlined,
+              onPressed: onRecordResult,
             ),
           ],
           if (onComplete != null) ...[
@@ -1210,6 +1083,7 @@ bool _hasPermission(String permission) {
 
 class CreateResultSheet extends StatefulWidget {
   final List<ProductionLabSample> loadedSamples;
+  final ProductionLabSample? initialSample;
   final void Function(
     int sampleId,
     int parameterId,
@@ -1221,6 +1095,7 @@ class CreateResultSheet extends StatefulWidget {
   const CreateResultSheet({
     super.key,
     required this.loadedSamples,
+    this.initialSample,
     required this.onCreated,
   });
 
@@ -1240,22 +1115,55 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
   bool _isResolvingProduct = false;
 
   @override
+  void initState() {
+    super.initState();
+    final sample = widget.initialSample;
+    if (sample != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _onSampleSelected(
+            PernitLookupItem<int>(
+              value: sample.id,
+              label:
+                  sample.batchCode ??
+                  sample.productionOrderCode ??
+                  '#${sample.id}',
+            ),
+          );
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _valueController.dispose();
     super.dispose();
   }
 
   Future<List<PernitLookupItem<int>>> _fetchSamples(String query) async {
-    final filtered = widget.loadedSamples.where((s) {
+    final cubit = context.read<ProductionQualityCubit>();
+    if (widget.initialSample == null) {
+      while (cubit.state.samplesHasMore && !cubit.state.isLoadingSamples) {
+        final previousPage = cubit.state.samplesPage;
+        await cubit.loadMoreSamples();
+        if (cubit.state.samplesPage <= previousPage) break;
+      }
+    }
+    final loaded = cubit.state.samples.isEmpty
+        ? widget.loadedSamples
+        : cubit.state.samples;
+    final filtered = loaded.where((s) {
       if (s.status != 'pending') return false;
-      final code = s.productionOrderCode ?? '';
+      final code =
+          '${s.batchCode ?? ""} ${s.productionOrderCode ?? ""} #${s.id}';
       return code.toLowerCase().contains(query.toLowerCase());
     }).toList();
     return filtered
         .map(
           (s) => PernitLookupItem<int>(
             value: s.id,
-            label: s.productionOrderCode ?? '#${s.id}',
+            label: s.batchCode ?? s.productionOrderCode ?? '#${s.id}',
             subtitle:
                 '${s.status} | ${s.createdAt.toString().substring(0, 10)}',
           ),
@@ -1289,9 +1197,14 @@ class _CreateResultSheetState extends State<CreateResultSheet> {
 
   void _onSampleSelected(PernitLookupItem<int> item) async {
     final requestId = ++_sampleResolveRequestId;
-    final sample = widget.loadedSamples
-        .where((s) => s.id == item.value)
-        .firstOrNull;
+    final sample =
+        context
+            .read<ProductionQualityCubit>()
+            .state
+            .samples
+            .where((s) => s.id == item.value)
+            .firstOrNull ??
+        widget.loadedSamples.where((s) => s.id == item.value).firstOrNull;
 
     setState(() {
       _selectedSampleId = item.value;

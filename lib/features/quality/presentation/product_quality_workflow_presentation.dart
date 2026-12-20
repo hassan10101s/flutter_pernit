@@ -84,7 +84,7 @@ class ProductQualityWorkflowCubit
     final workspace = state.workspace;
     if (workspace == null) return false;
     safeEmit(ProductQualityWorkflowSubmitting(workspace: workspace));
-    final current = workspace.currentDecision;
+    final current = workspace.isRevision ? workspace.currentDecision : null;
     final result = current == null
         ? await _repository.createDecision(draft)
         : await _repository.reviseDecision(
@@ -461,7 +461,12 @@ class _BatchCard extends StatelessWidget {
                   ),
                 ),
                 PernitStatusBadge(
-                  label: batch.qcStatus,
+                  label: switch (batch.qcStatus) {
+                    'pending' => l10n.entryPendingFilter,
+                    'passed' || 'accepted' => l10n.prodQualityStatusAccepted,
+                    'rejected' => l10n.prodQualityStatusRejected,
+                    _ => batch.qcStatus,
+                  },
                   tone: batch.qcStatus == 'passed'
                       ? PernitStatusBadgeTone.success
                       : batch.qcStatus == 'rejected'
@@ -579,9 +584,10 @@ class _DecisionFormState extends State<_DecisionForm> {
   }
 
   void _resetValues() {
-    _overallDecision =
-        widget.workspace.currentDecision?.overallDecision ?? 'accepted';
-    final isRevision = widget.workspace.currentDecision != null;
+    final isRevision = widget.workspace.isRevision;
+    _overallDecision = isRevision
+        ? widget.workspace.currentDecision!.overallDecision
+        : 'accepted';
     _exclusions.clear();
     _values
       ..clear()
@@ -590,7 +596,7 @@ class _DecisionFormState extends State<_DecisionForm> {
             .where(
               (batch) => isRevision
                   ? batch.revisableBags > 0
-                  : batch.undecidedBags > 0,
+                  : widget.workspace.readyBatches.contains(batch),
             )
             .map(
               (batch) => MapEntry(
@@ -627,7 +633,7 @@ class _DecisionFormState extends State<_DecisionForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.workspace.currentDecision == null
+              !widget.workspace.isRevision
                   ? l10n.qualityCreateDecision
                   : l10n.qualityReviseDecision,
               style: Theme.of(context).textTheme.titleMedium,
@@ -658,7 +664,7 @@ class _DecisionFormState extends State<_DecisionForm> {
                   labelText: l10n.qualityOverallDecision,
                 ),
                 items: _decisionItems(l10n),
-                onChanged: canSave && widget.workspace.currentDecision == null
+                onChanged: canSave && !widget.workspace.isRevision
                     ? (value) => setState(() => _overallDecision = value!)
                     : null,
               ),
@@ -673,7 +679,7 @@ class _DecisionFormState extends State<_DecisionForm> {
                   ),
                 ],
               SizedBox(height: 12.h),
-              for (final sample in widget.workspace.samples.where(
+              for (final sample in _relevantSamples.where(
                 (s) => s.status == 'pending',
               ))
                 TextFormField(
@@ -694,7 +700,7 @@ class _DecisionFormState extends State<_DecisionForm> {
               ),
               SizedBox(height: 16.h),
               PernitButton(
-                label: widget.workspace.currentDecision == null
+                label: !widget.workspace.isRevision
                     ? l10n.qualityCreateDecision
                     : l10n.qualityReviseDecision,
                 icon: Icons.save_outlined,
@@ -707,28 +713,40 @@ class _DecisionFormState extends State<_DecisionForm> {
     );
   }
 
+  Iterable<QualitySampleSnapshot> get _relevantSamples {
+    final selected = widget.workspace.samples.where(
+      (sample) => sample.batchId != null && _values.containsKey(sample.batchId),
+    );
+    if (selected.isNotEmpty) return selected;
+    if (widget.workspace.batches.length == 1) {
+      return widget.workspace.samples.where((sample) => sample.batchId == null);
+    }
+    return selected;
+  }
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
-    if (widget.workspace.samples.any(
+    if (_relevantSamples.any(
       (s) => s.status == 'pending' && (_exclusions[s.id] ?? '').isEmpty,
     )) {
       PernitFeedback.warning(context, l10n.prodPending);
       return;
     }
-    final hasOutOfSpec = widget.workspace.samples.any(
-      (sample) => sample.hasOutOfSpec,
-    );
+    final relevantSamples = _relevantSamples;
     final drafts = _values.values.map((item) => item.toDraft()).toList();
     final valid =
         drafts.every((draft) => draft.isValid) &&
-        (!hasOutOfSpec ||
-            drafts
-                .where(
-                  (draft) =>
-                      draft.acceptedBags > 0 ||
-                      draft.lineDecision == 'accepted',
-                )
-                .every((draft) => draft.overrideReason.trim().isNotEmpty));
+        drafts.every(
+          (draft) =>
+              !(draft.acceptedBags > 0 || draft.lineDecision == 'accepted') ||
+              !relevantSamples.any(
+                (sample) =>
+                    sample.isCompleted &&
+                    sample.hasOutOfSpec &&
+                    (sample.batchId == null || sample.batchId == draft.batchId),
+              ) ||
+              draft.overrideReason.trim().isNotEmpty,
+        );
     if (!valid) {
       PernitFeedback.warning(context, l10n.qualityDecisionValidation);
       return;

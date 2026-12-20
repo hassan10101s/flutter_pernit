@@ -77,6 +77,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('both batches remain visible after an order-level sample', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    expect(find.text('BATCH-20'), findsOneWidget);
+    expect(find.text('BATCH-500'), findsOneWidget);
+  });
+
   testWidgets('create-result sheet opens without ProviderNotFound', (
     tester,
   ) async {
@@ -124,8 +132,10 @@ class _FakeRepo implements ProductionQualityRepository {
     required int page,
   }) async => ApiFailure(_failure);
   @override
-  Future<ApiResult<ProductionLabSample>> createSample(int id) async =>
-      ApiFailure(_failure);
+  Future<ApiResult<ProductionLabSample>> createSample(
+    int id, {
+    int? finishedGoodsBatchId,
+  }) async => ApiFailure(_failure);
   @override
   Future<ApiResult<ProductionLabSample>> completeSample(int id) async =>
       ApiFailure(_failure);
@@ -178,8 +188,10 @@ class _FakeLoadSamples extends LoadProductionLabSamplesUseCase {
 class _FakeCreateSample extends CreateProductionLabSampleUseCase {
   _FakeCreateSample() : super(_FakeRepo());
   @override
-  Future<ApiResult<ProductionLabSample>> call(int productionOrderId) async =>
-      ApiFailure(_failure);
+  Future<ApiResult<ProductionLabSample>> call(
+    int productionOrderId, {
+    int? finishedGoodsBatchId,
+  }) async => ApiFailure(_failure);
 }
 
 class _FakeCompleteSample extends CompleteProductionLabSampleUseCase {
@@ -254,5 +266,20 @@ class _FakeLoadBatches extends LoadPendingProductionBatchesUseCase {
   _FakeLoadBatches() : super(_FakeRepo());
   @override
   Future<ApiResult<List<ProductionQualityBatch>>> call() async =>
-      ApiSuccess([]);
+      const ApiSuccess([
+        ProductionQualityBatch(
+          id: 2,
+          batchCode: 'BATCH-20',
+          productionOrderId: 10,
+          totalBags: 20,
+          qcStatus: 'pending',
+        ),
+        ProductionQualityBatch(
+          id: 3,
+          batchCode: 'BATCH-500',
+          productionOrderId: 10,
+          totalBags: 500,
+          qcStatus: 'pending',
+        ),
+      ]);
 }

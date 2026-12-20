@@ -241,23 +241,29 @@ class DioRawMaterialEntryRemoteDataSource
   Future<List<LookupOptionModel>> fetchPurchaseOrderDetails({
     String? search,
   }) async {
-    final response = await _dio.get<dynamic>(
-      ApiConstants.purchaseOrderDetails,
-      queryParameters: {
-        ..._lookupQuery(search, ordering: 'raw_material__name'),
-        'purchase_order_is_closed': false,
-      },
-    );
-
-    final options = _modelsFromPayload(
-      response.data,
-      LookupOptionModel.purchaseOrderDetail,
-    );
-
-    return [
-      for (final option in options)
-        if (_hasRemainingQuantity(option)) option,
-    ];
+    final details = <LookupOptionModel>[];
+    var page = 1;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.purchaseOrderDetails,
+        queryParameters: {
+          ..._lookupQuery(search, ordering: '-created_at,-id'),
+          'purchase_order_is_closed': false,
+          'available_for_receiving': true,
+          'page': page,
+        },
+      );
+      final payload = pageFromPayload(response.data);
+      details.addAll(
+        payload.items
+            .map(LookupOptionModel.purchaseOrderDetail)
+            .where(_hasRemainingQuantity),
+      );
+      if (!payload.hasMore) {
+        return details;
+      }
+      page += 1;
+    }
   }
 
   bool _hasRemainingQuantity(LookupOption option) {
@@ -687,7 +693,10 @@ class DioRawMaterialEntryRemoteDataSource
     ProductionFinishedGoodsReceiveDraft draft,
   ) async {
     await _dio.post<dynamic>(
-      ApiConstants.productionOrderAction(draft.productionOrderId,'receive-bulk'),
+      ApiConstants.productionOrderAction(
+        draft.productionOrderId,
+        'receive-bulk',
+      ),
       data: {
         'accepted_quantity': draft.acceptedQuantity.toString(),
         'rejected_quantity': '0',

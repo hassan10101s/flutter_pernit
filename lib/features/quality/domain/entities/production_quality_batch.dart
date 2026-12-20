@@ -9,6 +9,7 @@ class ProductionQualityBatch extends Equatable {
   final String? productName;
   final int totalBags;
   final String qcStatus;
+  final String sampleStatus;
 
   const ProductionQualityBatch({
     required this.id,
@@ -18,6 +19,7 @@ class ProductionQualityBatch extends Equatable {
     this.productName,
     this.totalBags = 0,
     required this.qcStatus,
+    this.sampleStatus = "needs_sample",
   });
 
   @override
@@ -29,5 +31,6 @@ class ProductionQualityBatch extends Equatable {
     productName,
     totalBags,
     qcStatus,
+    sampleStatus,
   ];
 }

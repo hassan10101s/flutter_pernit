@@ -9,7 +9,10 @@ import '../entities/production_quality_check.dart';
 abstract class ProductionQualityRepository {
   Future<ApiResult<ProductionLabSamplePage>> loadSamples({required int page});
 
-  Future<ApiResult<ProductionLabSample>> createSample(int productionOrderId);
+  Future<ApiResult<ProductionLabSample>> createSample(
+    int productionOrderId, {
+    int? finishedGoodsBatchId,
+  });
 
   Future<ApiResult<ProductionLabSample>> completeSample(int sampleId);
 

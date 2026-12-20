@@ -128,6 +128,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get externalInvoiceLabel => 'External invoice';
 
   @override
+  String get saleInvoiceFinishedSource => 'Finished goods dispatch';
+
+  @override
   String get saleInvoiceBulkSource => 'Bulk raw-material sale';
 
   @override
@@ -306,6 +309,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failureUnauthorized => 'The username or password is incorrect.';
+
+  @override
+  String get productionExpired => 'Expired';
 
   @override
   String get failureSessionExpired =>
@@ -2245,12 +2251,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String catalogFormulaTotal(String total) {
-    return 'Total: $total%';
+    return 'Total: $total';
   }
-
-  @override
-  String get catalogFormulaTotalRequired =>
-      'Ingredient percentages must total exactly 100%.';
 
   @override
   String get catalogFormulaDuplicateMaterial =>

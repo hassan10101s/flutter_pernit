@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/helpers/display_decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/permissions.dart';
 import '../../../../core/di/dependency_injection.dart';
@@ -79,27 +81,24 @@ class _SalesDetailTile extends StatelessWidget {
     final cubit = context.read<SalesDetailCubit>();
     return EntityCard(
       title: detail.productName,
-      subtitle: '${l10n.salesOrderDetailQuantity}: ${detail.quantity}',
+      subtitle:
+          '${l10n.salesOrderDetailQuantity}: ${displayCompactDecimal(detail.quantity)} ${l10n.ton}',
       leading: Icons.inventory_outlined,
       footer: [
-SmallInfo(
-          '${l10n.salesOrderLoadedQuantity}: ${detail.loadedQuantity}',
+        SmallInfo(
+          '${l10n.salesOrderLoadedQuantity}: ${displayCompactDecimal(detail.loadedQuantity)} ${l10n.ton}',
         ),
         if (detail.priceUnit != null)
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: SmallInfo(detail.priceUnit!),
+          SmallInfo(
+            '${l10n.salesInvoiceUnitPrice}: ${displayCompactDecimal(detail.priceUnit!)}',
           ),
       ],
       trailing: [
         if (hasPermission(Permissions.changeSalesOrderDetail))
           PernitActionIconButton(
             tooltip: l10n.screenEditAction,
-            onPressed: () => showSalesDetailSheet(
-              context,
-              orderId: orderId,
-              detail: detail,
-            ),
+            onPressed: () =>
+                showSalesDetailSheet(context, orderId: orderId, detail: detail),
             icon: Icons.edit_outlined,
           ),
         if (hasPermission(Permissions.deleteSalesOrderDetail))

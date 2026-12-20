@@ -21,6 +21,7 @@ class ProductionWorkflowOrder extends Equatable {
   final int warehouseId;
   final String warehouseName;
   final String plannedQuantityKg;
+  final String? plannedMaterialConsumptionKg;
   final String acceptedTons;
   final String rejectedTons;
   final String heldTons;
@@ -51,6 +52,7 @@ class ProductionWorkflowOrder extends Equatable {
     required this.warehouseId,
     required this.warehouseName,
     required this.plannedQuantityKg,
+    this.plannedMaterialConsumptionKg,
     this.acceptedTons = '0',
     this.rejectedTons = '0',
     this.heldTons = '0',
@@ -89,6 +91,7 @@ class ProductionWorkflowOrder extends Equatable {
     warehouseId,
     warehouseName,
     plannedQuantityKg,
+    plannedMaterialConsumptionKg,
     acceptedTons,
     rejectedTons,
     heldTons,

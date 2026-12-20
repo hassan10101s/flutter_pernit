@@ -3,6 +3,8 @@ import 'package:equatable/equatable.dart';
 class ProductionLabSample extends Equatable {
   final int id;
   final int productionOrderId;
+  final int? finishedGoodsBatchId;
+  final String? batchCode;
   final String? productionOrderCode;
   final String? quantityTaken;
   final String status;
@@ -14,6 +16,8 @@ class ProductionLabSample extends Equatable {
   const ProductionLabSample({
     required this.id,
     required this.productionOrderId,
+    this.finishedGoodsBatchId,
+    this.batchCode,
     this.productionOrderCode,
     this.quantityTaken,
     required this.status,
@@ -27,6 +31,8 @@ class ProductionLabSample extends Equatable {
   List<Object?> get props => [
     id,
     productionOrderId,
+    finishedGoodsBatchId,
+    batchCode,
     productionOrderCode,
     quantityTaken,
     status,

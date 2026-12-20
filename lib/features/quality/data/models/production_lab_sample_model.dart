@@ -3,6 +3,8 @@ import '../../domain/entities/production_lab_sample.dart';
 class ProductionLabSampleModel {
   final int id;
   final int productionOrderId;
+  final int? finishedGoodsBatchId;
+  final String? batchCode;
   final String? productionOrderCode;
   final String? quantityTaken;
   final String status;
@@ -14,6 +16,8 @@ class ProductionLabSampleModel {
   const ProductionLabSampleModel({
     required this.id,
     required this.productionOrderId,
+    this.finishedGoodsBatchId,
+    this.batchCode,
     this.productionOrderCode,
     this.quantityTaken,
     required this.status,
@@ -52,6 +56,8 @@ class ProductionLabSampleModel {
     return ProductionLabSampleModel(
       id: (json['id'] as num).toInt(),
       productionOrderId: orderId,
+      finishedGoodsBatchId: (json["finished_goods_batch"] as num?)?.toInt(),
+      batchCode: json["batch_code"] as String?,
       productionOrderCode: orderCode,
       quantityTaken: json['quantity_taken'] as String?,
       status: json['status'] as String? ?? 'pending',
@@ -69,6 +75,8 @@ class ProductionLabSampleModel {
     return ProductionLabSample(
       id: id,
       productionOrderId: productionOrderId,
+      finishedGoodsBatchId: finishedGoodsBatchId,
+      batchCode: batchCode,
       productionOrderCode: productionOrderCode,
       quantityTaken: quantityTaken,
       status: status,

@@ -151,8 +151,8 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     switch (result) {
       case ApiSuccess<List<ProductionQualityBatch>>(:final data):
         safeEmit(_loaded(productionBatches: data));
-      case ApiFailure<List<ProductionQualityBatch>>():
-        break;
+      case ApiFailure<List<ProductionQualityBatch>>(failure: final failure):
+        _emitError(failure);
     }
   }
 
@@ -195,7 +195,10 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     }
   }
 
-  Future<bool> createSample({required int productionOrderId}) async {
+  Future<bool> createSample({
+    required int productionOrderId,
+    int? finishedGoodsBatchId,
+  }) async {
     safeEmit(
       ProductionQualityCreating(
         samples: state.samples,
@@ -214,10 +217,14 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         productionBatches: state.productionBatches,
         isCreatingSample: true,
         creatingSampleOrderId: productionOrderId,
+        analysisParameters: state.analysisParameters,
       ),
     );
 
-    final result = await _createSample(productionOrderId);
+    final result = await _createSample(
+      productionOrderId,
+      finishedGoodsBatchId: finishedGoodsBatchId,
+    );
     switch (result) {
       case ApiSuccess<ProductionLabSample>():
         await loadSampleQueue();
@@ -253,6 +260,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     switch (result) {
       case ApiSuccess<ProductionLabSample>():
         await loadSamples();
+        await _loadBatchesIntoState();
         return true;
       case ApiFailure<ProductionLabSample>(failure: final failure):
         _emitError(failure);
@@ -341,6 +349,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
         productionOrders: state.productionOrders,
         productionBatches: state.productionBatches,
         isCreatingResult: true,
+        analysisParameters: state.analysisParameters,
       ),
     );
 
@@ -439,6 +448,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
             checksHasMore: page.hasMore,
           ),
         );
+        await _loadBatchesIntoState();
       case ApiFailure<ProductionQualityCheckPage>(failure: final failure):
         _emitError(failure);
     }

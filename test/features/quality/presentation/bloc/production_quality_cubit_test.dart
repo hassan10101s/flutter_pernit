@@ -665,8 +665,9 @@ class _FakeProductionQualityRepository implements ProductionQualityRepository {
 
   @override
   Future<ApiResult<ProductionLabSample>> createSample(
-    int productionOrderId,
-  ) async {
+    int productionOrderId, {
+    int? finishedGoodsBatchId,
+  }) async {
     return ApiFailure(
       const Failure(code: FailureCode.unknown, messageKey: 'failureUnknown'),
     );
@@ -772,7 +773,10 @@ class _FakeCreateSample extends CreateProductionLabSampleUseCase {
   );
 
   @override
-  Future<ApiResult<ProductionLabSample>> call(int productionOrderId) async {
+  Future<ApiResult<ProductionLabSample>> call(
+    int productionOrderId, {
+    int? finishedGoodsBatchId,
+  }) async {
     return result;
   }
 }

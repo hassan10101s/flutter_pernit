@@ -305,6 +305,8 @@ class _InvoiceHeader extends StatelessWidget {
                     ? l10n.externalInvoiceLabel
                     : invoice.sourceType == 'raw_material_sale'
                     ? l10n.saleInvoiceBulkSource
+                    : invoice.sourceType == 'finished_goods_loading'
+                    ? l10n.saleInvoiceFinishedSource
                     : invoice.sourceType!,
               ),
             if (invoice.externalReference case final reference?)
@@ -356,25 +358,26 @@ class _InvoiceLineCard extends StatelessWidget {
             SizedBox(height: 8.h),
             _InvoiceFact(
               label: l10n.salesInvoiceQuantityTons,
-              value: line.quantityTons,
+              value: displayCompactDecimal(line.quantityTons),
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceUnitPrice,
               value: line.unitPrice == null
                   ? l10n.salesInvoiceNotPriced
-                  : '${displayDecimal(line.unitPrice!)} $currencyCode',
+                  : '${displayCompactDecimal(line.unitPrice!)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineNet,
-              value: '${displayDecimal(line.netAmount)} $currencyCode',
+              value: '${displayCompactDecimal(line.netAmount)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineDiscount,
-              value: '${displayDecimal(line.discountAmount)} $currencyCode',
+              value:
+                  '${displayCompactDecimal(line.discountAmount)} $currencyCode',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceLineTax,
-              value: '${displayDecimal(line.taxAmount)} $currencyCode',
+              value: '${displayCompactDecimal(line.taxAmount)} $currencyCode',
             ),
           ],
         ),
@@ -407,59 +410,62 @@ class _InvoiceTotals extends StatelessWidget {
             _InvoiceFact(
               label: l10n.salesInvoiceSubtotal,
               value:
-                  '${displayDecimal(invoice.totalAmount)} ${invoice.currencyCode}',
+                  '${displayCompactDecimal(invoice.totalAmount)} ${invoice.currencyCode}',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceDiscount,
               value:
-                  '${displayDecimal(invoice.discountAmount)} ${invoice.currencyCode} '
-                  '(${invoice.discountPercentage}%)',
+                  '${displayCompactDecimal(invoice.discountAmount)} ${invoice.currencyCode} '
+                  '(${displayCompactDecimal(invoice.discountPercentage)}%)',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceTax,
               value:
-                  '${displayDecimal(invoice.taxAmount)} ${invoice.currencyCode} '
-                  '(${invoice.taxPercentage}%)',
+                  '${displayCompactDecimal(invoice.taxAmount)} ${invoice.currencyCode} '
+                  '(${displayCompactDecimal(invoice.taxPercentage)}%)',
             ),
             _InvoiceFact(
               label: l10n.salesInvoiceNet,
               value:
-                  '${displayDecimal(invoice.netAmount)} ${invoice.currencyCode}',
+                  '${displayCompactDecimal(invoice.netAmount)} ${invoice.currencyCode}',
             ),
             if (invoice.status == 'posted') ...[
               if (invoice.paidAmount case final paid?)
                 _InvoiceFact(
                   label: l10n.salesInvoicePaid,
-                  value: '${displayDecimal(paid)} ${invoice.currencyCode}',
+                  value:
+                      '${displayCompactDecimal(paid)} ${invoice.currencyCode}',
                 ),
               if (invoice.creditedAmount case final credit?)
                 _InvoiceFact(
                   label: l10n.salesInvoiceCredits,
-                  value: '${displayDecimal(credit)} ${invoice.currencyCode}',
+                  value:
+                      '${displayCompactDecimal(credit)} ${invoice.currencyCode}',
                 ),
               if (invoice.outstandingAmount case final outstanding?)
                 _InvoiceFact(
                   label: l10n.salesInvoiceOutstanding,
                   value:
-                      '${displayDecimal(outstanding)} ${invoice.currencyCode}',
+                      '${displayCompactDecimal(outstanding)} ${invoice.currencyCode}',
                 ),
             ],
             if (invoice.currencyCode != 'EGP') ...[
               _InvoiceFact(
                 label: l10n.salesInvoiceSubtotalEgp,
-                value: '${displayDecimal(invoice.baseTotalAmount)} EGP',
+                value: '${displayCompactDecimal(invoice.baseTotalAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceDiscountEgp,
-                value: '${displayDecimal(invoice.baseDiscountAmount)} EGP',
+                value:
+                    '${displayCompactDecimal(invoice.baseDiscountAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceTaxEgp,
-                value: '${displayDecimal(invoice.baseTaxAmount)} EGP',
+                value: '${displayCompactDecimal(invoice.baseTaxAmount)} EGP',
               ),
               _InvoiceFact(
                 label: l10n.salesInvoiceBaseNet,
-                value: '${displayDecimal(invoice.baseNetAmount)} EGP',
+                value: '${displayCompactDecimal(invoice.baseNetAmount)} EGP',
               ),
             ],
           ],

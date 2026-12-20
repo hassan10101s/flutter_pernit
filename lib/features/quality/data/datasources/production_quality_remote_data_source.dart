@@ -10,6 +10,7 @@ abstract class ProductionQualityRemoteDataSource {
 
   Future<ProductionLabSampleModel> createSample({
     required int productionOrderId,
+    int? finishedGoodsBatchId,
   });
 
   Future<ProductionLabSampleModel> completeSample(int sampleId);
@@ -109,10 +110,14 @@ class DioProductionQualityRemoteDataSource
   @override
   Future<ProductionLabSampleModel> createSample({
     required int productionOrderId,
+    int? finishedGoodsBatchId,
   }) async {
     final response = await _dio.post<dynamic>(
       ApiConstants.productionLabSamples,
-      data: {'production_order': productionOrderId},
+      data: {
+        'production_order': productionOrderId,
+        'finished_goods_batch': ?finishedGoodsBatchId,
+      },
       options: Options(
         extra: const {IdempotencyInterceptor.requiredExtraKey: true},
       ),
@@ -234,19 +239,32 @@ class DioProductionQualityRemoteDataSource
     _paramsCancelToken?.cancel();
     _paramsCancelToken = CancelToken();
     final responses = await Future.wait([
-      _dio.get<dynamic>(
+      _fetchAnalysisParameterPages(
         ApiConstants.productionAnalysisParameters,
-        cancelToken: _paramsCancelToken,
+        _paramsCancelToken!,
       ),
-      _dio.get<dynamic>(
+      _fetchAnalysisParameterPages(
         ApiConstants.productPhysicalAnalysisParameters,
-        cancelToken: _paramsCancelToken,
+        _paramsCancelToken!,
       ),
     ]);
-    return [
-      ..._listFromPayload(responses[0].data),
-      ..._listFromPayload(responses[1].data).map(_annotatePhysical),
-    ];
+    return [...responses[0], ...responses[1].map(_annotatePhysical)];
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAnalysisParameterPages(
+    String endpoint,
+    CancelToken cancelToken,
+  ) async {
+    final items = <Map<String, dynamic>>[];
+    for (var page = 1; ; page++) {
+      final response = await _dio.get<dynamic>(
+        endpoint,
+        queryParameters: {'page': page},
+        cancelToken: cancelToken,
+      );
+      items.addAll(_listFromPayload(response.data));
+      if (!_hasNextPage(response.data)) return items;
+    }
   }
 
   @override
@@ -284,10 +302,10 @@ class DioProductionQualityRemoteDataSource
     final token = _batchesCancelToken;
     final items = <dynamic>[];
     // الدفعات المعلّقة للجودة عبر كل الصفحات.
-    for (var page = 1; page <= 20; page++) {
+    for (var page = 1; ; page++) {
       final response = await _dio.get<dynamic>(
         ApiConstants.finishedGoodsBatches,
-        queryParameters: {'qc_status': 'pending', 'page': page},
+        queryParameters: {'needs_quality_decision': true, 'page': page},
         cancelToken: token,
       );
 

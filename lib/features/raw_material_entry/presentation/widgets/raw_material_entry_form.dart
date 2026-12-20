@@ -41,6 +41,20 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
   String? _errorMessage;
 
   @override
+  void didUpdateWidget(covariant RawMaterialEntryForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selectedId = _purchaseOrderDetail?.id;
+    if (selectedId == null || oldWidget.lookups == widget.lookups) return;
+    _purchaseOrderDetail = null;
+    for (final option in widget.lookups.purchaseOrderDetails) {
+      if (option.id == selectedId) {
+        _purchaseOrderDetail = option;
+        break;
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _quantityController.dispose();
     _vehicleController.dispose();
@@ -277,17 +291,16 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
   String _poDetailSummary(AppLocalizations l10n) {
     final option = _purchaseOrderDetail!;
     final supplier = option.supplierName?.trim();
-    final supplierLabel =
-        supplier != null && supplier.isNotEmpty
-            ? '${l10n.entrySupplier}${l10n.entryMetaSeparator}$supplier'
-            : l10n.entryNoSupplier;
+    final supplierLabel = supplier != null && supplier.isNotEmpty
+        ? '${l10n.entrySupplier}${l10n.entryMetaSeparator}$supplier'
+        : l10n.entryNoSupplier;
     if (option.availableQuantity?.trim().isNotEmpty != true) {
       return supplierLabel;
     }
     return l10n.entryPoDetailSummary(
       supplierLabel,
       '${l10n.entryAvailableQuantity}${l10n.entryMetaSeparator}'
-          '${l10n.entryQuantityValue(option.availableQuantity!.trim(), option.unitName?.trim() ?? '')}',
+      '${l10n.entryQuantityValue(option.availableQuantity!.trim(), option.unitName?.trim() ?? '')}',
     );
   }
 

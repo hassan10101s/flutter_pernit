@@ -129,6 +129,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get externalInvoiceLabel => 'فاتورة خارجية';
 
   @override
+  String get saleInvoiceFinishedSource => 'تحميل منتج نهائي';
+
+  @override
   String get saleInvoiceBulkSource => 'بيع خامات سائب';
 
   @override
@@ -305,6 +308,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get failureUnauthorized => 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get productionExpired => 'انتهت الصلاحية';
 
   @override
   String get failureSessionExpired =>
@@ -2228,12 +2234,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String catalogFormulaTotal(String total) {
-    return 'الإجمالي: $total%';
+    return 'الإجمالي: $total';
   }
-
-  @override
-  String get catalogFormulaTotalRequired =>
-      'يجب أن يساوي مجموع نسب المكونات 100% بالضبط.';
 
   @override
   String get catalogFormulaDuplicateMaterial =>

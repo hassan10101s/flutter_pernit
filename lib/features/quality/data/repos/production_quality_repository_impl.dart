@@ -43,11 +43,13 @@ class ProductionQualityRepositoryImpl implements ProductionQualityRepository {
 
   @override
   Future<ApiResult<ProductionLabSample>> createSample(
-    int productionOrderId,
-  ) async {
+    int productionOrderId, {
+    int? finishedGoodsBatchId,
+  }) async {
     try {
       final model = await _dataSource.createSample(
         productionOrderId: productionOrderId,
+        finishedGoodsBatchId: finishedGoodsBatchId,
       );
       return ApiSuccess(model.toEntity());
     } on Object catch (e) {

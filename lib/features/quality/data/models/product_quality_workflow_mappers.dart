@@ -1,3 +1,4 @@
+import '../../../production/data/models/production_mappers.dart' show productionOrderDisplayNo;
 import '../../domain/entities/product_quality_workflow_entities.dart';
 
 Map<String, dynamic> linePayload(QualityDecisionBatchDraft line) => {
@@ -15,43 +16,45 @@ Map<String, dynamic> linePayload(QualityDecisionBatchDraft line) => {
     'override_reason': line.overrideReason.trim(),
 };
 
-ProductQualityWorkspace workspaceFromJson(Map<String, dynamic> json) =>
-    ProductQualityWorkspace(
-      productionOrderId: _int(json['production_order']) ?? 0,
-      orderNo: _text(json['order_no']),
-      batches: _maps(json['batches']).map(batchFromJson).toList(growable: false),
-      samples: _maps(json['samples']).map(sampleFromJson).toList(growable: false),
-      decisions: _maps(
-        json['existing_decisions'],
-      ).map(decisionFromJson).toList(growable: false),
-      decisionLockedBySales: json['decision_locked_by_sales'] == true,
-      blockers: _maps(json['blockers'])
-          .map(
-            (item) => QualityWorkflowBlocker(
-              code: _text(item['code']),
-              message: _text(item['message']),
-            ),
-          )
-          .toList(growable: false),
-    );
+ProductQualityWorkspace workspaceFromJson(
+  Map<String, dynamic> json,
+) => ProductQualityWorkspace(
+  productionOrderId: _int(json['production_order']) ?? 0,
+  orderNo: productionOrderDisplayNo({...json, 'id': json['production_order']}),
+  batches: _maps(json['batches']).map(batchFromJson).toList(growable: false),
+  samples: _maps(json['samples']).map(sampleFromJson).toList(growable: false),
+  decisions: _maps(
+    json['existing_decisions'],
+  ).map(decisionFromJson).toList(growable: false),
+  decisionLockedBySales: json['decision_locked_by_sales'] == true,
+  blockers: _maps(json['blockers'])
+      .map(
+        (item) => QualityWorkflowBlocker(
+          code: _text(item['code']),
+          message: _text(item['message']),
+        ),
+      )
+      .toList(growable: false),
+);
 
 QualityFinishedBatch batchFromJson(Map<String, dynamic> json) =>
     QualityFinishedBatch(
-  id: _int(json['id']) ?? 0,
-  batchCode: _text(json['batch_code']),
-  productName: _display(json['product_detail']),
-  packageName: _display(json['package_spec_detail']),
-  warehouseName: _display(json['warehouse_detail']),
-  totalBags: _int(json['total_bags']) ?? 0,
-  undecidedBags: _int(json['undecided_bags']) ?? 0,
-  qualityHoldBags: _int(json['quality_hold_bags']) ?? 0,
-  availableBags: _int(json['available_bags']) ?? 0,
-  quarantinedBags: _int(json['quarantined_bags']) ?? 0,
-  acceptedClassifiedBags: _int(json['accepted_classified_bags']) ?? 0,
-  rejectedClassifiedBags: _int(json['rejected_classified_bags']) ?? 0,
-  qcStatus: _text(json['qc_status']),
-  status: _text(json['status']),
-);
+      id: _int(json['id']) ?? 0,
+      batchCode: _text(json['batch_code']),
+      productName: _display(json['product_detail']),
+      packageName: _display(json['package_spec_detail']),
+      warehouseName: _display(json['warehouse_detail']),
+      totalBags: _int(json['total_bags']) ?? 0,
+      undecidedBags: _int(json['undecided_bags']) ?? 0,
+      qualityHoldBags: _int(json['quality_hold_bags']) ?? 0,
+      availableBags: _int(json['available_bags']) ?? 0,
+      quarantinedBags: _int(json['quarantined_bags']) ?? 0,
+      acceptedClassifiedBags: _int(json['accepted_classified_bags']) ?? 0,
+      rejectedClassifiedBags: _int(json['rejected_classified_bags']) ?? 0,
+      qcStatus: _text(json['qc_status']),
+      sampleStatus: json['sample_status'] as String?,
+      status: _text(json['status']),
+    );
 
 QualitySampleSnapshot sampleFromJson(Map<String, dynamic> json) {
   final chemical = _maps(json['chemical_results'])
@@ -75,6 +78,8 @@ QualitySampleSnapshot sampleFromJson(Map<String, dynamic> json) {
   return QualitySampleSnapshot(
     id: _int(json['id']) ?? 0,
     sampleNo: _text(json['sample_no']),
+    batchId: _int(json['finished_goods_batch']),
+    batchCode: json['batch_code'] as String?,
     status: _text(json['status']),
     sampledAt: DateTime.tryParse(_text(json['sampled_at'])),
     results: List.unmodifiable(chemical),

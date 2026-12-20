@@ -19,6 +19,7 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
     warehouseId: parseInt(json['warehouse_finished_goods']) ?? 0,
     warehouseName: _display(json['warehouse_finished_goods_detail']),
     plannedQuantityKg: _text(json['planned_quantity_kg']),
+    plannedMaterialConsumptionKg: _nullableText(json['planned_material_consumption_kg']),
     acceptedTons: _text(json['accepted_quantity'] ?? 0),
     rejectedTons: _text(json['rejected_quantity'] ?? 0),
     heldTons: _text(json['quarantine_quantity'] ?? 0),
@@ -34,6 +35,7 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
     silos: _maps(json['line_silo_balances'])
         .map(
           (item) => ProductionSiloBalance(
+            isExpired: item['is_expired'] == true,
             id: parseInt(item['id']) ?? 0,
             code: _text(item['code']),
             name: _text(item['name']),
@@ -165,6 +167,8 @@ EligibleMaterialSource parseEligibleSource(Map<String, dynamic> json) {
     availableQuantityKg: _text(json['available_quantity_kg']),
     availableBags: parseInt(json['available_bags']),
     sourceWarehouseId: parseInt(json['source_warehouse']),
+    isExpired: json['is_expired'] == true,
+    expiryDate: _nullableText(json['expiry_date']),
     sourceStorageSiloId: parseInt(json['source_storage_silo']),
     handlingMode: _text(json['handling_mode']),
     supplierName: supplierName.nullIfEmpty,

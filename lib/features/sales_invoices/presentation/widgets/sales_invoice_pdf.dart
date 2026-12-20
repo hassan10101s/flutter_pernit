@@ -12,17 +12,17 @@ Future<Uint8List> buildSalesInvoicePdf(
   ByteData fontData,
 ) {
   String money(String value) =>
-      '${displayDecimal(value)} ${invoice.currencyCode}';
+      '${displayCompactDecimal(value)} ${invoice.currencyCode}';
 
   final totals = <(String, String)>[
     (l10n.salesInvoiceSubtotal, money(invoice.totalAmount)),
     (
       l10n.salesInvoiceDiscount,
-      '${money(invoice.discountAmount)} (${invoice.discountPercentage}%)',
+      '${money(invoice.discountAmount)} (${displayCompactDecimal(invoice.discountPercentage)}%)',
     ),
     (
       l10n.salesInvoiceTax,
-      '${money(invoice.taxAmount)} (${invoice.taxPercentage}%)',
+      '${money(invoice.taxAmount)} (${displayCompactDecimal(invoice.taxPercentage)}%)',
     ),
     (l10n.salesInvoiceNet, money(invoice.netAmount)),
     if (invoice.currencyCode != 'EGP') ...[
@@ -30,7 +30,7 @@ Future<Uint8List> buildSalesInvoicePdf(
         (l10n.salesInvoiceExchangeRate, rate),
       (
         l10n.salesInvoiceBaseNet,
-        '${displayDecimal(invoice.baseNetAmount)} EGP',
+        '${displayCompactDecimal(invoice.baseNetAmount)} EGP',
       ),
     ],
     if (invoice.paidAmount case final paid?)
@@ -65,8 +65,8 @@ Future<Uint8List> buildSalesInvoicePdf(
       for (final line in invoice.lines)
         [
           line.description,
-          line.quantityTons,
-          displayDecimal(line.unitPrice ?? '—'),
+          displayCompactDecimal(line.quantityTons),
+          displayCompactDecimal(line.unitPrice ?? '—'),
           money(line.netAmount),
         ],
     ],

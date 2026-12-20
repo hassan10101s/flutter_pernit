@@ -2342,7 +2342,10 @@ class RawSiloCard extends StatelessWidget {
                       ),
                       subtitle: Text(
                         [
-                          if (!layer.eligible) l.rawLayerBlocked,
+                          if (layer.isExpired)
+                            l.productionExpired
+                          else if (!layer.eligible)
+                            l.rawLayerBlocked,
                           if (layer.expiry != null)
                             '${l.entryExpiryDate} ${layer.expiry}',
                         ].join(' • '),

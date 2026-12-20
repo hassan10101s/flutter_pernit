@@ -72,6 +72,7 @@ class LookupOptionModel extends LookupOption {
             material: readString(row['material_name']) ?? '',
             kg: double.tryParse(row['quantity_kg'].toString()) ?? 0,
             eligible: row['eligible'] == true,
+            isExpired: row['is_expired'] == true,
             expiry: readString(row['expiry_date']),
           ),
       ],

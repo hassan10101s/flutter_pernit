@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class ProductionSiloBalance extends Equatable {
   final int id;
   final String physicalKg;
+  final bool isExpired;
   final String inputUnit;
   final String code;
   final String name;
@@ -11,6 +12,7 @@ class ProductionSiloBalance extends Equatable {
 
   const ProductionSiloBalance({
     required this.id,
+    this.isExpired = false,
     this.physicalKg = '0',
     this.inputUnit = 'ton',
     required this.code,
@@ -22,6 +24,7 @@ class ProductionSiloBalance extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    isExpired,
     physicalKg,
     inputUnit,
     code,

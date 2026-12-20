@@ -24,6 +24,7 @@ class QualityFinishedBatch extends Equatable {
   final int acceptedClassifiedBags;
   final int rejectedClassifiedBags;
   final String qcStatus;
+  final String? sampleStatus;
   final String status;
 
   const QualityFinishedBatch({
@@ -40,6 +41,7 @@ class QualityFinishedBatch extends Equatable {
     required this.acceptedClassifiedBags,
     required this.rejectedClassifiedBags,
     required this.qcStatus,
+    this.sampleStatus,
     required this.status,
   });
 
@@ -62,6 +64,7 @@ class QualityFinishedBatch extends Equatable {
     acceptedClassifiedBags,
     rejectedClassifiedBags,
     qcStatus,
+    sampleStatus,
     status,
   ];
 }
@@ -85,6 +88,8 @@ class QualityResultSnapshot extends Equatable {
 
 class QualitySampleSnapshot extends Equatable {
   final int id;
+  final int? batchId;
+  final String? batchCode;
   final String sampleNo;
   final String status;
   final DateTime? sampledAt;
@@ -92,6 +97,8 @@ class QualitySampleSnapshot extends Equatable {
 
   const QualitySampleSnapshot({
     required this.id,
+    this.batchId,
+    this.batchCode,
     required this.sampleNo,
     required this.status,
     this.sampledAt,
@@ -102,7 +109,15 @@ class QualitySampleSnapshot extends Equatable {
   bool get hasOutOfSpec => results.any((item) => item.isWithinRange == false);
 
   @override
-  List<Object?> get props => [id, sampleNo, status, sampledAt, results];
+  List<Object?> get props => [
+    id,
+    batchId,
+    batchCode,
+    sampleNo,
+    status,
+    sampledAt,
+    results,
+  ];
 }
 
 class QualityDecisionLine extends Equatable {
@@ -220,8 +235,24 @@ class ProductQualityWorkspace extends Equatable {
     this.blockers = const [],
   });
 
-  bool get canCreateDecision =>
-      !decisionLockedBySales && blockers.isEmpty && batches.isNotEmpty;
+  List<QualityFinishedBatch> get readyBatches => batches
+      .where(
+        (batch) =>
+            batch.undecidedBags > 0 &&
+            (batch.sampleStatus == 'completed' ||
+                (batch.sampleStatus == null &&
+                    samples.any((sample) => sample.isCompleted))),
+      )
+      .toList(growable: false);
+
+  bool get isRevision =>
+      !batches.any((batch) => batch.undecidedBags > 0) &&
+      currentDecision != null;
+
+  bool get canCreateDecision => isRevision
+      ? !decisionLockedBySales && blockers.isEmpty && batches.isNotEmpty
+      : readyBatches.isNotEmpty;
+
   ProductQualityDecision? get currentDecision =>
       decisions.isEmpty ? null : decisions.last;
 

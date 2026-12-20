@@ -8,3 +8,9 @@ String displayDecimal(String value) {
   );
   return parts.length == 1 ? grouped : '$grouped.${parts.last}';
 }
+
+/// Group digits without rounding away any non-zero fractional digits.
+String displayCompactDecimal(String value) {
+  if (!RegExp(r'^-?\d+\.\d+$').hasMatch(value)) return displayDecimal(value);
+  return displayDecimal(value.replaceFirst(RegExp(r'\.?0+$'), ''));
+}

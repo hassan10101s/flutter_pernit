@@ -8,7 +8,6 @@ import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../../../design_system/widgets/pernit_floating_action_button.dart';
-import '../../domain/entities/raw_material_entry_lookup.dart';
 import '../bloc/raw_material_entry_cubit.dart';
 import '../bloc/raw_material_entry_state.dart';
 import '../widgets/raw_material_entry_content.dart';
@@ -49,7 +48,6 @@ class _RawMaterialEntryView extends StatelessWidget {
       builder: (context, state) {
         final cubit = context.read<RawMaterialEntryCubit>();
         final isSubmitting = state is RawMaterialEntrySubmitting;
-        final isRefreshing = state is RawMaterialEntryLookupsRefreshing;
 
         return ColoredBox(
           color: PernitColors.background,
@@ -94,14 +92,7 @@ class _RawMaterialEntryView extends StatelessWidget {
                   heroTag: 'raw-material-entry-add',
                   onPressed: isSubmitting
                       ? null
-                      : () => _openEntrySheet(
-                          context,
-                          state: state,
-                          isSubmitting: isSubmitting,
-                          isRefreshing: isRefreshing,
-                          onRefresh: cubit.refreshLookups,
-                          onSubmit: cubit.submit,
-                        ),
+                      : () => _openEntrySheet(context, cubit),
                 ),
               ),
             ],
@@ -131,13 +122,13 @@ class _RawMaterialEntryView extends StatelessWidget {
   }
 
   Future<void> _openEntrySheet(
-    BuildContext context, {
-    required RawMaterialEntryState state,
-    required bool isSubmitting,
-    required bool isRefreshing,
-    required VoidCallback onRefresh,
-    required ValueChanged<RawMaterialEntryDraft> onSubmit,
-  }) {
+    BuildContext context,
+    RawMaterialEntryCubit cubit,
+  ) {
+    if (cubit.state is! RawMaterialEntryLoading &&
+        cubit.state is! RawMaterialEntryLookupsRefreshing) {
+      cubit.refreshLookups();
+    }
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -155,15 +146,20 @@ class _RawMaterialEntryView extends StatelessWidget {
             top: false,
             child: SingleChildScrollView(
               padding: EdgeInsets.all(16.r),
-              child: RawMaterialEntryForm(
-                lookups: state.lookups,
-                isSubmitting: isSubmitting,
-                isRefreshingLookups: isRefreshing,
-                onRefreshLookups: onRefresh,
-                onSubmit: (draft) {
-                  Navigator.of(sheetContext).pop();
-                  onSubmit(draft);
-                },
+              child: BlocBuilder<RawMaterialEntryCubit, RawMaterialEntryState>(
+                bloc: cubit,
+                builder: (context, state) => RawMaterialEntryForm(
+                  lookups: state.lookups,
+                  isSubmitting: state is RawMaterialEntrySubmitting,
+                  isRefreshingLookups:
+                      state is RawMaterialEntryLookupsRefreshing ||
+                      state is RawMaterialEntryLoading,
+                  onRefreshLookups: cubit.refreshLookups,
+                  onSubmit: (draft) {
+                    Navigator.of(sheetContext).pop();
+                    cubit.submit(draft);
+                  },
+                ),
               ),
             ),
           ),

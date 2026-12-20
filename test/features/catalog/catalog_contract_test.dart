@@ -34,7 +34,6 @@ void main() {
         ],
       );
 
-      expect(draft.percentageTotal, 100);
       expect(draft.hasUniqueMaterials, isTrue);
       expect(draft.isValid, isTrue);
     });
@@ -59,7 +58,7 @@ void main() {
         ],
       );
 
-      expect(draft.percentageTotal, 90);
+      expect(FormulaDraft.displayPercentage(600, 900), '66.67');
       expect(draft.hasUniqueMaterials, isFalse);
       expect(draft.isValid, isFalse);
     });
@@ -84,12 +83,10 @@ void main() {
         ],
       );
 
-      expect(draft.percentageTotal, 100);
       expect(draft.isValid, isTrue);
-      expect(draft.percentages, ['60', '40']);
     });
 
-    test('quantity-based draft is invalid when quantities miss the batch', () {
+    test('quantity-based draft permits a 90% total', () {
       const draft = FormulaDraft(
         productId: 8,
         code: 'F-Q',
@@ -109,45 +106,11 @@ void main() {
         ],
       );
 
-      expect(draft.isValid, isFalse);
+      expect(draft.isValid, isTrue);
+      expect(FormulaDraft.displayPercentage(600, 900), '66.67');
     });
 
-    test('percentages absorb 4-decimal rounding so they total exactly 100', () {
-      const draft = FormulaDraft(
-        productId: 8,
-        code: 'F-T',
-        name: 'Formula T',
-        batchSizeKg: '3',
-        ingredients: [
-          FormulaIngredientDraft(
-            rawMaterialId: 11,
-            rawMaterialName: 'A',
-            quantityKg: '1',
-          ),
-          FormulaIngredientDraft(
-            rawMaterialId: 12,
-            rawMaterialName: 'B',
-            quantityKg: '1',
-          ),
-          FormulaIngredientDraft(
-            rawMaterialId: 13,
-            rawMaterialName: 'C',
-            quantityKg: '1',
-          ),
-        ],
-      );
-
-      expect(draft.percentages, ['33.3334', '33.3333', '33.3333']);
-      expect(
-        draft.percentages.fold<double>(
-          0,
-          (sum, value) => sum + double.parse(value),
-        ),
-        closeTo(100, 0.000001),
-      );
-    });
-
-    test('formula payload sends percentage, never quantity_kg', () {
+    test('formula above 100% preserves the original masses', () {
       const draft = FormulaDraft(
         productId: 8,
         code: 'F-Q',
@@ -157,24 +120,27 @@ void main() {
           FormulaIngredientDraft(
             rawMaterialId: 11,
             rawMaterialName: 'Corn',
-            quantityKg: '600',
+            quantityKg: '533',
           ),
           FormulaIngredientDraft(
             rawMaterialId: 12,
             rawMaterialName: 'Soy',
-            quantityKg: '400',
+            quantityKg: '667',
           ),
         ],
       );
 
+      expect(draft.isValid, isTrue);
+      expect(FormulaDraft.displayPercentage(533, 1200), '44.42');
+      expect(FormulaDraft.displayPercentage(667, 1200), '55.58');
       expect(formulaPayload(draft), {
         'product': 8,
         'code': 'F-Q',
         'name': 'Formula Q',
         'batch_size_kg': '1000',
         'ingredients': [
-          {'raw_material_id': 11, 'percentage': '60'},
-          {'raw_material_id': 12, 'percentage': '40'},
+          {'raw_material_id': 11, 'quantity_kg': '533'},
+          {'raw_material_id': 12, 'quantity_kg': '667'},
         ],
       });
     });

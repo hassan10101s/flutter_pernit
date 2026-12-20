@@ -12,6 +12,8 @@ class EligibleMaterialSource extends Equatable {
   final String handlingMode;
   final int? sourceWarehouseId;
   final int? sourceStorageSiloId;
+  final bool isExpired;
+  final String? expiryDate;
 
   /// بيانات وصفية اختيارية يعرضها شحن الصومعة بدل الكود فقط؛ قد لا
   /// يرسلها الخادم لكل أنواع المصادر، والعرض يخفي ما هو غائب.
@@ -30,6 +32,8 @@ class EligibleMaterialSource extends Equatable {
     this.availableBags,
     required this.handlingMode,
     this.sourceWarehouseId,
+    this.isExpired = false,
+    this.expiryDate,
     this.sourceStorageSiloId,
     this.supplierName,
     this.receivedAt,
@@ -52,6 +56,8 @@ class EligibleMaterialSource extends Equatable {
     availableBags,
     handlingMode,
     sourceWarehouseId,
+    isExpired,
+    expiryDate,
     sourceStorageSiloId,
     supplierName,
     receivedAt,

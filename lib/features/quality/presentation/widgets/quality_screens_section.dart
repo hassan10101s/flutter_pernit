@@ -4,7 +4,6 @@ import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../core/network/api_constants.dart';
 import '../../../../design_system/dialogs/pernit_screen_detail_dialog.dart';
-import '../../../screen_records/domain/usecases/screen_record_use_case_bundle.dart';
 import '../../../screen_records/presentation/bloc/screen_records_cubit.dart';
 import '../../../screen_records/presentation/widgets/screen_record_feature_section.dart';
 import '../../domain/usecases/quality_record_use_case_bundle.dart';
@@ -119,5 +118,5 @@ class QualityScreensSection extends StatelessWidget {
 }
 
 class _QualityScreenRecordsCubit extends ScreenRecordsCubit {
-  _QualityScreenRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  _QualityScreenRecordsCubit(super.useCases);
 }

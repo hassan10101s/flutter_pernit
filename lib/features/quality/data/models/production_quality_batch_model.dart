@@ -8,6 +8,7 @@ class ProductionQualityBatchModel {
   final String? productName;
   final int totalBags;
   final String qcStatus;
+  final String sampleStatus;
 
   const ProductionQualityBatchModel({
     required this.id,
@@ -17,6 +18,7 @@ class ProductionQualityBatchModel {
     this.productName,
     this.totalBags = 0,
     required this.qcStatus,
+    this.sampleStatus = "needs_sample",
   });
 
   factory ProductionQualityBatchModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,7 @@ class ProductionQualityBatchModel {
       productName: _display(json['product_detail']),
       totalBags: _readInt(json['total_bags']) ?? 0,
       qcStatus: _readString(json['qc_status']) ?? '',
+      sampleStatus: _readString(json['sample_status']) ?? 'needs_sample',
     );
   }
 
@@ -39,6 +42,7 @@ class ProductionQualityBatchModel {
     productName: productName,
     totalBags: totalBags,
     qcStatus: qcStatus,
+    sampleStatus: sampleStatus,
   );
 
   static List<ProductionQualityBatch> listFromJson(List<dynamic> json) {

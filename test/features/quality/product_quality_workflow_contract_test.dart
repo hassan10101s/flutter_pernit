@@ -69,6 +69,32 @@ void main() {
       expect(adapter.requests.last.data, isEmpty);
     });
 
+    test('sample creation identifies the finished batch', () async {
+      final adapter = _RecordingAdapter();
+      final remote = DioProductionQualityRemoteDataSource(_dioWith(adapter));
+      await remote.createSample(productionOrderId: 40, finishedGoodsBatchId: 9);
+      expect(adapter.requests.single.data, {
+        'production_order': 40,
+        'finished_goods_batch': 9,
+      });
+    });
+
+    test(
+      'all analysis parameter pages are available for sample results',
+      () async {
+        final adapter = _RecordingAdapter();
+        final remote = DioProductionQualityRemoteDataSource(_dioWith(adapter));
+        final parameters = await remote.fetchAnalysisParameters();
+        expect(parameters.map((parameter) => parameter['id']), [11, 12, 21]);
+        expect(
+          adapter.requests
+              .where((r) => r.path == ApiConstants.productionAnalysisParameters)
+              .length,
+          2,
+        );
+      },
+    );
+
     test('workspace and trace use canonical GET endpoints', () async {
       final adapter = _RecordingAdapter();
       final remote = DioProductQualityWorkflowRemoteDataSource(
@@ -150,15 +176,33 @@ class _RecordingAdapter implements HttpClientAdapter {
   ) async {
     await requestStream?.drain<void>();
     requests.add(options);
-    final payload = options.path.startsWith(ApiConstants.productionLabSamples)
-        ? const <String, dynamic>{
-            'id': 12,
-            'production_order': 40,
-            'production_order_no': 'PO-40',
-            'status': 'pending',
-            'created_at': '2026-07-14T08:00:00Z',
-          }
-        : const <String, dynamic>{};
+    final Map<String, dynamic> payload;
+    if (options.path == ApiConstants.productionAnalysisParameters) {
+      final isFirstPage = options.queryParameters['page'] == 1;
+      payload = {
+        'results': [
+          {'id': isFirstPage ? 11 : 12},
+        ],
+        'next': isFirstPage ? 'https://pernit.test/parameters/?page=2' : null,
+      };
+    } else if (options.path == ApiConstants.productPhysicalAnalysisParameters) {
+      payload = {
+        'results': [
+          {'id': 21},
+        ],
+        'next': null,
+      };
+    } else {
+      payload = options.path.startsWith(ApiConstants.productionLabSamples)
+          ? const <String, dynamic>{
+              'id': 12,
+              'production_order': 40,
+              'production_order_no': 'PO-40',
+              'status': 'pending',
+              'created_at': '2026-07-14T08:00:00Z',
+            }
+          : const <String, dynamic>{};
+    }
     return ResponseBody.fromString(
       jsonEncode(payload),
       200,

@@ -308,6 +308,12 @@ abstract class AppLocalizations {
   /// **'External invoice'**
   String get externalInvoiceLabel;
 
+  /// No description provided for @saleInvoiceFinishedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods dispatch'**
+  String get saleInvoiceFinishedSource;
+
   /// No description provided for @saleInvoiceBulkSource.
   ///
   /// In en, this message translates to:
@@ -643,6 +649,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The username or password is incorrect.'**
   String get failureUnauthorized;
+
+  /// No description provided for @productionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get productionExpired;
 
   /// No description provided for @failureSessionExpired.
   ///
@@ -4193,14 +4205,8 @@ abstract class AppLocalizations {
   /// No description provided for @catalogFormulaTotal.
   ///
   /// In en, this message translates to:
-  /// **'Total: {total}%'**
+  /// **'Total: {total}'**
   String catalogFormulaTotal(String total);
-
-  /// No description provided for @catalogFormulaTotalRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Ingredient percentages must total exactly 100%.'**
-  String get catalogFormulaTotalRequired;
 
   /// No description provided for @catalogFormulaDuplicateMaterial.
   ///

@@ -118,6 +118,40 @@ void main() {
     ]);
   });
 
+  test('loads all pages of receivable purchase lines', () async {
+    final path = ApiConstants.purchaseOrderDetails;
+    final adapter = _RecordingAdapter(
+      payloads: {
+        '$path?page=1': {
+          'next': 'https://pernit.test$path?page=2',
+          'results': [
+            {'id': 1, 'available': '0'},
+          ],
+        },
+        '$path?page=2': {
+          'next': null,
+          'results': [
+            {'id': 16, 'available': '590', 'raw_material_name': 'New material'},
+          ],
+        },
+      },
+    );
+    final dataSource = DioRawMaterialEntryRemoteDataSource(_dioWith(adapter));
+
+    final details = await dataSource.fetchPurchaseOrderDetails();
+
+    expect(details.single.id, 16);
+    expect(details.single.availableQuantity, '590');
+    expect(adapter.requests.map((request) => request.queryParameters['page']), [
+      1,
+      2,
+    ]);
+    expect(
+      adapter.requests.first.queryParameters['available_for_receiving'],
+      true,
+    );
+  });
+
   test('fetches storage silos for the selected warehouse', () async {
     final adapter = _RecordingAdapter(
       payloads: {
@@ -560,7 +594,11 @@ class _RecordingAdapter implements HttpClientAdapter {
     await requestStream?.drain<void>();
     requests.add(options);
     return ResponseBody.fromString(
-      jsonEncode(payloads[options.path] ?? const {}),
+      jsonEncode(
+        payloads['${options.path}?page=${options.queryParameters['page']}'] ??
+            payloads[options.path] ??
+            const {},
+      ),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],

@@ -165,6 +165,8 @@ class SiloVisual extends StatelessWidget {
             ),
           ),
         ),
+        if (layers.any((layer) => layer.isExpired))
+          Text(l10n.productionExpired, style: const TextStyle(color: PernitColors.danger)),
         if (silo?.consumableQuantityKg != null &&
             silo!.consumableQuantityKg != stockedKg)
           Padding(
@@ -191,12 +193,14 @@ class SiloVisual extends StatelessWidget {
                         Icon(
                           Icons.circle,
                           size: 9,
-                          color: siloLayerColor(scheme, layer.id),
+                          color: layer.isExpired ? PernitColors.danger : siloLayerColor(scheme, layer.id),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            layer.recordReference,
+                            layer.isExpired
+                                ? '${l10n.productionExpired} • ${layer.recordReference}'
+                                : layer.recordReference,
                             textDirection: TextDirection.ltr,
                             textAlign:
                                 Directionality.of(context) == TextDirection.rtl

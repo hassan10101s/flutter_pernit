@@ -311,6 +311,9 @@ class ProductionCreateCubit extends SafeCubit<ProductionCreateState> {
       type,
       search: query,
       productId: productId,
+      warehouseType: type == ProductionWorkflowLookupType.warehouses
+          ? 'finished_goods'
+          : null,
     );
     return switch (result) {
       ApiSuccess(:final data) => data,
@@ -715,7 +718,7 @@ class _OrderSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final planned = double.tryParse(order.plannedQuantityKg) ?? 0;
+    final planned = double.tryParse(order.plannedMaterialConsumptionKg ?? order.plannedQuantityKg) ?? 0;
     final consumed = double.tryParse(order.totalConsumedKg) ?? 0;
     final ratio = planned > 0 ? consumed / planned : 0.0;
     final output = _outputKg(order);
@@ -1102,6 +1105,12 @@ enum _Detail { requirements, silos, batches, history }
 class _OrderSections extends StatelessWidget {
   final ProductionWorkflowOrder order;
   const _OrderSections({required this.order});
+
+  List<ProductionRequirement> _visibleRequirements(ProductionWorkflowOrder value) =>
+      value.status == 'completed'
+          ? value.phases.expand((phase) => phase.requirements).toList(growable: false)
+          : value.currentRequirements;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1152,12 +1161,12 @@ class _OrderSections extends StatelessWidget {
                           if (state.loading || state.submitting)
                             const LinearProgressIndicator(),
                           if (section == _Detail.requirements) ...[
-                            if (order.currentRequirements.isEmpty)
+                            if (_visibleRequirements(order).isEmpty)
                               PernitInlineEmpty(
                                 icon: Icons.list_alt_rounded,
                                 message: l10n.productionNoItems,
                               ),
-                            for (final requirement in order.currentRequirements)
+                            for (final requirement in _visibleRequirements(order))
                               _RequirementCard(
                                 order: order,
                                 requirement: requirement,
@@ -1265,7 +1274,7 @@ class _OrderSections extends StatelessWidget {
             _Detail.requirements,
             Icons.list_alt_rounded,
             l10n.productionRequirements,
-            order.currentRequirements.length,
+            _visibleRequirements(order).length,
           ),
           const Divider(height: 1, indent: 50),
           row(
@@ -1868,6 +1877,7 @@ Future<void> _consumptionDialog(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.productionSiloFifoConsumption),
+          if (silo?.isExpired == true) _expiryAlert(l10n),
           const SizedBox(height: 12),
           DropdownButtonFormField<ProductionSiloBalance>(
             initialValue: silo,
@@ -2016,6 +2026,8 @@ List<String> _sourceDetailLines(
     ),
     if (source.supplierName?.trim().isNotEmpty ?? false)
       l10n.siloSourceSupplier(source.supplierName!.trim()),
+    if (source.expiryDate != null)
+      '${l10n.entryExpiryDate} ${source.expiryDate}',
     if (source.receivedAt != null)
       l10n.siloSourceDate(_formatSourceDate(source.receivedAt!)),
     if (source.warehouseName?.trim().isNotEmpty ?? false)
@@ -2037,7 +2049,10 @@ String _sourceDropdownLabel(
 ) {
   final title = _sourceTitle(source);
   final details = _sourceDetailLines(l10n, source, title: title).join(' • ');
-  return details.isEmpty ? title : '$title • $details';
+  final label = details.isEmpty ? title : '$title • $details';
+  if (!source.isExpired) return label;
+  final code = source.receiptBatchCode;
+  return '${l10n.productionExpired} • ${code.isEmpty ? title : code.split('-').last}';
 }
 
 /// بطاقة ملخص المصدر المختار في شحن الصومعة.
@@ -2082,6 +2097,7 @@ class _SourceSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (source.isExpired) _expiryAlert(l10n),
           if (source.rawMaterialName.trim().isNotEmpty &&
               source.rawMaterialName.trim() != title) ...[
             const SizedBox(height: 4),
@@ -2183,6 +2199,7 @@ class _DeliverySheetState extends State<_DeliverySheet> {
                       value: source,
                       child: Text(
                         _sourceDropdownLabel(l10n, source),
+                        style: source.isExpired ? const TextStyle(color: PernitColors.danger) : null,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -2802,7 +2819,17 @@ void _success(BuildContext context) {
   );
 }
 
+Widget _expiryAlert(AppLocalizations l10n) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 6),
+  child: Row(children: [
+    const Icon(Icons.warning_amber_rounded, color: PernitColors.danger, size: 20),
+    const SizedBox(width: 6),
+    Expanded(child: Text(l10n.productionExpired, style: const TextStyle(color: PernitColors.danger))),
+  ]),
+);
+
 String _balanceText(ProductionSiloBalance silo, AppLocalizations l10n) => [
+  if (silo.isExpired) l10n.productionExpired,
   '${l10n.prodAvailable}  ${_mass(silo.availableQuantityKg, l10n)}',
   if (silo.physicalKg != silo.availableQuantityKg)
     '${l10n.prodPhysical} ${_mass(silo.physicalKg, l10n)}',

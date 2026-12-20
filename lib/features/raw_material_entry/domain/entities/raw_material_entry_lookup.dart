@@ -8,6 +8,7 @@ typedef StorageLayer = ({
   String material,
   double kg,
   bool eligible,
+  bool isExpired,
   String? expiry,
 });
 

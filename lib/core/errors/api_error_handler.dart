@@ -39,7 +39,11 @@ class ApiErrorHandler {
         code: FailureCode.network,
         messageKey: 'failureNetwork',
       ),
-      DioExceptionType.unknown => const Failure(
+      _ when error.type.name == 'transformTimeout' => const Failure(
+        code: FailureCode.timeout,
+        messageKey: 'failureTimeout',
+      ),
+      _ => const Failure(
         code: FailureCode.unknown,
         messageKey: 'failureUnknown',
       ),

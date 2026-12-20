@@ -139,6 +139,7 @@ class SiloStockLayer extends Equatable {
   final int? receivedRawMaterial;
   final int? reworkLot;
   final String? receiptBatchCode;
+  final bool isExpired;
   final String? supplierLotNo;
   final double receivedQuantityKg;
   final double availableQuantityKg;
@@ -156,6 +157,7 @@ class SiloStockLayer extends Equatable {
     required this.sourceType,
     this.receivedRawMaterial,
     this.reworkLot,
+    this.isExpired = false,
     this.receiptBatchCode,
     this.supplierLotNo,
     required this.receivedQuantityKg,
@@ -171,6 +173,7 @@ class SiloStockLayer extends Equatable {
     sourceType,
     receivedRawMaterial,
     reworkLot,
+    isExpired,
     receiptBatchCode,
     supplierLotNo,
     receivedQuantityKg,
