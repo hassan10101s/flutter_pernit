@@ -361,7 +361,7 @@ class ProductionQualityCubit extends SafeCubit<ProductionQualityState> {
     );
     switch (result) {
       case ApiSuccess<ProductionLabResult>():
-        await loadResults();
+        await loadAll();
         return true;
       case ApiFailure<ProductionLabResult>(failure: final failure):
         _emitError(failure);

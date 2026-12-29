@@ -1,6 +1,7 @@
 import '../../domain/entities/production_order_lookup.dart';
 
 class ProductionOrderLookupModel {
+  final String? lineName;
   final int id;
   final String orderNo;
   final String? formulaName;
@@ -9,6 +10,7 @@ class ProductionOrderLookupModel {
   final int productId;
 
   const ProductionOrderLookupModel({
+    this.lineName,
     required this.id,
     required this.orderNo,
     this.formulaName,
@@ -20,6 +22,11 @@ class ProductionOrderLookupModel {
   factory ProductionOrderLookupModel.fromJson(Map<String, dynamic> json) {
     final id = _readInt(json, const ['id']) ?? 0;
     return ProductionOrderLookupModel(
+      lineName:
+          json['production_line_name']?.toString() ??
+          (json['production_line_detail'] is Map
+              ? json['production_line_detail']['display_name']?.toString()
+              : null),
       id: id,
       orderNo: _readString(json, 'order_no') ?? id.toString(),
       formulaName: _readString(json, 'formula_name'),
@@ -31,6 +38,7 @@ class ProductionOrderLookupModel {
 
   ProductionOrderLookup toEntity() {
     return ProductionOrderLookup(
+      lineName: lineName,
       id: id,
       orderNo: orderNo,
       formulaName: formulaName,

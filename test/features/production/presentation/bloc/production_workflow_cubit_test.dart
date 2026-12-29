@@ -32,6 +32,7 @@ void main() {
                 id: 1,
                 code: 'S-001',
                 name: 'Silo One',
+                productionLineName: 'North',
                 productionLine: 1,
                 productionWipWarehouse: 1,
               ),
@@ -60,9 +61,9 @@ void main() {
 
       expect(result, hasLength(2));
       expect(result[0].id, 1);
-      expect(result[0].label, 'S-001 — Silo One');
+      expect(result[0].label, 'North • S-001 — Silo One');
       expect(result[1].id, 2);
-      expect(result[1].label, 'S-002 — Silo Two');
+      expect(result[1].label, '1 • S-002 — Silo Two');
     });
 
     test('returns empty list on repository failure', () async {

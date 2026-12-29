@@ -45,13 +45,14 @@
   "rawStorageSiloSaved": "تمت إضافة صومعة التخزين، وأصبحت متاحة لاختيارها في استلام الخام السائب.",
   "productionSiloSettingsTitle": "صوامع خامات خطوط الإنتاج",
   "productionSiloPurpose": "تتبع خطوط الإنتاج وتغذّي أوامر الإنتاج بالخامات.",
-  "bulkRawSaleTitle": "بيع الخامات السائب",
+  "bulkRawSaleTitle": "طلب بيع خامات سائبة",
   "bulkRawSaleSource": "العميل ومصدر السحب",
   "bulkRawSaleMaterial": "الخامة",
-  "bulkRawSaleSilo": "صومعة السحب (اختياري)",
+  "bulkRawSaleSilo": "صومعة السحب",
+  "bulkSourceBlocked": "التحميل موقوف. راجع نوع الخامة والرصيد المتاح في الصومعة والمخزن.",
   "bulkRawSaleWarehouseWide": "المخزن بالكامل",
   "bulkRawSaleSilosRetry": "إعادة تحميل الصوامع",
-  "bulkRawSaleLoad": "الوزن والنقل",
+  "bulkRawSaleLoad": "الكمية المطلوبة والنقل",
   "bulkRawSaleVehicle": "رقم السيارة",
   "bulkRawSaleDriver": "اسم السائق",
   "bulkRawSaleReason": "سبب البيع",
@@ -63,20 +64,20 @@
   "bulkRawSaleKg": "كجم",
   "bulkRawSaleQuantityInvalid": "أدخل وزنًا موجبًا بدقة جرام على الأقل.",
   "bulkRawSaleCheckFields": "راجع بيانات البيع المطلوبة.",
-  "bulkRawSaleSubmit": "مراجعة البيع",
-  "bulkRawSaleReview": "مراجعة سحب المخزون",
-  "bulkRawSaleConfirm": "عند التأكيد تُخصم الكمية من المخزون وتُنشأ مسودة فاتورة بيع.",
-  "bulkRawSaleConfirmButton": "تأكيد البيع",
+  "bulkRawSaleSubmit": "مراجعة الطلب",
+  "bulkRawSaleReview": "مراجعة طلب البيع",
+  "bulkRawSaleConfirm": "سيُرسل الطلب للمخزن لتسجيل الوصول والتحميل والوزن والخروج.",
+  "bulkRawSaleConfirmButton": "إرسال للمخزن",
   "bulkRawSaleUncertain": "قد تكون العملية اتسجّلت. أعد المحاولة بنفس البيانات للتأكد من نتيجتها قبل تسجيل بيع جديد.",
-  "bulkRawSaleRecorded": "تم تسجيل البيع",
-  "bulkRawSaleCompleted": "تم السحب من المخزون",
+  "bulkRawSaleRecorded": "رقم طلب البيع",
+  "bulkRawSaleCompleted": "بانتظار وصول السيارة",
   "bulkRawSaleInvoice": "مسودة فاتورة البيع",
   "bulkRawSaleInvoiceHint": "افتح الفاتورة المرتبطة لإدخال الأسعار وترحيلها حسب صلاحيات الحسابات.",
   "bulkRawSaleOpenInvoice": "فتح الفاتورة",
   "bulkRawSaleInsufficientStock": "الرصيد المؤهل للبيع السائب في المصدر المحدد لا يكفي للوزن المدخل.",
   "@@locale": "ar",
   "appTitle": "بيرنت ERP",
-  "loginTitle": "Welcome back",
+  "loginTitle": "أهلًا بعودتك",
   "loginSubtitle": "سجّل الدخول لشركتك",
   "allSections": "كل الأقسام",
   "showPassword": "إظهار كلمة المرور",
@@ -131,7 +132,7 @@
   "menuInventory": "المخزن",
   "menuQuality": "الجودة",
   "menuProduction": "الإنتاج",
-  "menuCommercial": "دخول الخامات",
+  "menuCommercial": "تسجيل دخول / خروج",
   "menuSettings": "الإعدادات",
   "notificationTitle": "الإشعارات",
   "notificationMarkAllRead": "تحديد الكل كمقروء",
@@ -260,6 +261,49 @@
   "qualityRawMaterialsSubtitle": "افحص الخامات الواردة من أخذ العينة حتى قرار الجودة.",
   "qualityProductionTitle": "جودة الإنتاج",
   "qualityProductionSubtitle": "إدارة عينات الإنتاج ونتائج المعمل وقرارات الجودة.",
+  "analysisApproval": "اعتماد التحليل",
+  "sampleSummary": "تفاصيل العينة",
+  "batchFollowUp": "الحجز والريورك",
+  "sampleRepeat": "سحب عينة أخرى",
+  "qualityMissingLog": "غير مسجل",
+  "analysisLockNotice": "بعد الاعتماد لا يمكن تعديل نتائج العينة.",
+  "qProduction": "الإنتاج",
+  "qHeld": "المحجوز",
+  "qDifferences": "الفروقات",
+  "qScale": "الميزان",
+  "qCount": "العبوات",
+  "qOnHold": "بانتظار التصرف",
+  "qEmpty": "لا توجد حالات في هذه القائمة",
+  "qExpected": "الوزن المخطط (كجم)",
+  "qActual": "وزن الميزان (كجم)",
+  "qDifference": "فرق الوزن (كجم)",
+  "qProduced": "شكائر الإنتاج",
+  "qAccepted": "الشكائر المعتمدة",
+  "qCountDiff": "الفرق عن المعتمد",
+  "qRecount": "العدد الفعلي بعد المراجعة",
+  "qReviewCount": "مراجعة العدد",
+  "qStop": "إيقاف الخروج",
+  "qStopped": "الخروج موقوف لحين فحص العينة",
+  "qPackingIssue": "مشكلة في التعبئة، الخروج موقوف",
+  "qWeighSample": "تسجيل وزن عينة الجودة",
+  "qSampleBags": "عدد شكائر العينة",
+  "qSampleWeight": "وزن العينة بالكامل (كجم)",
+  "qSampleHint": "هيتحدد السماح بالخروج أو استمرار الإيقاف حسب متوسط وزن الشيكارة وحدود السماح.",
+  "qNote": "ملاحظات الجودة",
+  "qTolerance": "الوزن ضمن حدود السماح",
+  "qScaleIssue": "وزن العينة مطابق، راجع الميزان والفارغ. تم السماح بالخروج.",
+  "qReviewFailed": "تعذّر حفظ القرار. حدّث الحالة وراجع الكميات والصلاحيات.",
+  "qRequired": "هذا الحقل مطلوب",
+  "qInvalid": "أدخل رقمًا صحيحًا",
+  "lineSamples": "عينات الخط",
+  "qualityRecords": "سجل الجودة",
+  "replaceSample": "إلغاء العينة",
+  "sampleReason": "سبب إلغاء العينة",
+  "newLineSample": "أخذ عينة من الخط",
+  "sampleEdit": "تعديل النتيجة",
+  "packingRelease": "قرار التعبئة",
+  "lineAnalysisDone": "اكتمل تحليل الخط",
+  "reviewResults": "مراجعة التحاليل",
   "prodQualitySamplesTab": "العينات",
   "prodQualityResultsTab": "النتائج",
   "prodQualityChecksTab": "القرارات",
@@ -300,13 +344,17 @@
   "prodQualitySampleLabel": "عينة #{id}",
   "@prodQualitySampleLabel": {
     "placeholders": {
-      "id": { "type": "int" }
+      "id": {
+        "type": "int"
+      }
     }
   },
   "prodQualityCheckLabel": "قرار #{id}",
   "@prodQualityCheckLabel": {
     "placeholders": {
-      "id": { "type": "int" }
+      "id": {
+        "type": "int"
+      }
     }
   },
   "prodQualityProductionOrder": "أمر إنتاج",
@@ -582,7 +630,7 @@
   "rawInventoryProductSuccess": "تمت إضافة مخزون المنتج النهائي.",
   "rawInventoryProductEmpty": "لا يوجد مخزون منتجات نهائية مسجل حاليًا.",
   "commonConfirm": "تأكيد",
-  "entryTitle": "دخول الخامات",
+  "entryTitle": "تسجيل دخول / خروج",
   "entrySubtitle": "تسجيل الخامات الواردة وربط كل بيان بمصدره من النظام.",
   "entryForm": "بيانات الدخول",
   "entryRawMaterial": "الخامة",
@@ -648,30 +696,48 @@
   "entryIdPrefix": "#{code}",
   "@entryIdPrefix": {
     "placeholders": {
-      "code": { "type": "String" }
+      "code": {
+        "type": "String"
+      }
     }
   },
   "entryDateFormat": "{label}{separator}{date}",
   "@entryDateFormat": {
     "placeholders": {
-      "label": { "type": "String" },
-      "separator": { "type": "String" },
-      "date": { "type": "String" }
+      "label": {
+        "type": "String"
+      },
+      "separator": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "entryIdFormat": "{label}{separator}#{code}",
   "@entryIdFormat": {
     "placeholders": {
-      "label": { "type": "String" },
-      "separator": { "type": "String" },
-      "code": { "type": "String" }
+      "label": {
+        "type": "String"
+      },
+      "separator": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
     }
   },
   "entryQuantityValue": "{value} {unit}",
   "@entryQuantityValue": {
     "placeholders": {
-      "value": { "type": "String" },
-      "unit": { "type": "String" }
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
   "cardStepperArrived": "وصلت",
@@ -688,13 +754,17 @@
   "cardStepperBy": "بواسطة: {name}",
   "@cardStepperBy": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "cardStepperDetailArrived": "بواسطة: {driver}",
   "@cardStepperDetailArrived": {
     "placeholders": {
-      "driver": { "type": "String" }
+      "driver": {
+        "type": "String"
+      }
     }
   },
   "inventoryLastLoaded": "آخر تحميل",
@@ -728,7 +798,7 @@
   "prodQualityNoParametersForProduct": "لا توجد بارامترات تحليل تطابق منتج هذه العينة. لا يمكن إرسال النتيجة.",
   "inventoryPdfExportError": "فشل تصدير PDF. حاول مرة أخرى.",
   "commercialHubSubtitle": "إدارة المشتريات والمبيعات ودخول الخامات.",
-  "rawMaterialEntryTitle": "دخول الخامات",
+  "rawMaterialEntryTitle": "تسجيل دخول / خروج",
   "rawMaterialEntrySubtitle": "تسجيل الخامات الواردة.",
   "purchaseOrdersTitle": "أوامر الشراء",
   "purchaseOrdersSubtitle": "إنشاء وإدارة أوامر الشراء.",
@@ -819,7 +889,9 @@
   "salesOrderStatusConfirm": "تغيير الحالة إلى {status}؟",
   "@salesOrderStatusConfirm": {
     "placeholders": {
-      "status": { "type": "String" }
+      "status": {
+        "type": "String"
+      }
     }
   },
   "salesOrderStatusSuccess": "تم تحديث الحالة.",
@@ -865,11 +937,12 @@
   "productionStatusConfirm": "تغيير الحالة إلى {status}؟",
   "@productionStatusConfirm": {
     "placeholders": {
-      "status": { "type": "String" }
+      "status": {
+        "type": "String"
+      }
     }
   },
   "productionStatusSuccess": "تم تحديث الحالة.",
-  "productionReserveMaterials": "حجز المواد",
   "productionReserveConfirm": "تأكيد حجز المواد؟",
   "productionReserveSuccess": "تم حجز المواد.",
   "productionCurrentEmpty": "لا توجد أوامر إنتاج نشطة.",
@@ -881,8 +954,8 @@
   "inventoryRawWarehouseTab": "مخزن الخامات",
   "inventoryProductWarehouseTab": "مخزن المنتجات",
   "rawInventoryManualMovementTab": "حركة يدوية",
-  "productInventoryStockTab": "مخزون المنتج",
-  "productInventoryReceiveTab": "استلام من الإنتاج",
+  "productInventoryStockTab": "المخزون الحالي",
+  "productInventoryReceiveTab": "استلام منتج",
   "productInventoryManualMovementTab": "حركة يدوية",
   "inventoryMovementHistoryTitle": "حركة المخزون",
   "inventoryMovementManualTitle": "حركة مخزون يدوية",
@@ -905,14 +978,18 @@
   "productReceiveConfirm": "استلام {quantity} في مخزون المنتج النهائي؟",
   "@productReceiveConfirm": {
     "placeholders": {
-      "quantity": { "type": "String" }
+      "quantity": {
+        "type": "String"
+      }
     }
   },
   "productReceiveSuccess": "تم استلام المنتج النهائي في المخزون.",
   "productReceiveRemaining": "المتبقي للاستلام: {quantity}",
   "@productReceiveRemaining": {
     "placeholders": {
-      "quantity": { "type": "String" }
+      "quantity": {
+        "type": "String"
+      }
     }
   },
   "productReceiveWarehouseMissing": "اختر مخزن المنتج النهائي قبل الاستلام.",
@@ -968,14 +1045,26 @@
   "catalogFormulaName": "اسم التركيبة",
   "catalogFormulaBatchSize": "حجم الدفعة المرجعي (كجم)",
   "catalogFormulaVersion": "الإصدار {version}",
-  "@catalogFormulaVersion": {"placeholders": {"version": {"type": "int"}}},
+  "@catalogFormulaVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
   "catalogFormulaIngredients": "مكونات التركيبة",
   "catalogFormulaIngredientQuantity": "كمية الخامة",
   "catalogFormulaIngredientAdd": "إضافة خامة",
   "catalogFormulaRawMaterial": "الخامة",
   "catalogFormulaPercentage": "النسبة المئوية",
   "catalogFormulaTotal": "الإجمالي: {total}",
-  "@catalogFormulaTotal": {"placeholders": {"total": {"type": "String"}}},
+  "@catalogFormulaTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "catalogFormulaDuplicateMaterial": "لا يمكن تكرار الخامة داخل التركيبة.",
   "catalogFormulaApprove": "اعتماد التركيبة",
   "catalogFormulaNewVersion": "إنشاء إصدار جديد",
@@ -1004,19 +1093,55 @@
   "productionOrderCreated": "تم إنشاء أمر الإنتاج.",
   "productionRequirements": "متطلبات خامات التركيبة",
   "productionRequirementQuantity": "المطلوب: {quantity} كجم",
-  "@productionRequirementQuantity": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionRequirementQuantity": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionSiloBalances": "أرصدة صوامع خامات الإنتاج",
   "productionSiloBalance": "المتاح: {quantity} كجم",
-  "@productionSiloBalance": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionSiloBalance": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionDeliveredTotal": "المحمّل: {quantity} كجم",
-  "@productionDeliveredTotal": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionDeliveredTotal": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionConsumedTotal": "المستهلك: {quantity} كجم",
-  "@productionConsumedTotal": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionConsumedTotal": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionRuntimeStatus": "التشغيل: {status}",
-  "@productionRuntimeStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@productionRuntimeStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "productionEligibleSources": "مصادر الخامة المؤهلة",
   "productionSourceAvailable": "المتاح: {quantity} كجم",
-  "@productionSourceAvailable": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionSourceAvailable": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionSourcePackaged": "دفعة خام معبأة",
   "productionSourceBulk": "مخزن صب (FIFO)",
   "productionSourceRework": "دفعة مرتجع",
@@ -1114,7 +1239,22 @@
   "qualityNoWorkspaceSamples": "لا توجد عينة إنتاج لهذا الأمر.",
   "qualityBlockers": "موانع إصدار القرار",
   "qualityBatchBagsSummary": "الإجمالي {total} • الحجز {hold} • غير المقرر {undecided} • المتاح {available}",
-  "@qualityBatchBagsSummary": {"placeholders": {"total": {"type": "int"}, "hold": {"type": "int"}, "undecided": {"type": "int"}, "available": {"type": "int"}}},
+  "@qualityBatchBagsSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "hold": {
+        "type": "int"
+      },
+      "undecided": {
+        "type": "int"
+      },
+      "available": {
+        "type": "int"
+      }
+    }
+  },
   "qualityCreateDecision": "إصدار قرار الجودة",
   "qualityReviseDecision": "إنشاء مراجعة للقرار",
   "qualityOverallDecision": "القرار العام",
@@ -1143,7 +1283,13 @@
   "qualityTraceDecisions": "قرارات الجودة",
   "qualityTraceAllocations": "تخصيصات العملاء",
   "qualityRevisionLabel": "المراجعة {revision}",
-  "@qualityRevisionLabel": {"placeholders": {"revision": {"type": "int"}}},
+  "@qualityRevisionLabel": {
+    "placeholders": {
+      "revision": {
+        "type": "int"
+      }
+    }
+  },
   "qualityOutOfSpec": "خارج المواصفة",
   "qualityWithinSpec": "داخل المواصفة",
   "qualityDecisionValidation": "أكمل قرار كل دفعة وتأكد من تطابق أعداد العبوات قبل الحفظ.",
@@ -1416,6 +1562,8 @@
     }
   },
   "siloVisualStock": "الرصيد الحالي",
+  "sharedSilo": "صومعة مشتركة",
+  "sharedSiloHint": "إظهار رصيد الصومعة والسماح بالاستهلاك منه في كل خطوط الإنتاج.",
   "siloVisualCapacity": "السعة",
   "dashboardLive": "مباشر",
   "dashboardLastSnapshot": "آخر بيانات متاحة",
@@ -1495,5 +1643,52 @@
   "prodEvents": "سجل التشغيل",
   "prodNeedSilo": "اشحن صومعة على نفس الخط بهذه الخامة أولًا",
   "prodLoss": "الفاقد",
-  "prodReversible": "المتاح للعكس"
+  "prodReversible": "المتاح للعكس",
+  "invFilterTitle": "تصفية المخزون",
+  "invClearAll": "مسح الكل",
+  "invSupplierItems": "أصناف المورد (إجمالي كل الموردين)",
+  "invWarehouseFilter": "المخزن",
+  "invApplyFilters": "تطبيق",
+  "invRawSearch": "بحث في الخامات...",
+  "invProductSearch": "بحث في المنتجات...",
+  "viewApprovedFormula": "عرض التركيبة المعتمدة",
+  "viewPreviousFormula": "عرض إصدار سابق",
+  "packQualityQueue": "طلبات التعبئة",
+  "packQualityEmpty": "لا توجد دفعات تعبئة بانتظار الجودة",
+  "loadInvalidTons": "أدخل كمية موجبة لا تتجاوز المتبقي وتساوي عددًا صحيحًا من العبوات",
+  "loadInvalidKg": "أدخل وزنًا موجبًا بثلاث منازل عشرية كحد أقصى",
+  "loadRemainingTons": "المتبقي بالطن",
+  "whLoads": "التحميلات",
+  "gateRaw": "الخامات",
+  "gateProducts": "المنتجات",
+  "gateIncoming": "توريد خامات",
+  "gateBulk": "بيع سائب",
+  "gateWaitStock": "بانتظار المخزن",
+  "gateWaitVehicle": "بانتظار تسجيل الدخول أو الخروج",
+  "whProducts": "منتج تام",
+  "whRaw": "خامات سائبة",
+  "whHistory": "سجل الاستلام",
+  "whPending": "بانتظار الاستلام",
+  "whNumber": "رقم الاستلام",
+  "whLot": "رقم اللوط",
+  "whAccepted": "الشكائر المقبولة",
+  "whReceived": "الشكائر المستلمة فعليًا",
+  "whEmpty": "لا توجد طلبات هنا",
+  "whArrive": "وصول",
+  "whLoad": "تحميل",
+  "whWeigh": "الميزان",
+  "whExit": "خروج",
+  "whArriveAction": "تسجيل وصول السيارة وتصديق الطلب",
+  "whSource": "مكان التحميل",
+  "whLoadAction": "تأكيد التحميل من هذا المكان",
+  "whExitAction": "تأكيد خروج السيارة وإصدار مسودة الفاتورة",
+  "whSaveWeight": "تسجيل الوزن والصورة",
+  "whNet": "صافي وزن الميزان بالكيلو",
+  "whMore": "المزيد",
+  "whWaiting": "بانتظار تنفيذ المخزن",
+  "whInvalidCount": "أدخل عدد شكائر صحيحًا أكبر من صفر",
+  "whComplete": "تم تسجيل الخروج",
+  "whAction": "متابعة التحميل",
+  "whReceiveAction": "تأكيد الاستلام",
+  "whFailed": "راجع البيانات وحدّث الطلب قبل إعادة المحاولة"
 }

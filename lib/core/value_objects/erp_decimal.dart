@@ -50,6 +50,13 @@ class ErpDecimal extends Equatable implements Comparable<ErpDecimal> {
     );
   }
 
+  bool isMultipleOf(ErpDecimal divisor) {
+    if (!divisor.isPositive) return false;
+    final (a, x) = _parts(value);
+    final (b, y) = _parts(divisor.value);
+    return (a * _powerOfTen(y)) % (b * _powerOfTen(x)) == BigInt.zero;
+  }
+
   bool get isZero => value == '0';
 
   bool get isPositive => !isZero && !value.startsWith('-');

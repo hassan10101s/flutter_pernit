@@ -21,7 +21,6 @@ Map<String, dynamic> salesDetailPayload(SalesOrderDetailDraft draft) {
     'sales_order': draft.salesOrderId,
     'product': draft.productId,
     'quantity': draft.quantity.trim(),
-    'loaded_quantity': draft.loadedQuantity?.trim(),
     'price_unit': draft.priceUnit?.trim(),
   }..removeWhere((_, value) => value == null || value == '');
 }

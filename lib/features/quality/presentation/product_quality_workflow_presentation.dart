@@ -1,3 +1,4 @@
+import 'inspection_report.dart';
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
@@ -84,7 +85,10 @@ class ProductQualityWorkflowCubit
     final workspace = state.workspace;
     if (workspace == null) return false;
     safeEmit(ProductQualityWorkflowSubmitting(workspace: workspace));
-    final current = workspace.isRevision ? workspace.currentDecision : null;
+    final scope = draft.lines.length == 1
+        ? workspace.forBatch(draft.lines.single.batchId)
+        : workspace;
+    final current = scope.isRevision ? scope.currentDecision : null;
     final result = current == null
         ? await _repository.createDecision(draft)
         : await _repository.reviseDecision(
@@ -149,7 +153,9 @@ class ProductQualityWorkflowCubit
 class ProductQualityWorkspaceScreen extends StatelessWidget {
   final int productionOrderId;
 
+  final int? batchId;
   const ProductQualityWorkspaceScreen({
+    this.batchId,
     super.key,
     required this.productionOrderId,
   });
@@ -157,12 +163,13 @@ class ProductQualityWorkspaceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => sl<ProductQualityWorkflowCubit>()..load(productionOrderId),
-    child: const _ProductQualityWorkspaceView(),
+    child: _ProductQualityWorkspaceView(batchId),
   );
 }
 
 class _ProductQualityWorkspaceView extends StatelessWidget {
-  const _ProductQualityWorkspaceView();
+  final int? batchId;
+  const _ProductQualityWorkspaceView(this.batchId);
 
   @override
   Widget build(BuildContext context) {
@@ -207,6 +214,37 @@ class _ProductQualityWorkspaceView extends StatelessWidget {
                         padding: EdgeInsets.all(16.r),
                         children: [
                           _WorkspaceHeader(workspace: workspace),
+                          if (_hasPermission(
+                                Permissions.viewProductQualityDecision,
+                              ) &&
+                              _hasPermission(Permissions.printInspectionReport))
+                            for (final decision in workspace.decisions)
+                              for (final revision in decision.revisions.where(
+                                (r) =>
+                                    r.revisionNumber ==
+                                    decision.currentRevision,
+                              ))
+                                for (final line in revision.lines.where(
+                                  (l) => l.batchId > 0,
+                                ))
+                                  Card(
+                                    child: ListTile(
+                                      title: Text(
+                                        l10n.localeName.startsWith('ar')
+                                            ? 'محضر الفحص'
+                                            : 'Inspection report',
+                                      ),
+                                      subtitle: Text(
+                                        line.batchCode.isEmpty
+                                            ? '#${line.batchId}'
+                                            : line.batchCode,
+                                        textDirection: TextDirection.ltr,
+                                      ),
+                                      trailing: InspectionButton(
+                                        id: line.batchId,
+                                      ),
+                                    ),
+                                  ),
                           SizedBox(height: 16.h),
                           if (workspace.blockers.isNotEmpty ||
                               workspace.decisionLockedBySales)
@@ -238,12 +276,21 @@ class _ProductQualityWorkspaceView extends StatelessWidget {
                             )
                           else ...[
                             const SizedBox(height: 8),
-                            for (final batch in workspace.batches)
+                            for (final batch in workspace.batches.where(
+                              (item) => batchId == null || item.id == batchId,
+                            ))
                               _BatchCard(batch: batch),
                           ],
                           if (workspace.batches.isNotEmpty)
-                            _DecisionForm(workspace: workspace),
-                          if (workspace.decisions.isNotEmpty) ...[
+                            _DecisionForm(
+                              workspace: workspace.forBatch(batchId),
+                              batchId: batchId,
+                              key: ValueKey((workspace, batchId)),
+                            ),
+                          if (workspace.decisions.isNotEmpty &&
+                              _hasPermission(
+                                Permissions.viewProductQualityDecision,
+                              )) ...[
                             _SectionHeader(
                               icon: Icons.history_rounded,
                               title: l10n.qualityWorkspaceHistory,
@@ -260,7 +307,7 @@ class _ProductQualityWorkspaceView extends StatelessWidget {
                     if (state.submitting)
                       const Positioned.fill(
                         child: ColoredBox(
-                          color: Color(0x33000000),
+                          color: PernitColors.shadowStrong,
                           child: Center(child: CircularProgressIndicator()),
                         ),
                       ),
@@ -557,7 +604,8 @@ class _BatchCard extends StatelessWidget {
 
 class _DecisionForm extends StatefulWidget {
   final ProductQualityWorkspace workspace;
-  const _DecisionForm({required this.workspace});
+  final int? batchId;
+  const _DecisionForm({super.key, required this.workspace, this.batchId});
 
   @override
   State<_DecisionForm> createState() => _DecisionFormState();
@@ -592,12 +640,8 @@ class _DecisionFormState extends State<_DecisionForm> {
     _values
       ..clear()
       ..addEntries(
-        widget.workspace.batches
-            .where(
-              (batch) => isRevision
-                  ? batch.revisableBags > 0
-                  : widget.workspace.readyBatches.contains(batch),
-            )
+        widget.workspace
+            .decisionBatches(widget.batchId)
             .map(
               (batch) => MapEntry(
                 batch.id,
@@ -658,16 +702,23 @@ class _DecisionFormState extends State<_DecisionForm> {
               )
             else ...[
               SizedBox(height: 12.h),
-              DropdownButtonFormField<String>(
-                initialValue: _overallDecision,
-                decoration: InputDecoration(
-                  labelText: l10n.qualityOverallDecision,
+              if (widget.batchId == null)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue:
+                      _decisionItems(
+                        l10n,
+                      ).any((v) => v.value == _overallDecision)
+                      ? _overallDecision
+                      : null,
+                  decoration: InputDecoration(
+                    labelText: l10n.qualityOverallDecision,
+                  ),
+                  items: _decisionItems(l10n),
+                  onChanged: canSave && !widget.workspace.isRevision
+                      ? (value) => setState(() => _overallDecision = value!)
+                      : null,
                 ),
-                items: _decisionItems(l10n),
-                onChanged: canSave && !widget.workspace.isRevision
-                    ? (value) => setState(() => _overallDecision = value!)
-                    : null,
-              ),
               for (final batch in widget.workspace.batches)
                 if (_values[batch.id] case final value?) ...[
                   SizedBox(height: 16.h),
@@ -735,6 +786,7 @@ class _DecisionFormState extends State<_DecisionForm> {
     final relevantSamples = _relevantSamples;
     final drafts = _values.values.map((item) => item.toDraft()).toList();
     final valid =
+        drafts.isNotEmpty &&
         drafts.every((draft) => draft.isValid) &&
         drafts.every(
           (draft) =>
@@ -756,7 +808,9 @@ class _DecisionFormState extends State<_DecisionForm> {
         .saveDecision(
           QualityDecisionDraft(
             productionOrderId: widget.workspace.productionOrderId,
-            overallDecision: _overallDecision,
+            overallDecision: widget.batchId == null
+                ? _overallDecision
+                : drafts.single.lineDecision,
             lines: drafts,
             comments: _comments.text,
             exclusions: Map.of(_exclusions),
@@ -784,8 +838,16 @@ class _EditableBatchDecision {
     batchId: batchId,
     lineDecision: decision,
     affectedRemainingBags: affected,
-    acceptedBags: decision == 'accepted' ? affected : accepted,
-    rejectedBags: decision == 'rejected' ? affected : rejected,
+    acceptedBags: decision == 'accepted'
+        ? affected
+        : decision == 'rejected'
+        ? 0
+        : accepted,
+    rejectedBags: decision == 'rejected'
+        ? affected
+        : decision == 'accepted'
+        ? 0
+        : rejected,
     rejectionReason: rejectionReason,
     disposition: disposition,
     overrideReason: overrideReason,
@@ -826,6 +888,7 @@ class _BatchDecisionFields extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: value.decision,
             decoration: InputDecoration(labelText: l10n.qualityOverallDecision),
             items: _decisionItems(l10n),
@@ -887,6 +950,7 @@ class _BatchDecisionFields extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: value.disposition,
               decoration: InputDecoration(labelText: l10n.qualityDisposition),
               items: _dispositionItems(

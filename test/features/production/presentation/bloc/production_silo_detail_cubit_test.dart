@@ -18,7 +18,7 @@ import 'package:flutter_pernit/features/production/presentation/bloc/production_
 
 void main() {
   test(
-    'searches all pages for same-line destinations and excludes source',
+    'searches all pages for cross-line destinations and excludes source',
     () async {
       final siloRepository = _SiloRepository();
       final cubit = _createCubit(siloRepository, _WarehouseRepository());
@@ -26,9 +26,9 @@ void main() {
 
       final silos = await cubit.searchSilos('');
 
-      expect(silos.map((silo) => silo.id), [3]);
+      expect(silos.map((silo) => silo.id), [2, 3]);
       expect(siloRepository.requestedPages, [1, 2]);
-      expect(siloRepository.requestedProductionLines, [17, 17]);
+      expect(siloRepository.requestedProductionLines, [null, null]);
       await cubit.close();
     },
   );

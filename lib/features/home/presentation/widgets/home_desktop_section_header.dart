@@ -42,7 +42,7 @@ class HomeDesktopSectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          if (actions != null) ...actions!,
+          ...?actions,
         ],
       ),
     );

@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'notification_device_store.dart';
@@ -18,9 +16,8 @@ class LocalNotificationService {
   static const String _channelDescription =
       'Notifications from Pernit ERP system';
 
-  /// Suppresses the same notification.id within the current process lifetime
-  /// (prevents WS catch-up + live WS + foreground FCM duplication).
-  final _shownIds = HashSet<int>();
+  // The device store owns the bounded history. Only keep concurrent calls here.
+  final _inFlight = <int>{};
 
   /// Must be called once before any notification is shown.
   Future<void> init() async {
@@ -56,32 +53,36 @@ class LocalNotificationService {
 
   /// Shows a system-level notification. Skips if the same [id] was already shown.
   Future<void> showNotification(int id, String title, String message) async {
-    if (!_shownIds.add(id)) return;
-    if (await _deviceStore.hasDisplayedNotification(id)) return;
+    if (!_inFlight.add(id)) return;
+    try {
+      if (await _deviceStore.hasDisplayedNotification(id)) return;
 
-    const androidDetails = AndroidNotificationDetails(
-      _channelId,
-      _channelName,
-      channelDescription: _channelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
-      playSound: true,
-      enableVibration: true,
-      icon: '@drawable/ic_stat_notification',
-    );
+      const androidDetails = AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        icon: '@drawable/ic_stat_notification',
+      );
 
-    const darwinDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
+      const darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
 
-    const details = NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-    );
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+      );
 
-    await _plugin.show(id, title, message, details);
-    await _deviceStore.rememberDisplayedNotification(id);
+      await _plugin.show(id, title, message, details);
+      await _deviceStore.rememberDisplayedNotification(id);
+    } finally {
+      _inFlight.remove(id);
+    }
   }
 }

@@ -169,7 +169,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'مفيش صوامع خامات مسجّلة. أضف صومعة من الإعدادات واضغط إعادة المحاولة.';
 
   @override
-  String get bulkRawSaleTitle => 'بيع الخامات السائب';
+  String get bulkRawSaleTitle => 'طلب بيع خامات سائبة';
 
   @override
   String get bulkRawSaleSource => 'العميل ومصدر السحب';
@@ -178,7 +178,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bulkRawSaleMaterial => 'الخامة';
 
   @override
-  String get bulkRawSaleSilo => 'صومعة السحب (اختياري)';
+  String get bulkRawSaleSilo => 'صومعة السحب';
+
+  @override
+  String get bulkSourceBlocked =>
+      'التحميل موقوف. راجع نوع الخامة والرصيد المتاح في الصومعة والمخزن.';
 
   @override
   String get bulkRawSaleWarehouseWide => 'المخزن بالكامل';
@@ -187,7 +191,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bulkRawSaleSilosRetry => 'إعادة تحميل الصوامع';
 
   @override
-  String get bulkRawSaleLoad => 'الوزن والنقل';
+  String get bulkRawSaleLoad => 'الكمية المطلوبة والنقل';
 
   @override
   String get bulkRawSaleVehicle => 'رقم السيارة';
@@ -225,27 +229,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bulkRawSaleCheckFields => 'راجع بيانات البيع المطلوبة.';
 
   @override
-  String get bulkRawSaleSubmit => 'مراجعة البيع';
+  String get bulkRawSaleSubmit => 'مراجعة الطلب';
 
   @override
-  String get bulkRawSaleReview => 'مراجعة سحب المخزون';
+  String get bulkRawSaleReview => 'مراجعة طلب البيع';
 
   @override
   String get bulkRawSaleConfirm =>
-      'عند التأكيد تُخصم الكمية من المخزون وتُنشأ مسودة فاتورة بيع.';
+      'سيُرسل الطلب للمخزن لتسجيل الوصول والتحميل والوزن والخروج.';
 
   @override
-  String get bulkRawSaleConfirmButton => 'تأكيد البيع';
+  String get bulkRawSaleConfirmButton => 'إرسال للمخزن';
 
   @override
   String get bulkRawSaleUncertain =>
       'قد تكون العملية اتسجّلت. أعد المحاولة بنفس البيانات للتأكد من نتيجتها قبل تسجيل بيع جديد.';
 
   @override
-  String get bulkRawSaleRecorded => 'تم تسجيل البيع';
+  String get bulkRawSaleRecorded => 'رقم طلب البيع';
 
   @override
-  String get bulkRawSaleCompleted => 'تم السحب من المخزون';
+  String get bulkRawSaleCompleted => 'بانتظار وصول السيارة';
 
   @override
   String get bulkRawSaleInvoice => 'مسودة فاتورة البيع';
@@ -265,7 +269,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appTitle => 'بيرنت ERP';
 
   @override
-  String get loginTitle => 'Welcome back';
+  String get loginTitle => 'أهلًا بعودتك';
 
   @override
   String get loginSubtitle => 'سجّل الدخول لشركتك';
@@ -399,7 +403,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get menuProduction => 'الإنتاج';
 
   @override
-  String get menuCommercial => 'دخول الخامات';
+  String get menuCommercial => 'تسجيل دخول / خروج';
 
   @override
   String get menuSettings => 'الإعدادات';
@@ -641,6 +645,138 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get qualityProductionSubtitle =>
       'إدارة عينات الإنتاج ونتائج المعمل وقرارات الجودة.';
+
+  @override
+  String get analysisApproval => 'اعتماد التحليل';
+
+  @override
+  String get sampleSummary => 'تفاصيل العينة';
+
+  @override
+  String get batchFollowUp => 'الحجز والريورك';
+
+  @override
+  String get sampleRepeat => 'سحب عينة أخرى';
+
+  @override
+  String get qualityMissingLog => 'غير مسجل';
+
+  @override
+  String get analysisLockNotice => 'بعد الاعتماد لا يمكن تعديل نتائج العينة.';
+
+  @override
+  String get qProduction => 'الإنتاج';
+
+  @override
+  String get qHeld => 'المحجوز';
+
+  @override
+  String get qDifferences => 'الفروقات';
+
+  @override
+  String get qScale => 'الميزان';
+
+  @override
+  String get qCount => 'العبوات';
+
+  @override
+  String get qOnHold => 'بانتظار التصرف';
+
+  @override
+  String get qEmpty => 'لا توجد حالات في هذه القائمة';
+
+  @override
+  String get qExpected => 'الوزن المخطط (كجم)';
+
+  @override
+  String get qActual => 'وزن الميزان (كجم)';
+
+  @override
+  String get qDifference => 'فرق الوزن (كجم)';
+
+  @override
+  String get qProduced => 'شكائر الإنتاج';
+
+  @override
+  String get qAccepted => 'الشكائر المعتمدة';
+
+  @override
+  String get qCountDiff => 'الفرق عن المعتمد';
+
+  @override
+  String get qRecount => 'العدد الفعلي بعد المراجعة';
+
+  @override
+  String get qReviewCount => 'مراجعة العدد';
+
+  @override
+  String get qStop => 'إيقاف الخروج';
+
+  @override
+  String get qStopped => 'الخروج موقوف لحين فحص العينة';
+
+  @override
+  String get qPackingIssue => 'مشكلة في التعبئة، الخروج موقوف';
+
+  @override
+  String get qWeighSample => 'تسجيل وزن عينة الجودة';
+
+  @override
+  String get qSampleBags => 'عدد شكائر العينة';
+
+  @override
+  String get qSampleWeight => 'وزن العينة بالكامل (كجم)';
+
+  @override
+  String get qSampleHint =>
+      'هيتحدد السماح بالخروج أو استمرار الإيقاف حسب متوسط وزن الشيكارة وحدود السماح.';
+
+  @override
+  String get qNote => 'ملاحظات الجودة';
+
+  @override
+  String get qTolerance => 'الوزن ضمن حدود السماح';
+
+  @override
+  String get qScaleIssue =>
+      'وزن العينة مطابق، راجع الميزان والفارغ. تم السماح بالخروج.';
+
+  @override
+  String get qReviewFailed =>
+      'تعذّر حفظ القرار. حدّث الحالة وراجع الكميات والصلاحيات.';
+
+  @override
+  String get qRequired => 'هذا الحقل مطلوب';
+
+  @override
+  String get qInvalid => 'أدخل رقمًا صحيحًا';
+
+  @override
+  String get lineSamples => 'عينات الخط';
+
+  @override
+  String get qualityRecords => 'سجل الجودة';
+
+  @override
+  String get replaceSample => 'إلغاء العينة';
+
+  @override
+  String get sampleReason => 'سبب إلغاء العينة';
+
+  @override
+  String get newLineSample => 'أخذ عينة من الخط';
+
+  @override
+  String get sampleEdit => 'تعديل النتيجة';
+
+  @override
+  String get packingRelease => 'قرار التعبئة';
+
+  @override
+  String get lineAnalysisDone => 'اكتمل تحليل الخط';
+
+  @override
+  String get reviewResults => 'مراجعة التحاليل';
 
   @override
   String get prodQualitySamplesTab => 'العينات';
@@ -1214,7 +1350,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonConfirm => 'تأكيد';
 
   @override
-  String get entryTitle => 'دخول الخامات';
+  String get entryTitle => 'تسجيل دخول / خروج';
 
   @override
   String get entrySubtitle =>
@@ -1541,7 +1677,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'إدارة المشتريات والمبيعات ودخول الخامات.';
 
   @override
-  String get rawMaterialEntryTitle => 'دخول الخامات';
+  String get rawMaterialEntryTitle => 'تسجيل دخول / خروج';
 
   @override
   String get rawMaterialEntrySubtitle => 'تسجيل الخامات الواردة.';
@@ -1974,10 +2110,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rawInventoryManualMovementTab => 'حركة يدوية';
 
   @override
-  String get productInventoryStockTab => 'مخزون المنتج';
+  String get productInventoryStockTab => 'المخزون الحالي';
 
   @override
-  String get productInventoryReceiveTab => 'استلام من الإنتاج';
+  String get productInventoryReceiveTab => 'استلام منتج';
 
   @override
   String get productInventoryManualMovementTab => 'حركة يدوية';
@@ -3332,6 +3468,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get siloVisualStock => 'الرصيد الحالي';
 
   @override
+  String get sharedSilo => 'صومعة مشتركة';
+
+  @override
+  String get sharedSiloHint =>
+      'إظهار رصيد الصومعة والسماح بالاستهلاك منه في كل خطوط الإنتاج.';
+
+  @override
   String get siloVisualCapacity => 'السعة';
 
   @override
@@ -3551,4 +3694,146 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prodReversible => 'المتاح للعكس';
+
+  @override
+  String get invFilterTitle => 'تصفية المخزون';
+
+  @override
+  String get invClearAll => 'مسح الكل';
+
+  @override
+  String get invSupplierItems => 'أصناف المورد (إجمالي كل الموردين)';
+
+  @override
+  String get invWarehouseFilter => 'المخزن';
+
+  @override
+  String get invApplyFilters => 'تطبيق';
+
+  @override
+  String get invRawSearch => 'بحث في الخامات...';
+
+  @override
+  String get invProductSearch => 'بحث في المنتجات...';
+
+  @override
+  String get viewApprovedFormula => 'عرض التركيبة المعتمدة';
+
+  @override
+  String get viewPreviousFormula => 'عرض إصدار سابق';
+
+  @override
+  String get packQualityQueue => 'طلبات التعبئة';
+
+  @override
+  String get packQualityEmpty => 'لا توجد دفعات تعبئة بانتظار الجودة';
+
+  @override
+  String get loadInvalidTons =>
+      'أدخل كمية موجبة لا تتجاوز المتبقي وتساوي عددًا صحيحًا من العبوات';
+
+  @override
+  String get loadInvalidKg => 'أدخل وزنًا موجبًا بثلاث منازل عشرية كحد أقصى';
+
+  @override
+  String get loadRemainingTons => 'المتبقي بالطن';
+
+  @override
+  String get whLoads => 'التحميلات';
+
+  @override
+  String get gateRaw => 'الخامات';
+
+  @override
+  String get gateProducts => 'المنتجات';
+
+  @override
+  String get gateIncoming => 'توريد خامات';
+
+  @override
+  String get gateBulk => 'بيع سائب';
+
+  @override
+  String get gateWaitStock => 'بانتظار المخزن';
+
+  @override
+  String get gateWaitVehicle => 'بانتظار تسجيل الدخول أو الخروج';
+
+  @override
+  String get whProducts => 'منتج تام';
+
+  @override
+  String get whRaw => 'خامات سائبة';
+
+  @override
+  String get whHistory => 'سجل الاستلام';
+
+  @override
+  String get whPending => 'بانتظار الاستلام';
+
+  @override
+  String get whNumber => 'رقم الاستلام';
+
+  @override
+  String get whLot => 'رقم اللوط';
+
+  @override
+  String get whAccepted => 'الشكائر المقبولة';
+
+  @override
+  String get whReceived => 'الشكائر المستلمة فعليًا';
+
+  @override
+  String get whEmpty => 'لا توجد طلبات هنا';
+
+  @override
+  String get whArrive => 'وصول';
+
+  @override
+  String get whLoad => 'تحميل';
+
+  @override
+  String get whWeigh => 'الميزان';
+
+  @override
+  String get whExit => 'خروج';
+
+  @override
+  String get whArriveAction => 'تسجيل وصول السيارة وتصديق الطلب';
+
+  @override
+  String get whSource => 'مكان التحميل';
+
+  @override
+  String get whLoadAction => 'تأكيد التحميل من هذا المكان';
+
+  @override
+  String get whExitAction => 'تأكيد خروج السيارة وإصدار مسودة الفاتورة';
+
+  @override
+  String get whSaveWeight => 'تسجيل الوزن والصورة';
+
+  @override
+  String get whNet => 'صافي وزن الميزان بالكيلو';
+
+  @override
+  String get whMore => 'المزيد';
+
+  @override
+  String get whWaiting => 'بانتظار تنفيذ المخزن';
+
+  @override
+  String get whInvalidCount => 'أدخل عدد شكائر صحيحًا أكبر من صفر';
+
+  @override
+  String get whComplete => 'تم تسجيل الخروج';
+
+  @override
+  String get whAction => 'متابعة التحميل';
+
+  @override
+  String get whReceiveAction => 'تأكيد الاستلام';
+
+  @override
+  String get whFailed => 'راجع البيانات وحدّث الطلب قبل إعادة المحاولة';
 }

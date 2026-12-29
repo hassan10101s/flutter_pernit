@@ -146,11 +146,7 @@ class ProductionSiloDetailCubit extends SafeCubit<ProductionSiloDetailState> {
     final silos = <ProductionLookup>[];
     var page = 1;
     while (true) {
-      final result = await _searchSilos(
-        page: page,
-        search: query,
-        productionLine: source?.productionLine,
-      );
+      final result = await _searchSilos(page: page, search: query);
       switch (result) {
         case ApiSuccess(:final data):
           silos.addAll(
@@ -159,7 +155,6 @@ class ProductionSiloDetailCubit extends SafeCubit<ProductionSiloDetailState> {
                   (s) =>
                       source == null ||
                       (s.id != source.id &&
-                          s.productionLine == source.productionLine &&
                           (s.currentRawMaterial == null ||
                               s.currentRawMaterial ==
                                   source.currentRawMaterial) &&
@@ -169,7 +164,8 @@ class ProductionSiloDetailCubit extends SafeCubit<ProductionSiloDetailState> {
                 .map(
                   (s) => ProductionLookup(
                     id: s.id,
-                    label: '${s.code} — ${s.name}',
+                    label:
+                        '${s.productionLineName ?? s.productionLine} • ${s.code} — ${s.name}',
                   ),
                 ),
           );

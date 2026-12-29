@@ -17,8 +17,14 @@ class SalesListCubit extends SafeCubit<OrdersListState<SalesOrder>> {
     : super(const OrdersListInitial());
 
   Future<void> load({String? search, String? status}) async {
-    _search = search;
+    final query = search?.trim();
+    _search = (query == null || query.isEmpty) ? null : query;
     _status = status;
+    safeEmit(const OrdersListInitial());
+    return refresh();
+  }
+
+  Future<void> refresh() async {
     final requestId = ++_requestId;
     safeEmit(
       OrdersListLoading(
@@ -56,14 +62,14 @@ class SalesListCubit extends SafeCubit<OrdersListState<SalesOrder>> {
 
   Future<void> setSearch(String value) {
     final normalized = value.trim();
-    _search = normalized.isEmpty ? null : normalized;
-    return load();
+    return load(search: normalized, status: _status);
   }
 
   Future<void> loadMore() async {
-    if (!state.hasMore || state is OrdersListLoadingMore<SalesOrder>) {
+    if (!state.hasMore || state is! OrdersListLoaded<SalesOrder>) {
       return;
     }
+    final requestId = _requestId;
     final nextPage = state.page + 1;
     safeEmit(
       OrdersListLoadingMore(
@@ -75,7 +81,7 @@ class SalesListCubit extends SafeCubit<OrdersListState<SalesOrder>> {
     final result = await _loadOrders(
       SalesOrderQuery(page: nextPage, search: _search, status: _status),
     );
-    if (isClosed) {
+    if (isClosed || requestId != _requestId) {
       return;
     }
     switch (result) {

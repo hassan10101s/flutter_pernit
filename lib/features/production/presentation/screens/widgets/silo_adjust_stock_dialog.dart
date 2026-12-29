@@ -3,6 +3,7 @@ import '../../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/generated/app_localizations.dart';
+import '../../../../../design_system/widgets/pernit_segmented_control.dart';
 import '../../../../production/domain/entities/production_silo.dart';
 
 Future<SiloAdjustmentDraft?> showSiloAdjustStockDialog(
@@ -33,21 +34,21 @@ Future<SiloAdjustmentDraft?> showSiloAdjustStockDialog(
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               SizedBox(height: 12.h),
-              SegmentedButton<AdjustmentType>(
-                segments: [
-                  ButtonSegment(
+              PernitSegmentedControl<AdjustmentType>(
+                items: [
+                  PernitSegmentedControlItem(
                     value: AdjustmentType.increase,
-                    label: Text(l10n.productionAdjustIncrease),
-                    icon: const Icon(Icons.add_circle_outline, size: 16),
+                    label: l10n.productionAdjustIncrease,
+                    icon: Icons.add_circle_outline,
                   ),
-                  ButtonSegment(
+                  PernitSegmentedControlItem(
                     value: AdjustmentType.decrease,
-                    label: Text(l10n.productionAdjustDecrease),
-                    icon: const Icon(Icons.remove_circle_outline, size: 16),
+                    label: l10n.productionAdjustDecrease,
+                    icon: Icons.remove_circle_outline,
                   ),
                 ],
-                selected: {type},
-                onSelectionChanged: (v) => setState(() => type = v.first),
+                value: type,
+                onChanged: (v) => setState(() => type = v),
               ),
               SizedBox(height: 12.h),
               TextField(

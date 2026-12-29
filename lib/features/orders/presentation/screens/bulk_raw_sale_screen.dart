@@ -1,25 +1,19 @@
-import 'dart:typed_data';
-
+import '../../data/bulk_raw_sale_repository.dart';
+import '../../../../core/helpers/display_decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/constants/permissions.dart';
 import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/failure_message_localizer.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
-import '../../../../core/routing/routes.dart';
 import '../../../../core/value_objects/erp_decimal.dart';
 import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
 import '../../../../design_system/feedback/pernit_feedback.dart';
 import '../../../../design_system/forms/pernit_lookup_autocomplete_field.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
-import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
-import '../../../raw_material_entry/domain/entities/raw_material_entry_lookup.dart';
-import '../../../raw_material_entry/domain/usecases/raw_material_workflow_use_cases.dart';
 import '../../domain/bulk_raw_sale.dart';
 import '../../domain/entities/order_lookup.dart';
 import '../../domain/usecases/search_customers_use_case.dart';
@@ -51,16 +45,13 @@ class _SaleFormState extends State<_SaleForm> {
   final _vehicle = TextEditingController();
   final _driver = TextEditingController();
   final _reason = TextEditingController();
-  final _picker = ImagePicker();
   PernitLookupItem<int>? _customer;
   PernitLookupItem<int>? _material;
   PernitLookupItem<int>? _warehouse;
-  LookupOption? _silo;
-  Future<ApiResult<List<LookupOption>>>? _silos;
+  BulkStockSource? _silo;
+  Future<List<BulkStockSource>>? _silos;
   BulkSaleUnit _unit = BulkSaleUnit.ton;
-  (String, Uint8List)? _photo;
   bool _checked = false;
-  bool _picking = false;
   bool _confirming = false;
 
   @override
@@ -114,8 +105,7 @@ class _SaleFormState extends State<_SaleForm> {
                             onPressed: switch (state) {
                               BulkRawSalePending() =>
                                 context.read<BulkRawSaleCubit>().retry,
-                              BulkRawSaleEditing() =>
-                                _picking ? null : () => _review(context),
+                              BulkRawSaleEditing() => () => _review(context),
                               _ => null,
                             },
                           ),
@@ -154,7 +144,10 @@ class _SaleFormState extends State<_SaleForm> {
               l10n.bulkRawSaleMaterial,
               _material,
               (query) => sl<SearchRawMaterialsUseCase>()(search: query),
-              (item) => setState(() => _material = item),
+              (item) => setState(() {
+                _material = item;
+                _reloadSources();
+              }),
             ),
             space,
             _lookup(
@@ -197,15 +190,19 @@ class _SaleFormState extends State<_SaleForm> {
                       decimal: true,
                     ),
                     decoration: InputDecoration(
-                      labelText: l10n.rawInventoryActualWeight,
+                      labelText: l10n.salesOrderDetailQuantity,
+                      errorMaxLines: 5,
                     ),
-                    validator: (value) =>
-                        BulkRawSaleDraft.validQuantity(
-                          _parseQuantity(value),
-                          _unit,
-                        )
-                        ? null
-                        : l10n.bulkRawSaleQuantityInvalid,
+                    validator: (value) {
+                      final quantity = _parseQuantity(value);
+                      if (!BulkRawSaleDraft.validQuantity(quantity, _unit)) {
+                        return l10n.bulkRawSaleQuantityInvalid;
+                      }
+                      if (_silo != null && !_silo!.covers(quantity!, _unit)) {
+                        return l10n.bulkRawSaleInsufficientStock;
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -250,36 +247,6 @@ class _SaleFormState extends State<_SaleForm> {
             space,
             _text(l10n, _reason, l10n.bulkRawSaleReason, enabled: !locked),
           ]),
-          space,
-          _card(context, l10n.rawInventoryScaleImage, [
-            if (_photo case (_, final bytes))
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(
-                  bytes,
-                  height: 128,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => Text(l10n.bulkRawSalePhotoError),
-                ),
-              ),
-            if (_checked && _photo == null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  l10n.bulkRawSalePhotoRequired,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            PernitButton(
-              label: _photo == null
-                  ? l10n.bulkRawSalePhoto
-                  : l10n.bulkRawSaleChangePhoto,
-              variant: PernitButtonVariant.outlined,
-              icon: Icons.add_a_photo_outlined,
-              isLoading: _picking,
-              onPressed: locked ? null : () => _choosePhoto(context),
-            ),
-          ]),
         ],
       ),
     );
@@ -323,56 +290,71 @@ class _SaleFormState extends State<_SaleForm> {
   }
 
   void _selectWarehouse(PernitLookupItem<int>? warehouse) {
-    if (warehouse?.value == _warehouse?.value) return;
     setState(() {
       _warehouse = warehouse;
-      _silo = null;
-      _silos =
-          warehouse != null &&
-              hasPermission(Permissions.viewInventoryRawMaterial)
-          ? sl<LoadRawMaterialStorageSilosUseCase>()(warehouse.value)
-          : null;
+      _reloadSources();
     });
   }
 
+  void _reloadSources() {
+    _silo = null;
+    _silos = _warehouse == null || _material == null
+        ? null
+        : sl<BulkRawSaleRemoteDataSource>().sources(
+            _material!.value,
+            _warehouse!.value,
+          );
+  }
+
   Widget _siloField(AppLocalizations l10n) {
-    return FutureBuilder<ApiResult<List<LookupOption>>>(
-      key: ValueKey(_warehouse!.value),
+    return FutureBuilder<List<BulkStockSource>>(
+      key: ObjectKey(_silos),
       future: _silos,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const LinearProgressIndicator();
         }
-        return switch (snapshot.data) {
-          ApiSuccess(:final data) => DropdownButtonFormField<int>(
-            initialValue: _silo?.id ?? 0,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.bulkRawSaleSilo),
-            items: [
-              DropdownMenuItem(
-                value: 0,
-                child: Text(l10n.bulkRawSaleWarehouseWide),
+        final data = snapshot.data ?? const <BulkStockSource>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (data.isEmpty) ...[
+              if (!snapshot.hasError) Text(l10n.bulkRawSaleInsufficientStock),
+              PernitButton(
+                variant: PernitButtonVariant.outlined,
+                label: l10n.bulkRawSaleSilosRetry,
+                icon: Icons.refresh_rounded,
+                onPressed: () => setState(_reloadSources),
               ),
-              for (final silo in data)
-                DropdownMenuItem(
-                  value: silo.id,
-                  child: Text(silo.label, overflow: TextOverflow.ellipsis),
+            ] else ...[
+              DropdownButtonFormField<int>(
+                initialValue: _silo?.id,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.bulkRawSaleSilo),
+                validator: (id) =>
+                    id == null ? l10n.rawReceivingStorageSiloHint : null,
+                items: [
+                  for (final silo in data)
+                    DropdownMenuItem(
+                      value: silo.id,
+                      child: Text(
+                        '${silo.label} • ${displayCompactDecimal(silo.availableKg.value)} ${l10n.bulkRawSaleKg}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (id) => setState(
+                  () => _silo = data.where((s) => s.id == id).firstOrNull,
+                ),
+              ),
+              if (_silo != null)
+                Text(
+                  '${l10n.prodAvailable}  ${displayCompactDecimal(_silo!.availableKg.value)} ${l10n.bulkRawSaleKg}',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
             ],
-            onChanged: (id) => setState(() {
-              _silo = data.where((silo) => silo.id == id).firstOrNull;
-            }),
-          ),
-          _ => TextButton.icon(
-            onPressed: () => setState(
-              () => _silos = sl<LoadRawMaterialStorageSilosUseCase>()(
-                _warehouse!.value,
-              ),
-            ),
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(l10n.bulkRawSaleSilosRetry),
-          ),
-        };
+          ],
+        );
       },
     );
   }
@@ -389,63 +371,10 @@ class _SaleFormState extends State<_SaleForm> {
     maxLength: maxLength,
     decoration: InputDecoration(labelText: label, counterText: ''),
     validator: (value) =>
-        value?.trim().isNotEmpty == true ? null : l10n.commonFieldRequired,
+        controller != _reason || value?.trim().isNotEmpty == true
+        ? null
+        : l10n.commonFieldRequired,
   );
-
-  Future<void> _choosePhoto(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
-    setState(() => _picking = true);
-    try {
-      final camera = switch (Theme.of(context).platform) {
-        TargetPlatform.android || TargetPlatform.iOS => true,
-        _ => false,
-      };
-      final source = await showModalBottomSheet<ImageSource>(
-        context: context,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        builder: (sheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (camera)
-                ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: Text(l10n.rawInventoryTakePhoto),
-                  onTap: () => Navigator.pop(sheet, ImageSource.camera),
-                ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.rawInventoryChoosePhoto),
-                onTap: () => Navigator.pop(sheet, ImageSource.gallery),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (source == null || !mounted) return;
-      final file = await _picker.pickImage(
-        source: source,
-        maxWidth: 1920,
-        imageQuality: 85,
-      );
-      if (file == null || !mounted) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      if (file.name.trim().isEmpty || bytes.isEmpty) {
-        if (context.mounted) {
-          PernitFeedback.error(context, l10n.bulkRawSalePhotoError);
-        }
-        return;
-      }
-      setState(() => _photo = (file.name, bytes));
-    } on Exception {
-      if (context.mounted) {
-        PernitFeedback.error(context, l10n.bulkRawSalePhotoError);
-      }
-    } finally {
-      if (mounted) setState(() => _picking = false);
-    }
-  }
 
   Future<void> _review(BuildContext context) async {
     if (_confirming) return;
@@ -457,11 +386,10 @@ class _SaleFormState extends State<_SaleForm> {
         _customer == null ||
         _material == null ||
         _warehouse == null ||
-        _photo == null) {
+        _silo == null) {
       PernitFeedback.error(context, l10n.bulkRawSaleCheckFields);
       return;
     }
-    final (name, bytes) = _photo!;
     final draft = BulkRawSaleDraft(
       customerId: _customer!.value,
       materialId: _material!.value,
@@ -472,8 +400,6 @@ class _SaleFormState extends State<_SaleForm> {
       vehicle: _vehicle.text.trim(),
       driver: _driver.text.trim(),
       reason: _reason.text.trim(),
-      imageName: name,
-      image: bytes,
     );
     _confirming = true;
     try {
@@ -527,22 +453,6 @@ class _SaleFormState extends State<_SaleForm> {
             '${_warehouse!.label} • ${_silo?.label ?? l10n.bulkRawSaleWarehouseWide}',
           ),
         ]),
-        const SizedBox(height: 12),
-        _card(context, l10n.bulkRawSaleInvoice, [
-          Text(l10n.bulkRawSaleInvoiceHint),
-          if (hasPermission(Permissions.viewSalesInvoice)) ...[
-            const SizedBox(height: 12),
-            PernitButton(
-              label: l10n.bulkRawSaleOpenInvoice,
-              icon: Icons.receipt_long_outlined,
-              onPressed: () => Navigator.pushNamed(
-                context,
-                Routes.salesInvoiceDetail,
-                arguments: receipt.invoiceId,
-              ),
-            ),
-          ],
-        ]),
       ],
     );
   }
@@ -577,7 +487,8 @@ class _SaleFormState extends State<_SaleForm> {
       'production.insufficient_material',
     };
     if (stockErrors.contains(failure.serverCode) ||
-        failure.nonFieldErrors.any(stockErrors.contains)) {
+        failure.nonFieldErrors.any(stockErrors.contains) ||
+        failure.fieldErrors.values.expand((v) => v).any(stockErrors.contains)) {
       return l10n.bulkRawSaleInsufficientStock;
     }
     final fieldLabels = {
@@ -585,7 +496,7 @@ class _SaleFormState extends State<_SaleForm> {
       'raw_material': l10n.bulkRawSaleMaterial,
       'warehouse': l10n.salesOrderWarehouseSource,
       'storage_silo': l10n.bulkRawSaleSilo,
-      'quantity': l10n.rawInventoryActualWeight,
+      'quantity': l10n.salesOrderDetailQuantity,
       'unit': l10n.productionUnit,
       'vehicle_no': l10n.bulkRawSaleVehicle,
       'driver_name': l10n.bulkRawSaleDriver,

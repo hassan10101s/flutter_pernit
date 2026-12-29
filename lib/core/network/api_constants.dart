@@ -67,6 +67,7 @@ class ApiConstants {
   static const externalPurchaseInvoice = '${purchaseInvoices}record-external/';
   static const purchaseInvoicePendingReceipts = '${purchaseInvoices}pending-receipts/';
   static const purchaseInvoiceConfirmReceipt = '${purchaseInvoices}confirm-receipt/';
+  static const warehouseOps = '${erpBasePath}warehouse-operations/';
   static const rawMaterialSales = '${erpBasePath}raw-material-sales/';
   static const rawMaterialQualityChecks =
       '${erpBasePath}quality-checks-raw-materials/';

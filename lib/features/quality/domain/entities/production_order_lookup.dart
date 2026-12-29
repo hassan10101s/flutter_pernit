@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 class ProductionOrderLookup extends Equatable {
+  final String? lineName;
   final int id;
   final String orderNo;
   final String? formulaName;
@@ -9,6 +10,7 @@ class ProductionOrderLookup extends Equatable {
   final int productId;
 
   const ProductionOrderLookup({
+    this.lineName,
     required this.id,
     required this.orderNo,
     this.formulaName,
@@ -19,6 +21,7 @@ class ProductionOrderLookup extends Equatable {
 
   @override
   List<Object?> get props => [
+    lineName,
     id,
     orderNo,
     formulaName,

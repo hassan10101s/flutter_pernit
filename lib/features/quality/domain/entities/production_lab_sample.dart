@@ -1,6 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+typedef ProductionEvent = ({
+  String? by,
+  DateTime at,
+  String? decision,
+  String? disposition,
+});
+
 class ProductionLabSample extends Equatable {
+  final Map<String, ProductionEvent> events;
+  final int? productId;
+  final String? productName;
+  final String? lineName;
+  final bool isLineSample;
   final int id;
   final int productionOrderId;
   final int? finishedGoodsBatchId;
@@ -14,6 +26,11 @@ class ProductionLabSample extends Equatable {
   final DateTime createdAt;
 
   const ProductionLabSample({
+    this.events = const {},
+    this.productId,
+    this.productName,
+    this.lineName,
+    this.isLineSample = false,
     required this.id,
     required this.productionOrderId,
     this.finishedGoodsBatchId,
@@ -29,6 +46,11 @@ class ProductionLabSample extends Equatable {
 
   @override
   List<Object?> get props => [
+    events,
+    productId,
+    productName,
+    lineName,
+    isLineSample,
     id,
     productionOrderId,
     finishedGoodsBatchId,

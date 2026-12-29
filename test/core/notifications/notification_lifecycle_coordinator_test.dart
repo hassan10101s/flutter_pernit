@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pernit/core/config/env_config.dart';
@@ -11,6 +12,32 @@ import 'package:flutter_pernit/core/notifications/push_notification_service.dart
 
 void main() {
   group('NotificationLifecycleCoordinator', () {
+    test('disconnect removes the token refresh subscription', () async {
+      final push = _FakePushNotificationService(token: 'test');
+      final coordinator = NotificationLifecycleCoordinator(
+        push,
+        ({
+          required String token,
+          required String platform,
+          required String environment,
+          required String appVersion,
+          required String locale,
+          required String timezone,
+        }) async => 12,
+        (_) async {},
+        _FakeWsService(),
+        NotificationRouter(),
+        EnvConfig.instance,
+        _FakeNotificationDeviceStore(),
+      );
+      coordinator.startTokenRefreshListener();
+      coordinator.startTokenRefreshListener();
+      expect(push.refresh.hasListener, isTrue);
+      await coordinator.disconnectAndClearIntent();
+      expect(push.refresh.hasListener, isFalse);
+      await push.refresh.close();
+    });
+
     test(
       'registerCurrentDevice saves backend notification device id',
       () async {
@@ -69,7 +96,14 @@ void main() {
 
         final coordinator = NotificationLifecycleCoordinator(
           _FakePushNotificationService(token: 'fcm-token'),
-          ({required String token, required String platform, required String environment, required String appVersion, required String locale, required String timezone}) async => 12,
+          ({
+            required String token,
+            required String platform,
+            required String environment,
+            required String appVersion,
+            required String locale,
+            required String timezone,
+          }) async => 12,
           (String token) async {
             capturedToken = token;
           },
@@ -114,8 +148,9 @@ class _FakePushNotificationService extends PushNotificationService {
   @override
   Future<String?> getToken() async => token;
 
+  final refresh = StreamController<String>.broadcast();
   @override
-  Stream<String> get onTokenRefresh => const Stream.empty();
+  Stream<String> get onTokenRefresh => refresh.stream;
 }
 
 class _FakeNotificationDeviceStore implements NotificationDeviceStore {
@@ -181,5 +216,3 @@ class _FakeWsService implements NotificationWebSocketService {
   @override
   void markRead(int notificationId) {}
 }
-
-

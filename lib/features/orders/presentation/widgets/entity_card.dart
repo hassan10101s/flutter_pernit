@@ -10,6 +10,7 @@ import '../../../../design_system/widgets/pernit_sheet_header.dart';
 
 class EntityCard extends StatelessWidget {
   final String title;
+  final bool compactTitle;
   final String subtitle;
   final IconData leading;
   final Widget? badge;
@@ -20,6 +21,7 @@ class EntityCard extends StatelessWidget {
   const EntityCard({
     super.key,
     required this.title,
+    this.compactTitle = false,
     required this.subtitle,
     required this.leading,
     this.badge,
@@ -55,7 +57,10 @@ class EntityCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           textDirection: TextDirection.ltr,
                           style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(color: PernitColors.primaryDark),
+                              ?.copyWith(
+                                color: PernitColors.primaryDark,
+                                fontSize: compactTitle ? 13.sp : null,
+                              ),
                         ),
                         SizedBox(height: 3.h),
                         Text(

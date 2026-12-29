@@ -608,7 +608,7 @@ class DioRawMaterialEntryRemoteDataSource
     ProductStockMovementDraft draft,
   ) async {
     final response = await _dio.post<dynamic>(
-      ApiConstants.productInventoryMovements,
+      '${ApiConstants.warehouseOps}manual/',
       data: {
         'inventory_product_id': draft.inventoryProductId,
         'move_type': draft.moveType.apiValue,

@@ -26,7 +26,6 @@ class SalesDetailSheet extends StatefulWidget {
 
 class _SalesDetailSheetState extends State<SalesDetailSheet> {
   final _quantityController = TextEditingController();
-  final _loadedController = TextEditingController();
   final _priceController = TextEditingController();
   OrderLookup? _product;
 
@@ -37,7 +36,6 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
     if (detail != null) {
       _product = OrderLookup(id: detail.productId, label: detail.productName);
       _quantityController.text = detail.quantity;
-      _loadedController.text = detail.loadedQuantity;
       _priceController.text = detail.priceUnit ?? '';
     }
   }
@@ -45,7 +43,6 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
   @override
   void dispose() {
     _quantityController.dispose();
-    _loadedController.dispose();
     _priceController.dispose();
     super.dispose();
   }
@@ -67,7 +64,9 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PernitSheetHeader(
-              title: isEdit ? l10n.salesOrderDetailEdit : l10n.salesOrderDetailCreate,
+              title: isEdit
+                  ? l10n.salesOrderDetailEdit
+                  : l10n.salesOrderDetailCreate,
             ),
             PernitLookupAutocompleteField<int>(
               fetchItems: (query) async {
@@ -91,7 +90,9 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
             SizedBox(height: 12.h),
             TextField(
               controller: _quantityController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
               ],
@@ -102,19 +103,10 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
             ),
             SizedBox(height: 12.h),
             TextField(
-              controller: _loadedController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
-              ],
-              decoration: InputDecoration(
-                labelText: l10n.salesOrderLoadedQuantity,
-              ),
-            ),
-            SizedBox(height: 12.h),
-            TextField(
               controller: _priceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
               ],
@@ -138,7 +130,11 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
   Future<void> _submit() async {
     final product = _product;
     if (product == null || _quantityController.text.trim().isEmpty) {
-      showText(context, AppLocalizations.of(context)!.commonFieldRequired, tone: PernitFeedbackTone.error);
+      showText(
+        context,
+        AppLocalizations.of(context)!.commonFieldRequired,
+        tone: PernitFeedbackTone.error,
+      );
       return;
     }
     final ok = await context.read<SalesDetailCubit>().save(
@@ -147,7 +143,6 @@ class _SalesDetailSheetState extends State<SalesDetailSheet> {
         salesOrderId: widget.orderId,
         productId: product.id,
         quantity: _quantityController.text,
-        loadedQuantity: _loadedController.text,
         priceUnit: _priceController.text,
       ),
     );

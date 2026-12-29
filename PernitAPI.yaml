@@ -25750,24 +25750,6 @@ paths:
           type: integer
         description: A unique integer value identifying this Loading Receipt.
         required: true
-      - name: ordering
-        required: false
-        in: query
-        description: Which field to use when ordering the results.
-        schema:
-          type: string
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
-      - name: search
-        required: false
-        in: query
-        description: A search term.
-        schema:
-          type: string
       - name: Idempotency-Key
         in: header
         schema:
@@ -25798,7 +25780,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedLoadingBatchAllocationList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoadingBatchAllocation'
           description: ''
         '400':
           description: Bad Request — validation or parse error
@@ -72846,8 +72830,7 @@ components:
         unit_name:
           type: string
           readOnly: true
-          description: Read-only field. Unit name value associated with this inventory
-            product.
+          description: Kilograms (kg) for quantity, reserved_quantity and available.
           x-description-origin: generated-fallback
         warehouse_type:
           type: string
@@ -72978,6 +72961,10 @@ components:
           pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
           description: Reorder point value associated with this inventory raw material.
           x-description-origin: generated-fallback
+        unit_name:
+          type: string
+          readOnly: true
+          description: Base unit for all raw material balances in this row.
         parameter_name:
           type: string
           readOnly: true

@@ -146,6 +146,7 @@ class ProductionSiloRepositoryImpl implements ProductionSiloRepository {
     try {
       final data = <String, dynamic>{
         'warehouse': draft.warehouse,
+        if (draft.storageSilo != null) 'storage_silo': draft.storageSilo,
         'quantity': draft.quantity.toString(),
         'unit': draft.unit.name,
         if (draft.reason != null) 'reason': draft.reason,

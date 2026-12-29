@@ -1,3 +1,4 @@
+import '../../../design_system/forms/stock_date_field.dart';
 import '../../../design_system/status_indicators/order_status_label.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
@@ -965,7 +966,7 @@ class _ProductionFormViewState extends State<_ProductionFormView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PernitLookupAutocompleteField<int>(
-                  key: ValueKey(_product?.id),
+                  key: ValueKey('product-${_product?.id}'),
                   fetchItems: (query) async {
                     final items = await context
                         .read<ProductionFormCubit>()
@@ -991,7 +992,7 @@ class _ProductionFormViewState extends State<_ProductionFormView> {
                 ),
                 SizedBox(height: 12.h),
                 PernitLookupAutocompleteField<int>(
-                  key: ValueKey(_formula?.id),
+                  key: ValueKey('formula-${_formula?.id}'),
                   fetchItems: (query) async {
                     final items = await context
                         .read<ProductionFormCubit>()
@@ -1056,17 +1057,13 @@ class _ProductionFormViewState extends State<_ProductionFormView> {
                       setState(() => _status = value ?? 'planned'),
                 ),
                 SizedBox(height: 12.h),
-                TextField(
+                StockDateField(
                   controller: _scheduledController,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: l10n.productionScheduledStart,
-                    hintText: l10n.productionScheduledStartHint,
-                  ),
+                  label: l10n.productionScheduledStart,
                 ),
                 SizedBox(height: 12.h),
                 PernitLookupAutocompleteField<int>(
-                  key: ValueKey(_warehouse?.id),
+                  key: ValueKey('warehouse-${_warehouse?.id}'),
                   fetchItems: (query) async {
                     final items = await context
                         .read<ProductionFormCubit>()

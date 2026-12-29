@@ -85,7 +85,10 @@ class AuthInterceptor extends Interceptor {
     }
 
     try {
+      // Dio consumes multipart streams on the first attempt, even for a 401.
+      final body = requestOptions.data;
       final retryOptions = requestOptions.copyWith(
+        data: body is FormData ? body.clone() : body,
         headers: {
           ...requestOptions.headers,
           'Authorization': 'Bearer ${tokenPair.accessToken}',

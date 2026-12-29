@@ -19,7 +19,9 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
     warehouseId: parseInt(json['warehouse_finished_goods']) ?? 0,
     warehouseName: _display(json['warehouse_finished_goods_detail']),
     plannedQuantityKg: _text(json['planned_quantity_kg']),
-    plannedMaterialConsumptionKg: _nullableText(json['planned_material_consumption_kg']),
+    plannedMaterialConsumptionKg: _nullableText(
+      json['planned_material_consumption_kg'],
+    ),
     acceptedTons: _text(json['accepted_quantity'] ?? 0),
     rejectedTons: _text(json['rejected_quantity'] ?? 0),
     heldTons: _text(json['quarantine_quantity'] ?? 0),
@@ -35,6 +37,8 @@ ProductionWorkflowOrder parseOrder(Map<String, dynamic> json) {
     silos: _maps(json['line_silo_balances'])
         .map(
           (item) => ProductionSiloBalance(
+            isShared: item['is_shared'] == true,
+            rawMaterialName: _nullableText(item['current_raw_material_name']),
             isExpired: item['is_expired'] == true,
             id: parseInt(item['id']) ?? 0,
             code: _text(item['code']),

@@ -364,7 +364,10 @@ class _OverviewTab extends StatelessWidget {
         _InfoRow(label: l10n.siloCode, value: silo.code),
         _InfoRow(
           label: l10n.siloProductionLineId,
-          value: silo.productionLineName ?? silo.productionLine.toString(),
+          value: [
+            silo.productionLineName ?? silo.productionLine.toString(),
+            if (silo.isShared) l10n.sharedSilo,
+          ].join(" • "),
         ),
         _InfoRow(
           label: l10n.siloWarehouseId,

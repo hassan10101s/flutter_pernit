@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'quality_limits_screen.dart';
 
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/constants/permissions.dart';
@@ -71,6 +72,22 @@ class SettingsScreen extends StatelessWidget {
           subtitle: l10n.catalogFormulasSubtitle,
           onTap: () => Navigator.pushNamed(context, Routes.formulas),
         ),
+        if (canSeeLimits(true) || canSeeLimits(false)) ...[
+          verticalSpace(10),
+          PernitMenuCard(
+            icon: Icons.tune_rounded,
+            title: Localizations.localeOf(context).languageCode == 'ar'
+                ? 'اختبارات وحدود الجودة'
+                : 'Quality specifications',
+            subtitle: l10n.settingsAnalysisParameters,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const QualityLimitsScreen(),
+              ),
+            ),
+          ),
+        ],
         if (hasPermission(Permissions.addInventoryRawMaterial)) ...[
           verticalSpace(10),
           PernitMenuCard(

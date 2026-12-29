@@ -24,12 +24,13 @@ class RawMaterialStockPageModel extends RawMaterialStockPage {
               rawMaterialName:
                   readString(value['raw_material_name']) ?? 'Raw material',
               warehouseId: readInt(value['warehouse']) ?? 0,
-              warehouseName:
-                  readString(value['warehouse_name']) ?? 'Warehouse',
+              warehouseName: readString(value['warehouse_name']) ?? 'Warehouse',
               quantity: readDouble(value['quantity']) ?? 0,
               reservedQuantity: readDouble(value['reserved_quantity']) ?? 0,
               available: readDouble(value['available']),
-              unitName: readString(value['unit_name']),
+              unitName:
+                  readString(value['unit_name']) ??
+                  readString(value['parameter_name']),
             ),
       ],
       totalCount: payload is Map<String, dynamic>
@@ -122,7 +123,7 @@ class ProductStockItemModel extends ProductStockItem {
       quantity: readDouble(json['quantity']) ?? 0,
       reservedQuantity: readDouble(json['reserved_quantity']) ?? 0,
       available: readDouble(json['available']),
-      unitName: readString(json['unit_name']),
+      unitName: 'kg',
     );
   }
 }
@@ -179,18 +180,23 @@ class ProductStockMovementModel extends ProductStockMovement {
       inventoryProductId:
           readInt(json['inventory_product_id']) ??
           readInt(inventoryMap['id']) ??
+          readInt(inventory) ??
           0,
       productName:
           readString(json['product_name']) ??
           readString(inventoryMap['product_name']) ??
           'Product',
-      warehouseName: readString(inventoryMap['warehouse_name']),
+      warehouseName:
+          readString(json['warehouse_name']) ??
+          readString(inventoryMap['warehouse_name']),
       moveType: InventoryMovementType.fromApi(readString(json['move_type'])),
       quantity: readDouble(json['quantity']) ?? 0,
-      unitName: readString(inventoryMap['unit_name']),
+      unitName:
+          readString(json['unit_name']) ??
+          readString(inventoryMap['unit_name']),
       referenceType: readString(json['reference_type']),
       referenceId: readString(json['reference_id']),
-      userName: readUserLabel(json['user']),
+      userName: readString(json['user_name']) ?? readUserLabel(json['user']),
       createdAt: readDate(json['created_at']),
     );
   }
@@ -341,8 +347,5 @@ int _totalCount(Object? payload, List<dynamic> values) {
 }
 
 bool _hasNextPage(Object? payload) {
-  return payload is Map<String, dynamic> &&
-      readString(payload['next']) != null;
+  return payload is Map<String, dynamic> && readString(payload['next']) != null;
 }
-
-

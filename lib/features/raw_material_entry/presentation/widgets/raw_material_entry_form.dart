@@ -154,14 +154,17 @@ class _RawMaterialEntryFormState extends State<RawMaterialEntryForm> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _LookupAutocompleteField(
-                          label: l10n.entryPurchaseOrderDetail,
-                          hint: l10n.entryPurchaseOrderDetailHint,
-                          icon: Icons.receipt_long_outlined,
-                          options: widget.lookups.purchaseOrderDetails,
-                          selectedOption: _purchaseOrderDetail,
-                          onSelected: _selectPurchaseOrderDetail,
-                        ),
+                        if (widget.isRefreshingLookups)
+                          const LinearProgressIndicator()
+                        else
+                          _LookupAutocompleteField(
+                            label: l10n.entryPurchaseOrderDetail,
+                            hint: l10n.entryPurchaseOrderDetailHint,
+                            icon: Icons.receipt_long_outlined,
+                            options: widget.lookups.purchaseOrderDetails,
+                            selectedOption: _purchaseOrderDetail,
+                            onSelected: _selectPurchaseOrderDetail,
+                          ),
                         if (_purchaseOrderDetail != null) ...[
                           const SizedBox(height: 6),
                           Text(

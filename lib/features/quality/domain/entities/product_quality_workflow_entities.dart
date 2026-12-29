@@ -124,6 +124,7 @@ class QualityDecisionLine extends Equatable {
   final int id;
   final int batchId;
   final String decision;
+  final String batchCode;
   final int acceptedBags;
   final int rejectedBags;
   final String disposition;
@@ -132,6 +133,7 @@ class QualityDecisionLine extends Equatable {
     required this.id,
     required this.batchId,
     required this.decision,
+    this.batchCode = '',
     required this.acceptedBags,
     required this.rejectedBags,
     required this.disposition,
@@ -143,6 +145,7 @@ class QualityDecisionLine extends Equatable {
   List<Object?> get props => [
     id,
     batchId,
+    batchCode,
     decision,
     acceptedBags,
     rejectedBags,
@@ -241,9 +244,59 @@ class ProductQualityWorkspace extends Equatable {
             batch.undecidedBags > 0 &&
             (batch.sampleStatus == 'completed' ||
                 (batch.sampleStatus == null &&
-                    samples.any((sample) => sample.isCompleted))),
+                    samples.any(
+                      (sample) =>
+                          sample.isCompleted &&
+                          (sample.batchId == batch.id ||
+                              (sample.batchId == null && batches.length == 1)),
+                    ))),
       )
       .toList(growable: false);
+
+  ProductQualityWorkspace forBatch(int? id) {
+    if (id == null) return this;
+    final selected = batches.where((batch) => batch.id == id).toList();
+    final linked =
+        decisions
+            .where(
+              (decision) => decision.revisions.any(
+                (rev) => rev.lines.any((line) => line.batchId == id),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+    return ProductQualityWorkspace(
+      productionOrderId: productionOrderId,
+      orderNo: orderNo,
+      batches: selected,
+      decisions: linked,
+      samples: samples
+          .where(
+            (s) => s.batchId == id || s.batchId == null && batches.length == 1,
+          )
+          .toList(),
+      decisionLockedBySales: decisionLockedBySales,
+      blockers: blockers,
+    );
+  }
+
+  Iterable<QualityFinishedBatch> decisionBatches(int? selectedId) {
+    if (isRevision) {
+      return batches.where(
+        (batch) =>
+            (selectedId == null || batch.id == selectedId) &&
+            batch.revisableBags > 0 &&
+            (decisions.length <= 1 ||
+                currentDecision!.revisions.any(
+                  (revision) =>
+                      revision.lines.any((line) => line.batchId == batch.id),
+                )),
+      );
+    }
+    return readyBatches.where(
+      (batch) => selectedId == null || batch.id == selectedId,
+    );
+  }
 
   bool get isRevision =>
       !batches.any((batch) => batch.undecidedBags > 0) &&

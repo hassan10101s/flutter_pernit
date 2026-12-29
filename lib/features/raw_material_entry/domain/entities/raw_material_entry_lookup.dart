@@ -57,7 +57,7 @@ class RawMaterialEntryLookups extends Equatable {
   static const empty = RawMaterialEntryLookups();
 
   bool get hasRequiredEntryData {
-    return rawMaterials.isNotEmpty && warehouses.isNotEmpty;
+    return purchaseOrderDetails.isNotEmpty;
   }
 
   @override

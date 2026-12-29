@@ -114,6 +114,7 @@ QualityDecisionLine revisionLineFromJson(Map<String, dynamic> json) =>
     QualityDecisionLine(
       id: _int(json['id']) ?? 0,
       batchId: _int(json['batch']) ?? 0,
+      batchCode:_text(json['batch_code']),
       decision: _text(json['decision']),
       acceptedBags: _int(json['accepted_bags']) ?? 0,
       rejectedBags: _int(json['rejected_bags']) ?? 0,

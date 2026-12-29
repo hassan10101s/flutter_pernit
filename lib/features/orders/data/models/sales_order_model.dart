@@ -24,10 +24,8 @@ Map<String, dynamic> salesOrderPayload(SalesOrderDraft draft) {
     'order_no': draft.orderNo.trim(),
     'customer': draft.customerId,
     'warehouse_source': draft.warehouseSourceId,
-    'status': draft.status.trim(),
     'delivery_date': formatDate(draft.deliveryDate),
     'total_ordered': draft.totalOrdered?.trim(),
-    'total_loaded': draft.totalLoaded?.trim(),
     'notes': draft.notes?.trim(),
   }..removeWhere((_, value) => value == null || value == '');
 }

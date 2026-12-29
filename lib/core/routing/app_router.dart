@@ -151,6 +151,12 @@ class AppRouter {
       Routes.productQualityWorkspace => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) {
+          if (arguments case (int orderId, int batchId)) {
+            return ProductQualityWorkspaceScreen(
+              productionOrderId: orderId,
+              batchId: batchId,
+            );
+          }
           if (arguments is! int) {
             return _withBottomMenu(
               Routes.productionQuality,
@@ -241,11 +247,13 @@ class AppRouter {
         settings: settings,
         builder: (_) => const PendingPurchaseReceiptsScreen(),
       ),
-      Routes.externalSalesInvoice || Routes.externalPurchaseInvoice => MaterialPageRoute<bool>(
+      Routes.externalSalesInvoice ||
+      Routes.externalPurchaseInvoice => MaterialPageRoute<bool>(
         settings: settings,
         builder: (_) => ExternalInvoiceFormScreen(
           kind: settings.name == Routes.externalSalesInvoice
-              ? ExternalInvoiceKind.sales : ExternalInvoiceKind.purchases,
+              ? ExternalInvoiceKind.sales
+              : ExternalInvoiceKind.purchases,
         ),
       ),
       Routes.rawStorageSiloForm => MaterialPageRoute<void>(
@@ -324,8 +332,12 @@ class AppRouter {
       ),
       Routes.productionOrders => MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) =>
-            _withBottomMenu(settings.name, ProductionListScreen(siloTarget: arguments is SiloOrderTarget ? arguments : null)),
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          ProductionListScreen(
+            siloTarget: arguments is SiloOrderTarget ? arguments : null,
+          ),
+        ),
       ),
       Routes.productionOrderDetail => MaterialPageRoute<void>(
         settings: settings,
@@ -336,20 +348,38 @@ class AppRouter {
             settings.name,
             orderId == null
                 ? const ProductionCreateWorkflowScreen()
-                : ProductionWorkflowScreen(orderId: orderId, siloTarget: target?.$2),
+                : ProductionWorkflowScreen(
+                    orderId: orderId,
+                    siloTarget: target?.$2,
+                  ),
           );
         },
       ),
       Routes.productionMaterials => MaterialPageRoute<void>(
-          settings:settings,builder: (_) => _withBottomMenu(settings.name,
-          arguments is int ? ProductionWorkflowScreen(orderId:arguments) : const ProductionListScreen())),
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          arguments is int
+              ? ProductionWorkflowScreen(orderId: arguments)
+              : const ProductionListScreen(),
+        ),
+      ),
       Routes.productionCurrent => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) =>
             _withBottomMenu(settings.name, const ProductionCurrentScreen()),
       ),
-      Routes.packingSilos => MaterialPageRoute<void>(settings:settings,builder:(_)=>_withBottomMenu(settings.name,
- _standalonePage(PackingScreen(order:arguments is ProductionWorkflowOrder?arguments:null)))),
+      Routes.packingSilos => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          _standalonePage(
+            PackingScreen(
+              order: arguments is ProductionWorkflowOrder ? arguments : null,
+            ),
+          ),
+        ),
+      ),
       Routes.productionSilos => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _withBottomMenu(
@@ -365,8 +395,14 @@ class AppRouter {
         ),
       ),
       Routes.productionStatus => MaterialPageRoute<void>(
-          settings:settings,builder: (_) => _withBottomMenu(settings.name,
-          arguments is int ? ProductionWorkflowScreen(orderId:arguments) : const ProductionListScreen())),
+        settings: settings,
+        builder: (_) => _withBottomMenu(
+          settings.name,
+          arguments is int
+              ? ProductionWorkflowScreen(orderId: arguments)
+              : const ProductionListScreen(),
+        ),
+      ),
       _ => MaterialPageRoute<void>(
         settings: const RouteSettings(name: Routes.login),
         builder: (_) => BlocProvider(
@@ -486,7 +522,7 @@ class _RouteBottomMenuShell extends StatelessWidget {
       Routes.salesOrders ||
       Routes.salesOrderForm ||
       Routes.salesOrderDetail ||
-      Routes.salesOrderStatus ||
+      Routes.salesOrderStatus => HomeMenuSection.salesOrders,
       Routes.salesInvoices => HomeMenuSection.salesInvoices,
       Routes.settings ||
       Routes.products ||

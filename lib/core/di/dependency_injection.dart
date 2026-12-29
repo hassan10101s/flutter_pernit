@@ -1,3 +1,6 @@
+import '../../features/orders/data/warehouse.dart';
+import '../../features/orders/domain/warehouse.dart';
+import '../../features/orders/presentation/bloc/warehouse_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -736,6 +739,14 @@ void configureDependencies() {
     ..registerLazySingleton<UpdateSalesOrderStatusUseCase>(
       () => UpdateSalesOrderStatusUseCase(sl()),
     )
+    ..registerLazySingleton<WarehouseRemoteDataSource>(
+      () => WarehouseRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<WarehouseRepository>(
+      () => WarehouseRepositoryImpl(sl(), sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<WarehouseWorkflow>(() => WarehouseWorkflow(sl()))
+    ..registerFactory<WarehouseCubit>(() => WarehouseCubit(sl()))
     ..registerLazySingleton<BulkRawSaleRemoteDataSource>(
       () => BulkRawSaleRemoteDataSource(sl()),
     )

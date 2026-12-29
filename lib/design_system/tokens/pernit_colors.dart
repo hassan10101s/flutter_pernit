@@ -29,6 +29,10 @@ class PernitColors {
   static const warningBorder = Color(0xFFFEF08A);
   static const danger = Color.fromARGB(255, 157, 24, 14);
   static const dangerSurface = Color.fromARGB(255, 157, 15, 22);
+  static const modalBarrier = Color(0x8A000000);
+  static const shadowStrong = Color(0x33000000);
+  static const inverseMuted = Color(0xB3FFFFFF);
+  static const inverseTrack = Color(0x3DFFFFFF);
   static const shadowSoft = Color(0x14000000);
   static const shadowMuted = Color(0x0A000000);
 }

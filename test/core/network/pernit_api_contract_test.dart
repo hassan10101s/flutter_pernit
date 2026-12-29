@@ -12,6 +12,17 @@ void main() {
     contract = file.readAsStringSync();
   });
 
+  test('reserve-batches returns a direct array of allocations', () {
+    final endpoint = contract
+        .split('  /v1/erp/loading-receipts/{id}/reserve-batches/:')
+        .last
+        .split('\n  /')
+        .first;
+    expect(endpoint, contains('type: array'));
+    expect(endpoint, contains('#/components/schemas/LoadingBatchAllocation'));
+    expect(endpoint, isNot(contains('PaginatedLoadingBatchAllocationList')));
+  });
+
   test('all shared ERP endpoints use paths present in the contract', () {
     final endpoints = [
       ApiConstants.dashboard,
@@ -71,14 +82,14 @@ void main() {
           .toList();
 
       expect(legacyReferences, isEmpty);
-    for (final legacyPath in const [
-      '  /v1/auth/erp/',
-      '  /v1/erp/quality-checks-production/',
-      '  /v1/erp/production-order-details/',
-      '  /v1/erp/formula-details/',
-      '  /v1/erp/production-orders/{id}/reserve_materials/',
-      '  /v1/erp/production-orders/{id}/receive-finished-goods/',
-      '  /v1/erp/received-raw-materials/{id}/record-accepted-quantity/',
+      for (final legacyPath in const [
+        '  /v1/auth/erp/',
+        '  /v1/erp/quality-checks-production/',
+        '  /v1/erp/production-order-details/',
+        '  /v1/erp/formula-details/',
+        '  /v1/erp/production-orders/{id}/reserve_materials/',
+        '  /v1/erp/production-orders/{id}/receive-finished-goods/',
+        '  /v1/erp/received-raw-materials/{id}/record-accepted-quantity/',
       ]) {
         expect(contract, isNot(contains(legacyPath)));
       }

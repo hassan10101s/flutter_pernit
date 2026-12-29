@@ -34,6 +34,13 @@ void main() {
 
       expect(repository.lastQuery?.search, 'P-100');
       expect(repository.lastQuery?.status, 'loaded');
+      await cubit.setSearch('  عميل  ');
+      await cubit.refresh();
+      expect(repository.lastQuery?.search, 'عميل');
+      expect(repository.lastQuery?.status, 'loaded');
+      await cubit.load(search: '', status: null);
+      expect(repository.lastQuery?.search, isNull);
+      expect(repository.lastQuery?.status, isNull);
       await cubit.close();
     });
 
@@ -61,8 +68,10 @@ void main() {
       await cubit.load();
 
       expect(cubit.state, isA<OrdersListFailure<SalesOrder>>());
-      expect((cubit.state as OrdersListFailure<SalesOrder>).failure!.code,
-          FailureCode.server);
+      expect(
+        (cubit.state as OrdersListFailure<SalesOrder>).failure!.code,
+        FailureCode.server,
+      );
       await cubit.close();
     });
 
@@ -93,6 +102,21 @@ void main() {
       await cubit.loadMore();
 
       expect(repository.loadCount, 0);
+      await cubit.close();
+    });
+
+    test('ignores an older page when the search changes', () async {
+      final repository = _SalesRepository(hasMore: true);
+      final cubit = SalesListCubit(
+        LoadSalesOrdersUseCase(repository),
+        DeleteSalesOrderUseCase(repository),
+      );
+      await cubit.load();
+      final next = cubit.loadMore();
+      await cubit.setSearch('new');
+      await next;
+      expect(cubit.state.page, 1);
+      expect(cubit.state.items, hasLength(1));
       await cubit.close();
     });
 
@@ -178,7 +202,7 @@ void main() {
       await cubit.load(search: 'P-100', status: 'loaded');
       expect(repository.lastQuery?.search, 'P-100');
       expect(repository.lastQuery?.status, 'loaded');
-      
+
       repository.lastQuery = null;
       await cubit.load();
 
@@ -216,13 +240,31 @@ class _SalesRepository implements SalesRepository {
   });
 
   @override
-  Future<ApiResult<OrderPage<SalesOrder>>> loadOrders(SalesOrderQuery query) async {
+  Future<ApiResult<OrderPage<SalesOrder>>> loadOrders(
+    SalesOrderQuery query,
+  ) async {
     loadCount++;
     lastQuery = query;
-    if (holdResponse) return const ApiSuccess(OrderPage(items: [], page: 1, totalCount: 0, hasMore: false));
-    if (returnEmpty) return const ApiSuccess(OrderPage(items: [], page: 1, totalCount: 0, hasMore: false));
-    if (fail) return const ApiFailure(Failure(code: FailureCode.server, messageKey: 'serverError'));
-    if (empty) return const ApiSuccess(OrderPage(items: [], page: 1, totalCount: 0, hasMore: false));
+    if (holdResponse) {
+      return const ApiSuccess(
+        OrderPage(items: [], page: 1, totalCount: 0, hasMore: false),
+      );
+    }
+    if (returnEmpty) {
+      return const ApiSuccess(
+        OrderPage(items: [], page: 1, totalCount: 0, hasMore: false),
+      );
+    }
+    if (fail) {
+      return const ApiFailure(
+        Failure(code: FailureCode.server, messageKey: 'serverError'),
+      );
+    }
+    if (empty) {
+      return const ApiSuccess(
+        OrderPage(items: [], page: 1, totalCount: 0, hasMore: false),
+      );
+    }
     return ApiSuccess(
       OrderPage(
         items: [_salesOrder],
@@ -244,13 +286,20 @@ class _SalesRepository implements SalesRepository {
   }
 
   @override
-  Future<ApiResult<SalesOrder>> updateOrder(int id, SalesOrderDraft draft) async {
+  Future<ApiResult<SalesOrder>> updateOrder(
+    int id,
+    SalesOrderDraft draft,
+  ) async {
     throw UnimplementedError();
   }
 
   @override
   Future<ApiResult<bool>> deleteOrder(int id) async {
-    if (deleteFail) return const ApiFailure(Failure(code: FailureCode.server, messageKey: 'deleteFailed'));
+    if (deleteFail) {
+      return const ApiFailure(
+        Failure(code: FailureCode.server, messageKey: 'deleteFailed'),
+      );
+    }
     return const ApiSuccess(true);
   }
 
@@ -263,12 +312,17 @@ class _SalesRepository implements SalesRepository {
   }
 
   @override
-  Future<ApiResult<SalesOrderDetail>> createDetail(SalesOrderDetailDraft draft) async {
+  Future<ApiResult<SalesOrderDetail>> createDetail(
+    SalesOrderDetailDraft draft,
+  ) async {
     throw UnimplementedError();
   }
 
   @override
-  Future<ApiResult<SalesOrderDetail>> updateDetail(int id, SalesOrderDetailDraft draft) async {
+  Future<ApiResult<SalesOrderDetail>> updateDetail(
+    int id,
+    SalesOrderDetailDraft draft,
+  ) async {
     throw UnimplementedError();
   }
 

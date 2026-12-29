@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../../../core/helpers/json_helpers.dart';
@@ -10,9 +11,31 @@ class FinishedGoodsLoadingRemoteDataSource {
 
   static const _receipts = '${ApiConstants.erpBasePath}loading-receipts/';
 
+  Future<List<Map<String, dynamic>>> pages(
+    String path,
+    Map<String, dynamic> query,
+    String field,
+    int id,
+  ) async {
+    final result = <Map<String, dynamic>>[];
+    for (int page = 1; ; page++) {
+      final data = (await _dio.get<dynamic>(
+        path,
+        queryParameters: {...query, field: id, 'page': page},
+      )).data;
+      result.addAll(
+        listFromPayload(data).where((r) => readInt(r[field]) == id),
+      );
+      if (data is! Map || data['next'] == null) return result;
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchRecord(String path) async =>
+      mapFromResponse((await _dio.get<dynamic>(path)).data);
+
   Future<T> _post<T>(
     String path,
-    Map<String, dynamic> data,
+    Object data,
     String key, {
     T Function(dynamic)? parse,
   }) async {
@@ -31,24 +54,12 @@ class FinishedGoodsLoadingRemoteDataSource {
         : mapFromResponse(response.data) as T;
   }
 
-  Future<Map<String, dynamic>> confirm(int order, String key) =>
-      _post('${ApiConstants.salesOrders}$order/confirm/', {}, key);
-
-  Future<Map<String, dynamic>> create({
-    required int order,
-    required int detail,
-    required int product,
-    required int warehouse,
-    required String receiptNo,
-    required String driver,
-    required String vehicle,
-    required String key,
-  }) => _post(_receipts, {
-    'sales_order': order,
-    'sales_order_detail': detail,
-    'product': product,
-    'warehouse': warehouse,
-    'receipt_no': receiptNo,
+  Future<Map<String, dynamic>> arrive(
+    int line,
+    String driver,
+    String vehicle,
+    String key,
+  ) => _post('${ApiConstants.warehouseOps}$line/arrive/', {
     'driver_name': driver,
     'vehicle_no': vehicle,
   }, key);
@@ -65,10 +76,22 @@ class FinishedGoodsLoadingRemoteDataSource {
     parse: (data) => (data as List).map((row) => mapFromResponse(row)).toList(),
   );
 
-  Future<Map<String, dynamic>> weigh(int receipt, String kg, String key) =>
-      _post('$_receipts$receipt/record-scale-weight/', {
-        'actual_scale_weight_kg': kg,
-      }, key);
+  Future<Map<String, dynamic>> weigh(
+    int receipt,
+    String kg,
+    (String, Uint8List) photo,
+    String key,
+  ) => _post(
+    '$_receipts$receipt/record-scale-weight/',
+    FormData.fromMap({
+      'actual_scale_weight_kg': kg,
+      'weighbridge_image': MultipartFile.fromBytes(
+        photo.$2,
+        filename: photo.$1,
+      ),
+    }),
+    key,
+  );
 
   Future<Map<String, dynamic>> dispatch(
     int receipt,

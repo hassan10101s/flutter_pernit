@@ -49,8 +49,8 @@ class DioPurchaseInvoiceRemoteDataSource
         'page': page,
         'ordering': '-created_at',
         if (search?.trim().isNotEmpty ?? false) 'search': search!.trim(),
-        if (status != null) 'status': status,
-        if (syncStatus != null) 'sync_status': syncStatus,
+        'status': ?status,
+        'sync_status': ?syncStatus,
       },
       cancelToken: _listToken,
     );

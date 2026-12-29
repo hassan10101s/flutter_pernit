@@ -22,6 +22,7 @@ void main() {
     Routes.productionCurrent,
     Routes.productionStatus,
     Routes.productionSilos,
+    Routes.packingSilos,
     Routes.rawStorageSiloForm,
     Routes.productionLines,
     Routes.settings,

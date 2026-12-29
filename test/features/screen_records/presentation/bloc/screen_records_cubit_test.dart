@@ -129,5 +129,5 @@ class _ScreenRecordRepository implements ScreenRecordRepository {
 }
 
 class _TestScreenRecordsCubit extends ScreenRecordsCubit {
-  _TestScreenRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  _TestScreenRecordsCubit(super.bundle);
 }

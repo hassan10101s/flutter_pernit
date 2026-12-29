@@ -42,6 +42,41 @@ class PernitApp extends StatelessWidget {
               outlineVariant: PernitColors.borderMuted,
               error: PernitColors.danger,
             ),
+            chipTheme: ChipThemeData(
+              backgroundColor: PernitColors.surface,
+              selectedColor: PernitColors.primarySurface,
+              secondarySelectedColor: PernitColors.primarySurface,
+              checkmarkColor: PernitColors.primary,
+              labelStyle: textTheme.labelMedium?.copyWith(
+                color: PernitColors.textStrong,
+              ),
+              secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+                color: PernitColors.primaryDark,
+              ),
+              side: const BorderSide(color: PernitColors.borderMuted),
+              shape: const StadiumBorder(),
+            ),
+            tabBarTheme: TabBarThemeData(
+              labelColor: PernitColors.primaryDark,
+              unselectedLabelColor: PernitColors.textMuted,
+              indicatorColor: PernitColors.primary,
+              dividerColor: PernitColors.borderMuted,
+              labelStyle: textTheme.labelLarge,
+              unselectedLabelStyle: textTheme.labelLarge,
+            ),
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              color: PernitColors.primary,
+              linearTrackColor: PernitColors.primarySurface,
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: PernitColors.primary,
+                textStyle: textTheme.labelLarge,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
             dividerTheme: const DividerThemeData(
               color: PernitColors.borderMuted,
               thickness: 1,
@@ -81,6 +116,8 @@ class PernitApp extends StatelessWidget {
             ),
             filledButtonTheme: FilledButtonThemeData(
               style: FilledButton.styleFrom(
+                textStyle: textTheme.labelLarge,
+                minimumSize: const Size(64, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -88,6 +125,8 @@ class PernitApp extends StatelessWidget {
             ),
             outlinedButtonTheme: OutlinedButtonThemeData(
               style: OutlinedButton.styleFrom(
+                textStyle: textTheme.labelLarge,
+                minimumSize: const Size(64, 48),
                 side: const BorderSide(color: PernitColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -127,6 +166,14 @@ class PernitApp extends StatelessWidget {
               ),
               floatingLabelStyle: textTheme.bodyMedium?.copyWith(
                 color: PernitColors.primary,
+              ),
+              errorBorder: const OutlineInputBorder(
+                borderSide: BorderSide(color: PernitColors.danger),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+              ),
+              focusedErrorBorder: const OutlineInputBorder(
+                borderSide: BorderSide(color: PernitColors.danger, width: 2),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               errorMaxLines: 3,
               errorStyle: textTheme.bodySmall?.copyWith(
@@ -180,7 +227,11 @@ class PernitApp extends StatelessWidget {
               }),
             ),
           ),
-          locale: const Locale('ar'),
+          localeListResolutionCallback: (locales, supported) =>
+              basicLocaleListResolution(locales, const [
+                Locale('ar'),
+                Locale('en'),
+              ]),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           initialRoute: Routes.startup,

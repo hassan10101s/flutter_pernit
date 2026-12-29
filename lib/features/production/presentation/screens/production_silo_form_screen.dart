@@ -28,6 +28,7 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
   final _capacityController = TextEditingController();
   final _nameController = TextEditingController();
   bool _isSubmitting = false;
+  bool _shared = false;
   String _inputUnit = "ton";
   ErpDecimal? _capacityKg(String? value) => _inputUnit == "kg"
       ? ErpDecimal.tryParseLocalized(value)
@@ -41,6 +42,7 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
     super.initState();
     if (widget.silo != null) {
       _codeController.text = widget.silo!.code;
+      _shared = widget.silo!.isShared;
       _inputUnit = widget.silo!.inputUnit;
       if (widget.silo!.maxCapacityKg != null) {
         _capacityController.text =
@@ -113,6 +115,7 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
         _capacityKg(_capacityController.text)?.value ?? "",
       ),
       name: _nameController.text.trim(),
+      isShared: _shared,
       inputUnit: _inputUnit,
       productionLine: _selectedLine!.value,
       productionWipWarehouse: _selectedWarehouse!.value,
@@ -221,6 +224,15 @@ class _ProductionSiloFormScreenState extends State<ProductionSiloFormScreen> {
                   retryText: l10n.commonRetry,
                 ),
               SizedBox(height: 12.h),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.sharedSilo),
+                subtitle: Text(l10n.sharedSiloHint),
+                value: _shared,
+                onChanged: _isSubmitting
+                    ? null
+                    : (value) => setState(() => _shared = value),
+              ),
               TextFormField(
                 controller: _capacityController,
                 keyboardType: const TextInputType.numberWithOptions(

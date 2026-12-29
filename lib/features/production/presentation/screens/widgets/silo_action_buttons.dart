@@ -25,7 +25,7 @@ Future<void> openSiloOrderPicker(
   Routes.productionOrders,
   arguments: (
     siloId: silo.id,
-    productionLine: silo.productionLine,
+    productionLine: silo.isShared ? null : silo.productionLine,
     action: action,
   ),
 );

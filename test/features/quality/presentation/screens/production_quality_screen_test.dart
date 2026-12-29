@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,8 @@ void main() {
     id: 1,
     productionOrderId: 10,
     productionOrderCode: 'PO-001',
+    finishedGoodsBatchId: 4,
+    batchCode: 'BATCH-4',
     status: 'pending',
     createdAt: DateTime(2026, 7, 1),
   );
@@ -62,20 +65,157 @@ void main() {
     }
   });
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(WidgetTester tester, {bool arabic = false}) async {
     await tester.pumpWidget(
       ScreenUtilInit(
-        designSize: const Size(800, 600),
-        builder: (_, _) => const MaterialApp(
+        designSize: arabic ? const Size(375, 812) : const Size(800, 600),
+        builder: (_, _) => MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: Scaffold(body: ProductionQualityScreen()),
+          locale: Locale(arabic ? 'ar' : 'en'),
+          home: const Scaffold(body: ProductionQualityScreen()),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Arabic production, holds and differences', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final dio = Dio();
+    final calls = <RequestOptions>[];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          calls.add(o);
+          h.resolve(
+            Response(
+              requestOptions: o,
+              statusCode: 200,
+              data: {
+                'results': [
+                  {
+                    'id': 7,
+                    'code': 'LOT-031',
+                    'product': 'علف بادي',
+                    'order': 10,
+                    'batch': 4,
+                    'by': 'أحمد حسن',
+                    'at': '2026-12-28T13:00:00Z',
+                    'produced': 40,
+                    'bags': 2,
+                    'accepted': 40,
+                    'received': 39,
+                    'expected': '1000.000',
+                    'actual': '1013.000',
+                  },
+                ],
+                'next': null,
+              },
+            ),
+          );
+        },
+      ),
+    );
+    sl.registerSingleton<Dio>(dio);
+    addTearDown(() async {
+      await sl.unregister<Dio>();
+      dio.close();
+    });
+    await pumpScreen(tester, arabic: true);
+    Future<void> tapText(String label) async {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await tapText('عينات الخط');
+    expect(find.text('PO-001'), findsOneWidget);
+    expect(find.textContaining('خط ١'), findsOneWidget);
+    await tapText('المحجوز');
+    expect(calls.last.queryParameters['kind'], 'hold');
+    await tapText('الحجز والريورك');
+    expect(find.byType(AlertDialog), findsOneWidget);
+    Navigator.pop(tester.element(find.byType(AlertDialog)));
+    await tester.pumpAndSettle();
+    await tapText('الفروقات');
+    expect(calls.last.queryParameters['kind'], 'weight');
+    expect(find.textContaining('13.000'), findsWidgets);
+    await tapText('العبوات');
+    expect(calls.last.queryParameters['kind'], 'count');
+    expect(find.text('الفرق عن المعتمد  -1'), findsOneWidget);
+    await tapText('مراجعة العدد');
+    await tester.enterText(find.byType(TextFormField).first, '٣٩');
+    await tester.enterText(find.byType(TextFormField).last, 'تم العد');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      calls.where((c) => c.method == 'POST').single.data['verified_bags'],
+      39,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('packing queue shows separate requests for the same order', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await tester.tap(find.byIcon(Icons.inventory_2_outlined).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Packing requests'), findsOneWidget);
+    expect(find.text('BATCH-20'), findsOneWidget);
+    expect(find.text('BATCH-500'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Arabic packing requests link pending samples and decisions on a narrow phone',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpScreen(tester, arabic: true);
+      await tester.tap(find.byIcon(Icons.inventory_2_outlined).last);
+      await tester.pumpAndSettle();
+      expect(find.text('طلبات التعبئة'), findsOneWidget);
+      expect(find.text('الإنتاج'), findsOneWidget);
+      expect(find.text('المحجوز'), findsOneWidget);
+      expect(find.text('الفروقات'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('إنشاء نتيجة'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('إنشاء نتيجة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إنشاء نتيجة'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CreateResultSheet>(find.byType(CreateResultSheet))
+            .initialSample
+            ?.finishedGoodsBatchId,
+        4,
+      );
+      Navigator.pop(tester.element(find.byType(CreateResultSheet)));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('فتح مساحة القرار'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('BATCH-5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('both batches remain visible after an order-level sample', (
     tester,
@@ -90,6 +230,8 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
+    await tester.tap(find.byKey(const ValueKey('quality-archive')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Results'));
     await tester.pumpAndSettle();
     expect(find.text('Create result'), findsOneWidget);
@@ -107,6 +249,8 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
+    await tester.tap(find.byKey(const ValueKey('quality-archive')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sampled'));
     await tester.pumpAndSettle();
 
@@ -245,7 +389,14 @@ class _FakeLoadOrders extends LoadProductionOrdersUseCase {
   _FakeLoadOrders() : super(_FakeRepo());
   @override
   Future<ApiResult<List<ProductionOrderLookup>>> call({String? search}) async =>
-      ApiSuccess([]);
+      const ApiSuccess([
+        ProductionOrderLookup(
+          id: 10,
+          orderNo: 'PO-001',
+          status: 'in_progress',
+          lineName: 'خط ١',
+        ),
+      ]);
 }
 
 class _FakeLoadOrderById extends LoadProductionOrderByIdUseCase {
@@ -280,6 +431,22 @@ class _FakeLoadBatches extends LoadPendingProductionBatchesUseCase {
           productionOrderId: 10,
           totalBags: 500,
           qcStatus: 'pending',
+        ),
+        ProductionQualityBatch(
+          id: 4,
+          batchCode: 'BATCH-4',
+          productionOrderId: 10,
+          totalBags: 10,
+          qcStatus: 'pending',
+          sampleStatus: 'pending',
+        ),
+        ProductionQualityBatch(
+          id: 5,
+          batchCode: 'BATCH-5',
+          productionOrderId: 10,
+          totalBags: 15,
+          qcStatus: 'pending',
+          sampleStatus: 'completed',
         ),
       ]);
 }

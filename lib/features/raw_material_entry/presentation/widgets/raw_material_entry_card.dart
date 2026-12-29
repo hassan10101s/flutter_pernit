@@ -1,7 +1,18 @@
+import '../../../../design_system/widgets/pernit_button.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/permissions.dart';
+import '../../../../core/di/dependency_injection.dart';
+import '../../../../core/errors/api_result.dart';
+import '../../../../core/localization/failure_message_localizer.dart';
+import '../../../../design_system/dialogs/pernit_confirmation_dialog.dart';
+import '../../../../design_system/feedback/pernit_feedback.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
+import '../../domain/usecases/raw_material_workflow_use_cases.dart';
+import '../bloc/raw_material_entry_cubit.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
-import '../../../../design_system/widgets/pernit_actor_name.dart';
+import '../../../../design_system/widgets/pernit_progress_stepper.dart';
 import '../../../../design_system/status_indicators/pernit_status_badge.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 import '../../domain/entities/raw_material_entry.dart';
@@ -74,6 +85,13 @@ class RawMaterialEntryCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(0, 6, 0, 9),
             child: _ProgressStepper(entry: entry, l10n: l10n),
           ),
+          if (entry.vehicleExitedAt == null &&
+              ((entry.isInStock && entry.measuredAt != null) ||
+                  (entry.isQcDone &&
+                      entry.status == RawMaterialEntryStatus.rejected &&
+                      !entry.isInStock)) &&
+              hasPermission(Permissions.releaseVehicleReceivedRawMaterial))
+            _GateRelease(key: ValueKey(entry.id), id: entry.id),
         ],
       ),
     );
@@ -284,14 +302,14 @@ class _ProgressStepper extends StatelessWidget {
         lastQc?.timestamp ??
         (entry.isQcDone || isRejected ? entry.updatedAt : null);
     final steps = [
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.cardStepperArrived,
         icon: Icons.local_shipping_outlined,
         detail: _arrivedDetail(l10n, entry),
         time: _stepDateTime(entry.createdAt),
         actorLabel: _actorLabel(l10n, entry.receivedByName, entry.receivedById),
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.cardStepperSampled,
         icon: Icons.science_outlined,
         detail: lastSample != null
@@ -307,7 +325,7 @@ class _ProgressStepper extends StatelessWidget {
             ? l10n.rawWorkflowActor
             : null,
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.cardStepperLab,
         icon: Icons.biotech_outlined,
         detail: entry.isLabDone
@@ -316,7 +334,7 @@ class _ProgressStepper extends StatelessWidget {
         time: entry.isLabDone ? _stepDateTime(entry.updatedAt) : '',
         actorLabel: entry.isLabDone ? l10n.rawWorkflowActor : null,
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.cardStepperDecision,
         icon: Icons.gavel_outlined,
         detail: lastQc != null
@@ -330,7 +348,7 @@ class _ProgressStepper extends StatelessWidget {
             _actorLabel(l10n, lastQc?.checkedByName, null) ??
             (entry.isQcDone || isRejected ? l10n.rawWorkflowActor : null),
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.rawReceivingRecordStorage,
         icon: Icons.warehouse_outlined,
         detail: isRejected
@@ -347,7 +365,7 @@ class _ProgressStepper extends StatelessWidget {
           entry.storageRecordedById,
         ),
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.rawWorkflowInventoryReceipt,
         icon: Icons.scale_outlined,
         detail: entry.isInStock
@@ -360,7 +378,7 @@ class _ProgressStepper extends StatelessWidget {
         time: _stepDateTime(entry.measuredAt),
         actorLabel: _actorLabel(l10n, entry.measuredByName, entry.measuredById),
       ),
-      _StepInfo(
+      PernitStepInfo(
         label: l10n.cardStepperVehicleExit,
         icon: Icons.exit_to_app_rounded,
         detail: entry.vehicleExitedAt != null
@@ -379,203 +397,15 @@ class _ProgressStepper extends StatelessWidget {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final lastStepIndex = steps.length - 1;
-        final contentWidth = constraints.maxWidth < 620
-            ? 620.0
-            : constraints.maxWidth;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: contentWidth,
-            // ارتفاع إضافي لسطر اسم المنفّذ أسفل كل خطوة.
-            height: 118,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Positioned(
-                  left: 40,
-                  right: 40,
-                  top: 44,
-                  child: Row(
-                    children: [
-                      if (activeIndex > 0)
-                        Expanded(
-                          flex: activeIndex.clamp(1, lastStepIndex),
-                          child: Container(
-                            height: 2,
-                            color: isRejected
-                                ? PernitColors.danger
-                                : PernitColors.success,
-                          ),
-                        ),
-                      if (activeIndex < lastStepIndex)
-                        Expanded(
-                          flex:
-                              lastStepIndex -
-                              activeIndex.clamp(0, lastStepIndex - 1),
-                          child: Container(
-                            height: 2,
-                            color: isRejected
-                                ? PernitColors.danger
-                                : PernitColors.borderMuted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Row(
-                  children: [
-                    for (var index = 0; index < steps.length; index += 1)
-                      Expanded(
-                        child: _StepperStep(
-                          info: steps[index],
-                          state: _stepVisualState(index, activeIndex, entry),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    return PernitProgressStepper(
+      steps: steps,
+      activeIndex: activeIndex,
+      states: List.generate(
+        steps.length,
+        (i) => _stepVisualState(i, activeIndex, entry),
+      ),
     );
   }
-}
-
-class _StepperStep extends StatelessWidget {
-  final _StepInfo info;
-  final _StepVisualState state;
-
-  const _StepperStep({required this.info, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final isGreen =
-        state == _StepVisualState.completed ||
-        state == _StepVisualState.activeGreen;
-    final isRed = state == _StepVisualState.rejected;
-    final circleFill = state == _StepVisualState.completed
-        ? PernitColors.success
-        : isRed
-        ? PernitColors.danger
-        : PernitColors.surface;
-    final borderColor = isGreen
-        ? PernitColors.success
-        : isRed
-        ? PernitColors.danger
-        : PernitColors.borderMuted;
-    final textColor = isRed
-        ? PernitColors.textMuted
-        : isGreen
-        ? PernitColors.success
-        : PernitColors.textSubtle;
-    final iconColor = state == _StepVisualState.completed
-        ? PernitColors.textInverse
-        : isRed
-        ? PernitColors.textInverse
-        : borderColor;
-
-    return Column(
-      children: [
-        Text(
-          info.label.toUpperCase(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 10,
-            height: 15 / 10,
-            fontWeight: state == _StepVisualState.future
-                ? FontWeight.w600
-                : FontWeight.w700,
-            letterSpacing: 0,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: circleFill,
-            shape: BoxShape.circle,
-            border: Border.all(color: borderColor, width: 2),
-            boxShadow: [
-              const BoxShadow(color: PernitColors.surface, spreadRadius: 4),
-              if (state == _StepVisualState.activeGreen)
-                const BoxShadow(
-                  color: PernitColors.shadowSoft,
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-            ],
-          ),
-          child: Icon(info.icon, size: 18, color: iconColor),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          info.detail,
-          maxLines: 1,
-          textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 9,
-            height: 12.5 / 9,
-            fontWeight: state == _StepVisualState.activeGreen
-                ? FontWeight.w700
-                : FontWeight.w500,
-            letterSpacing: 0,
-          ),
-        ),
-        if (info.actorLabel != null)
-          PernitActorName(
-            name: info.actorLabel!,
-            style: const TextStyle(
-              color: PernitColors.textSubtle,
-              fontSize: 8,
-              height: 9 / 8,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        if (info.time.isNotEmpty)
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              info.time,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: PernitColors.textSubtle,
-                fontSize: 8,
-                height: 9 / 8,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _StepInfo {
-  final String label;
-  final IconData icon;
-  final String detail;
-  final String time;
-  final String? actorLabel;
-
-  const _StepInfo({
-    required this.label,
-    required this.icon,
-    required this.detail,
-    required this.time,
-    this.actorLabel,
-  });
 }
 
 String _qcStatusLabel(AppLocalizations l10n, String status) {
@@ -588,8 +418,6 @@ String _qcStatusLabel(AppLocalizations l10n, String status) {
   };
 }
 
-enum _StepVisualState { completed, activeGreen, future, rejected }
-
 PernitStatusBadgeTone _statusBadgeTone(RawMaterialEntryStatus status) {
   return switch (status) {
     RawMaterialEntryStatus.approved => PernitStatusBadgeTone.success,
@@ -598,27 +426,27 @@ PernitStatusBadgeTone _statusBadgeTone(RawMaterialEntryStatus status) {
   };
 }
 
-_StepVisualState _stepVisualState(
+PernitStepState _stepVisualState(
   int index,
   int activeIndex,
   RawMaterialEntry entry,
 ) {
   if (entry.status == RawMaterialEntryStatus.rejected) {
-    return _StepVisualState.rejected;
+    return PernitStepState.rejected;
   }
   if (entry.status == RawMaterialEntryStatus.approved && index == 3) {
-    return _StepVisualState.completed;
+    return PernitStepState.completed;
   }
   if (entry.vehicleExitedAt != null && index == 6) {
-    return _StepVisualState.completed;
+    return PernitStepState.completed;
   }
   if (index < activeIndex) {
-    return _StepVisualState.completed;
+    return PernitStepState.completed;
   }
   if (index == activeIndex) {
-    return _StepVisualState.activeGreen;
+    return PernitStepState.activeGreen;
   }
-  return _StepVisualState.future;
+  return PernitStepState.future;
 }
 
 int _activeStepIndex(RawMaterialEntry entry) {
@@ -707,3 +535,55 @@ const _metaStyle = TextStyle(
   fontWeight: FontWeight.w400,
   letterSpacing: 0,
 );
+
+class _GateRelease extends StatefulWidget {
+  final int id;
+  const _GateRelease({required super.key, required this.id});
+  @override
+  State<_GateRelease> createState() => _GateReleaseState();
+}
+
+class _GateReleaseState extends State<_GateRelease> {
+  bool busy = false;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return PernitButton(
+      icon: Icons.exit_to_app_rounded,
+      isLoading: busy,
+      label: l.rawReceivingReleaseVehicle,
+      onPressed: busy
+          ? null
+          : () async {
+              if (!await showPernitConfirmationDialog(
+                    context: context,
+                    title: l.rawReceivingReleaseConfirmTitle,
+                    message: l.rawReceivingReleaseConfirmMessage,
+                    cancelLabel: l.screenCancelAction,
+                    confirmLabel: l.commonConfirm,
+                  ) ||
+                  !mounted) {
+                return;
+              }
+              setState(() => busy = true);
+              try {
+                final result = await sl<ReleaseRawMaterialVehicleUseCase>()(
+                  widget.id,
+                );
+                if (!context.mounted) return;
+                if (result case ApiFailure(:final failure)) {
+                  PernitFeedback.error(
+                    context,
+                    FailureMessageLocalizer.messageForFailure(l, failure),
+                  );
+                } else {
+                  PernitFeedback.success(context, l.rawReceivingReleaseSuccess);
+                  await context.read<RawMaterialEntryCubit>().load();
+                }
+              } finally {
+                if (mounted) setState(() => busy = false);
+              }
+            },
+    );
+  }
+}

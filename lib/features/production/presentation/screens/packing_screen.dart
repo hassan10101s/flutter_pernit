@@ -77,17 +77,19 @@ class PackingCubit extends SafeCubit<PackingState> {
 
 class PackingScreen extends StatelessWidget {
   final ProductionWorkflowOrder? order;
-  const PackingScreen({super.key, this.order});
+  final bool readOnly;
+  const PackingScreen({super.key, this.order, this.readOnly = false});
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => sl<PackingCubit>()..load(),
-    child: _PackingView(order: order),
+    child: _PackingView(order: order, readOnly: readOnly),
   );
 }
 
 class _PackingView extends StatelessWidget {
   final ProductionWorkflowOrder? order;
-  const _PackingView({this.order});
+  final bool readOnly;
+  const _PackingView({this.order, required this.readOnly});
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -117,7 +119,7 @@ class _PackingView extends StatelessWidget {
           appBar: AppBar(
             title: Text(l.packTitle),
             actions: [
-              if (board?.create == true)
+              if (!readOnly && board?.create == true)
                 IconButton(
                   tooltip: l.packAdd,
                   onPressed: () => _newBin(context, board!),
@@ -166,7 +168,7 @@ class _PackingView extends StatelessWidget {
                             if (bins.isEmpty) ...[
                               const SizedBox(height: 80),
                               Text(l.packNone),
-                              if (board.create)
+                              if (!readOnly && board.create)
                                 TextButton.icon(
                                   onPressed: () => _newBin(context, board),
                                   icon: const Icon(Icons.add),
@@ -192,7 +194,7 @@ class _PackingView extends StatelessWidget {
                           (order == null ||
                               bin.layers.any((x) => x.orderId == order!.id));
                       return Card(
-                        color: Colors.white,
+                        color: PernitColors.surface,
                         elevation: 0,
                         margin: const EdgeInsets.only(bottom: 14),
                         child: Padding(
@@ -210,6 +212,16 @@ class _PackingView extends StatelessWidget {
                                       ).textTheme.titleMedium,
                                     ),
                                   ),
+                                  if (!readOnly &&
+                                      hasPermission(
+                                        Permissions.changePackingSilo,
+                                      ))
+                                    IconButton(
+                                      key: ValueKey('resize-packing-${bin.id}'),
+                                      tooltip: l.siloVisualCapacity,
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () => _resize(context, bin),
+                                    ),
                                   Text(
                                     bin.code,
                                     textDirection: TextDirection.ltr,
@@ -241,109 +253,115 @@ class _PackingView extends StatelessWidget {
                                     ),
                                 ],
                               ),
-                              if (bin.layers.isNotEmpty)
-                                SizedBox(
-                                  height: 44,
-                                  child: ListView(
-                                    scrollDirection: Axis.horizontal,
-                                    children: [
-                                      for (final row in bin.layers)
-                                        TextButton.icon(
-                                          icon: Icon(
-                                            Icons.circle,
-                                            size: 9,
-                                            color: siloLayerColor(
-                                              Theme.of(context).colorScheme,
-                                              row.id,
+                              if (!readOnly) ...[
+                                if (bin.layers.isNotEmpty)
+                                  SizedBox(
+                                    height: 44,
+                                    child: ListView(
+                                      scrollDirection: Axis.horizontal,
+                                      children: [
+                                        for (final row in bin.layers)
+                                          TextButton.icon(
+                                            icon: Icon(
+                                              Icons.circle,
+                                              size: 9,
+                                              color: siloLayerColor(
+                                                Theme.of(context).colorScheme,
+                                                row.id,
+                                              ),
+                                            ),
+                                            label: Text(
+                                              '${row.order} • ${_tons(row.kg, l)}',
+                                            ),
+                                            onPressed: () => _openOrder(
+                                              context,
+                                              row.orderId,
                                             ),
                                           ),
-                                          label: Text(
-                                            '${row.order} • ${_tons(row.kg, l)}',
-                                          ),
-                                          onPressed: () =>
-                                              _openOrder(context, row.orderId),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              if (board.fill && (orders.isEmpty || full))
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6,
-                                  ),
-                                  child: Text(
-                                    mismatch
-                                        ? l.packMismatch
-                                        : full
-                                        ? l.packFull
-                                        : board.orders.any(
-                                            (o) =>
-                                                o.warehouse == bin.warehouse &&
-                                                o.productId == bin.productId &&
-                                                o.kg == 0,
-                                          )
-                                        ? l.packAllocated
-                                        : l.packNoOrder,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  if (board.fill)
-                                    Expanded(
-                                      child: FilledButton.icon(
-                                        key: ValueKey('fill-${bin.id}'),
-                                        style: FilledButton.styleFrom(
-                                          padding: EdgeInsets.zero,
-                                        ),
-                                        onPressed: full || orders.isEmpty
-                                            ? null
-                                            : () => _move(
-                                                context,
-                                                bin,
-                                                board,
-                                                orders,
-                                                true,
-                                              ),
-                                        icon: const Icon(Icons.add, size: 18),
-                                        label: Text(l.siloFill),
-                                      ),
+                                      ],
                                     ),
-                                  if (board.draw) ...[
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: FilledButton.tonalIcon(
-                                        key: ValueKey('draw-${bin.id}'),
-                                        style: FilledButton.styleFrom(
-                                          padding: EdgeInsets.zero,
+                                  ),
+                                if (board.fill && (orders.isEmpty || full))
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                    ),
+                                    child: Text(
+                                      mismatch
+                                          ? l.packMismatch
+                                          : full
+                                          ? l.packFull
+                                          : board.orders.any(
+                                              (o) =>
+                                                  o.warehouse ==
+                                                      bin.warehouse &&
+                                                  o.productId ==
+                                                      bin.productId &&
+                                                  o.kg == 0,
+                                            )
+                                          ? l.packAllocated
+                                          : l.packNoOrder,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    if (board.fill)
+                                      Expanded(
+                                        child: FilledButton.icon(
+                                          key: ValueKey('fill-${bin.id}'),
+                                          style: FilledButton.styleFrom(
+                                            padding: EdgeInsets.zero,
+                                          ),
+                                          onPressed: full || orders.isEmpty
+                                              ? null
+                                              : () => _move(
+                                                  context,
+                                                  bin,
+                                                  board,
+                                                  orders,
+                                                  true,
+                                                ),
+                                          icon: const Icon(Icons.add, size: 18),
+                                          label: Text(l.siloFill),
                                         ),
-                                        onPressed: allowDraw
-                                            ? () => _move(
-                                                context,
-                                                bin,
-                                                board,
-                                                orders,
-                                                false,
-                                              )
-                                            : null,
-                                        icon: const Icon(
-                                          Icons.south_rounded,
-                                          size: 18,
-                                        ),
-                                        label: Text(l.packDraw),
                                       ),
+                                    if (board.draw) ...[
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: FilledButton.tonalIcon(
+                                          key: ValueKey('draw-${bin.id}'),
+                                          style: FilledButton.styleFrom(
+                                            padding: EdgeInsets.zero,
+                                          ),
+                                          onPressed: allowDraw
+                                              ? () => _move(
+                                                  context,
+                                                  bin,
+                                                  board,
+                                                  orders,
+                                                  false,
+                                                )
+                                              : null,
+                                          icon: const Icon(
+                                            Icons.south_rounded,
+                                            size: 18,
+                                          ),
+                                          label: Text(l.packDraw),
+                                        ),
+                                      ),
+                                    ],
+                                    TextButton.icon(
+                                      onPressed: () => _history(context, bin),
+                                      label: Text(l.siloHistory),
+                                      icon: const Icon(Icons.history, size: 18),
                                     ),
                                   ],
-                                  TextButton.icon(
-                                    onPressed: () => _history(context, bin),
-                                    label: Text(l.siloHistory),
-                                    icon: const Icon(Icons.history, size: 18),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -547,6 +565,54 @@ class _PackingView extends StatelessWidget {
 
   String _tons(double kg, AppLocalizations l) =>
       '${_number(kg / 1000)} ${l.ton}';
+  Future<void> _resize(BuildContext context, PackingBin bin) async {
+    final l = AppLocalizations.of(context)!;
+    var input = (bin.capacity / 1000)
+        .toStringAsFixed(6)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
+    final value = await _showProductionSheet<String>(
+      context: context,
+      title: '${bin.name} • ${l.siloVisualCapacity}',
+      builder: (ctx) => Column(
+        children: [
+          TextFormField(
+            initialValue: input,
+            onChanged: (v) => input = v,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: l.siloVisualCapacity,
+              suffixText: l.ton,
+              helperText: '≥ ${_tons(bin.kg, l)}',
+            ),
+          ),
+          const SizedBox(height: 16),
+          PernitButton(
+            label: l.commonSave,
+            onPressed: () {
+              final kg = _toKg(input);
+              if (kg == null ||
+                  double.parse(kg) <= 0 ||
+                  double.parse(kg) + 1e-7 < bin.kg) {
+                PernitFeedback.warning(
+                  ctx,
+                  '${l.siloVisualCapacity} ≥ ${_tons(bin.kg, l)}',
+                );
+                return;
+              }
+              Navigator.pop(ctx, kg);
+            },
+          ),
+        ],
+      ),
+    );
+    if (value != null && context.mounted) {
+      await _submit(context, bin.id, 'resize', {
+        'revision': bin.revision,
+        'capacity_kg': value,
+      });
+    }
+  }
+
   Future<void> _move(
     BuildContext context,
     PackingBin bin,
@@ -556,10 +622,14 @@ class _PackingView extends StatelessWidget {
   ) async {
     final l = AppLocalizations.of(context)!;
     PackingOrder? source = orders.length == 1 ? orders.first : null;
-    final specs = board.specs
-        .where((s) => s.productId == bin.productId)
-        .toList();
-    PackingSpec? spec = specs.firstOrNull;
+    final specs = {
+      for (final item in board.specs)
+        if (item.productId == bin.productId &&
+            ErpDecimal.tryParse(item.kg)?.isPositive == true &&
+            double.tryParse(item.kg)?.isFinite == true)
+          item.id: item,
+    }.values.toList();
+    PackingSpec? spec = specs.length == 1 ? specs.first : null;
     bool packed = false;
     final input = TextEditingController();
     final result = await _showProductionSheet<Map<String, dynamic>>(
@@ -578,6 +648,7 @@ class _PackingView extends StatelessWidget {
               : double.tryParse(kgText ?? '') ?? 0.0;
           final after = bin.kg + (fill ? kg : -kg);
           final valid =
+              kg.isFinite &&
               kg > 0 &&
               after >= -.000001 &&
               after <= bin.capacity + .000001 &&
@@ -632,14 +703,22 @@ class _PackingView extends StatelessWidget {
               ] else ...[
                 Text('${bin.product} • ${_tons(bin.kg, l)}'),
                 const SizedBox(height: 12),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l.prodLoose)),
-                    ButtonSegment(value: true, label: Text(l.prodPacked)),
+                PernitSegmentedControl<bool>(
+                  items: [
+                    PernitSegmentedControlItem(
+                      value: false,
+                      icon: Icons.grain_outlined,
+                      label: l.prodLoose,
+                    ),
+                    PernitSegmentedControlItem(
+                      value: true,
+                      icon: Icons.inventory_2_outlined,
+                      label: l.prodPacked,
+                    ),
                   ],
-                  selected: {packed},
-                  onSelectionChanged: (v) => update(() {
-                    packed = v.first;
+                  value: packed,
+                  onChanged: (v) => update(() {
+                    packed = v;
                     input.clear();
                   }),
                 ),
@@ -672,7 +751,10 @@ class _PackingView extends StatelessWidget {
                 decoration: InputDecoration(
                   labelText: packed ? l.productionBagCount : l.packQuantity,
                   suffixText: packed ? null : l.ton,
-                  errorText: input.text.isNotEmpty && !valid
+                  errorText:
+                      input.text.isNotEmpty &&
+                          !valid &&
+                          (!packed || spec != null)
                       ? l.packInvalid
                       : null,
                   errorMaxLines: 3,

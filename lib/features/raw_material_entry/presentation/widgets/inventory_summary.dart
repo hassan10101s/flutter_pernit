@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 
 import '../../../../core/localization/generated/app_localizations.dart';
 import '../../../../design_system/tokens/pernit_colors.dart';
 
 class InventorySummary extends StatelessWidget {
+  final Widget? trailing;
   final String count;
   final DateTime? lastLoaded;
   final String? warning;
@@ -15,6 +17,7 @@ class InventorySummary extends StatelessWidget {
 
   const InventorySummary({
     super.key,
+    this.trailing,
     required this.count,
     required this.lastLoaded,
     this.warning,
@@ -28,6 +31,23 @@ class InventorySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final compact =
+        MediaQuery.sizeOf(context).width < 520 ||
+        MediaQuery.textScalerOf(context).scale(11) > 14;
+    final badge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+      decoration: BoxDecoration(
+        color: PernitColors.primaryDark,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        count,
+        style: text.labelSmall?.copyWith(
+          color: PernitColors.textInverse,
+          fontSize: 11,
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(
@@ -36,56 +56,24 @@ class InventorySummary extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SizedBox(
-                  height: 42,
-                  child: TextField(
-                    controller: searchController,
-                    onChanged: onSearchChanged,
-                    style: text.bodyMedium,
-                    decoration: InputDecoration(
-                      hintText: searchHint ?? 'بحث...',
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      suffixIcon:
-                          searchController != null &&
-                              searchController!.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close, size: 18),
-                              onPressed: () {
-                                searchController!.clear();
-                                onSearchChanged?.call('');
-                              },
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 0,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: PernitColors.borderMuted,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: PernitColors.borderMuted,
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: PernitColors.surface,
-                    ),
-                  ),
+                child: PernitSearchField(
+                  controller: searchController,
+                  onSearch: (value) => onSearchChanged?.call(value),
+                  debounceDuration: Duration.zero,
+                  padding: EdgeInsets.zero,
+                  hintText:
+                      searchHint ?? AppLocalizations.of(context)!.commonSearch,
                 ),
               ),
+              ?trailing,
               if (onFilterPressed != null) ...[
                 const SizedBox(width: 6),
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
                     SizedBox(
-                      height: 42,
-                      width: 42,
+                      height: 48,
+                      width: 48,
                       child: OutlinedButton(
                         onPressed: onFilterPressed,
                         style: OutlinedButton.styleFrom(
@@ -136,23 +124,20 @@ class InventorySummary extends StatelessWidget {
                   ],
                 ),
               ],
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-                decoration: BoxDecoration(
-                  color: PernitColors.primaryDark,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  count,
-                  style: text.labelSmall?.copyWith(
-                    color: PernitColors.textInverse,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                Flexible(child: badge),
+              ],
             ],
           ),
+          if (compact)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: badge,
+              ),
+            ),
           if (warning case final message?)
             Padding(
               padding: const EdgeInsets.only(top: 6),

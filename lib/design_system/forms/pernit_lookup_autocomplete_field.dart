@@ -58,6 +58,15 @@ class _PernitLookupAutocompleteFieldState<T>
   bool _isLoading = false;
   String? _error;
   Timer? _debounce;
+  int _version = 0;
+
+  void _invalidateSearch() {
+    _version++;
+    _debounce?.cancel();
+    _items = [];
+    _isLoading = false;
+    _error = null;
+  }
 
   @override
   void initState() {
@@ -77,27 +86,25 @@ class _PernitLookupAutocompleteFieldState<T>
         (oldSelected?.value != selected.value ||
             oldSelected?.label != selected.label) &&
         _controller.text != selected.label) {
+      _invalidateSearch();
       _controller.value = TextEditingValue(
         text: selected.label,
         selection: TextSelection.collapsed(offset: selected.label.length),
       );
-      _items = [];
-      _error = null;
       return;
     }
 
     if (selected == null &&
         oldSelected != null &&
         _controller.text == oldSelected.label) {
+      _invalidateSearch();
       _controller.clear();
-      _items = [];
-      _error = null;
     }
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _invalidateSearch();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -113,29 +120,19 @@ class _PernitLookupAutocompleteFieldState<T>
   }
 
   void _onTextChanged(String value) {
+    setState(_invalidateSearch);
     widget.onCleared?.call();
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _search(value);
-    });
-    setState(() {
-      if (value.isEmpty) {
-        _items = [];
-      }
-    });
+    if (value.trim().isEmpty) return;
+    _debounce = Timer(const Duration(milliseconds: 400), () => _search(value));
   }
 
   Future<void> _search(String query) async {
-    _debounce?.cancel();
+    _invalidateSearch();
+    final version = _version;
     if (query.trim().isEmpty) {
-      setState(() {
-        _items = [];
-        _error = null;
-        _isLoading = false;
-      });
+      setState(() {});
       return;
     }
-
     setState(() {
       _isLoading = true;
       _error = null;
@@ -143,13 +140,13 @@ class _PernitLookupAutocompleteFieldState<T>
 
     try {
       final items = await widget.fetchItems(query.trim());
-      if (!mounted) return;
+      if (!mounted || version != _version) return;
       setState(() {
         _items = items;
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _version) return;
       setState(() {
         _items = [];
         _error = widget.errorText;
@@ -159,11 +156,8 @@ class _PernitLookupAutocompleteFieldState<T>
   }
 
   void _selectItem(PernitLookupItem<T> item) {
+    setState(_invalidateSearch);
     _controller.text = item.label;
-    setState(() {
-      _items = [];
-      _error = null;
-    });
     _focusNode.unfocus();
     widget.onSelected(item);
   }
@@ -199,11 +193,9 @@ class _PernitLookupAutocompleteFieldState<T>
                       ? IconButton(
                           icon: Icon(Icons.clear, size: 18.r),
                           onPressed: () {
+                            setState(_invalidateSearch);
                             _controller.clear();
-                            _items = [];
-                            _error = null;
                             widget.onCleared?.call();
-                            setState(() {});
                           },
                         )
                       : null),

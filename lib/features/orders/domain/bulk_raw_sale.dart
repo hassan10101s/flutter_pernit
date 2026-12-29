@@ -1,11 +1,22 @@
-import 'dart:typed_data';
-
 import '../../../core/errors/api_result.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_code.dart';
 import '../../../core/value_objects/erp_decimal.dart';
 
 enum BulkSaleUnit { ton, kg }
+
+class BulkStockSource {
+  final int id;
+  final String label;
+  final ErpDecimal availableKg;
+  const BulkStockSource(this.id, this.label, this.availableKg);
+  bool covers(ErpDecimal quantity, BulkSaleUnit unit) {
+    final kg = unit == BulkSaleUnit.ton
+        ? ErpDecimal.tryParseLocalizedTonsAsKg(quantity.value)
+        : quantity;
+    return kg != null && kg.isPositive && kg.compareTo(availableKg) <= 0;
+  }
+}
 
 class BulkRawSaleDraft {
   final int customerId;
@@ -17,8 +28,6 @@ class BulkRawSaleDraft {
   final String vehicle;
   final String driver;
   final String reason;
-  final String imageName;
-  final Uint8List image;
 
   const BulkRawSaleDraft({
     required this.customerId,
@@ -30,8 +39,6 @@ class BulkRawSaleDraft {
     required this.vehicle,
     required this.driver,
     required this.reason,
-    required this.imageName,
-    required this.image,
   });
 
   static bool validQuantity(ErpDecimal? quantity, BulkSaleUnit unit) {
@@ -46,22 +53,17 @@ class BulkRawSaleDraft {
       customerId > 0 &&
       materialId > 0 &&
       warehouseId > 0 &&
-      (siloId == null || siloId! > 0) &&
+      (siloId ?? 0) > 0 &&
       validQuantity(quantity, unit) &&
-      vehicle.trim().isNotEmpty &&
       vehicle.length <= 64 &&
-      driver.trim().isNotEmpty &&
       driver.length <= 128 &&
-      reason.trim().isNotEmpty &&
-      imageName.isNotEmpty &&
-      image.isNotEmpty;
+      reason.trim().isNotEmpty;
 }
 
 class BulkRawSaleReceipt {
   final String number;
-  final int invoiceId;
 
-  const BulkRawSaleReceipt({required this.number, required this.invoiceId});
+  const BulkRawSaleReceipt({required this.number});
 }
 
 abstract interface class BulkRawSaleRepository {

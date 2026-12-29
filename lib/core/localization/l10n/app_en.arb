@@ -3,11 +3,29 @@
   "productionAvailabilityEnough": "The shared stock covers the remaining requirement.",
   "productionAvailabilityShort": "Shared stock is below the remaining requirement.",
   "productionAvailabilityRequired": "Remaining requirement: {quantity}",
-  "@productionAvailabilityRequired": {"placeholders":{"quantity":{"type":"String"}}},
+  "@productionAvailabilityRequired": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionAvailabilityWarehouse": "Available from warehouses and rework: {quantity}",
-  "@productionAvailabilityWarehouse": {"placeholders":{"quantity":{"type":"String"}}},
+  "@productionAvailabilityWarehouse": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionAvailabilitySilo": "Available in this line's silos: {quantity}",
-  "@productionAvailabilitySilo": {"placeholders":{"quantity":{"type":"String"}}},
+  "@productionAvailabilitySilo": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionAvailabilityAdvisory": "This check does not hold stock. Actual consumption is recorded from the selected silo.",
   "prodReworkStock": "Rework stock",
   "prodReworkHint": "Quality dispositions ready for rework",
@@ -49,13 +67,14 @@
   "productionSiloSettingsTitle": "Production-line raw-material silos",
   "productionSiloPurpose": "Belong to production lines and supply active production orders.",
   "rawReceivingNoStorageSilos": "No raw-material silos are registered. Add a silo in Settings and retry.",
-  "bulkRawSaleTitle": "Bulk raw-material sale",
+  "bulkRawSaleTitle": "Bulk material order",
   "bulkRawSaleSource": "Customer and stock source",
   "bulkRawSaleMaterial": "Raw material",
-  "bulkRawSaleSilo": "Source silo (optional)",
+  "bulkRawSaleSilo": "Source silo",
+  "bulkSourceBlocked": "Dispatch blocked. Check the silo material and available warehouse and silo stock.",
   "bulkRawSaleWarehouseWide": "Entire warehouse",
   "bulkRawSaleSilosRetry": "Reload source silos",
-  "bulkRawSaleLoad": "Weight and transport",
+  "bulkRawSaleLoad": "Requested quantity and transport",
   "bulkRawSaleVehicle": "Vehicle plate number",
   "bulkRawSaleDriver": "Driver name",
   "bulkRawSaleReason": "Reason for sale",
@@ -67,13 +86,13 @@
   "bulkRawSaleKg": "kg",
   "bulkRawSaleQuantityInvalid": "Enter a positive weight in whole grams or larger.",
   "bulkRawSaleCheckFields": "Review the required sale details.",
-  "bulkRawSaleSubmit": "Review sale",
-  "bulkRawSaleReview": "Review stock withdrawal",
-  "bulkRawSaleConfirm": "Confirming withdraws this weight from stock and creates a draft sales invoice.",
-  "bulkRawSaleConfirmButton": "Confirm sale",
+  "bulkRawSaleSubmit": "Review request",
+  "bulkRawSaleReview": "Review sale request",
+  "bulkRawSaleConfirm": "Send to the warehouse for arrival, loading, weighing and exit.",
+  "bulkRawSaleConfirmButton": "Send to warehouse",
   "bulkRawSaleUncertain": "The sale may have been recorded. Retry this same submission to confirm its status before entering a new sale.",
-  "bulkRawSaleRecorded": "Sale recorded",
-  "bulkRawSaleCompleted": "Stock withdrawn",
+  "bulkRawSaleRecorded": "Sale request",
+  "bulkRawSaleCompleted": "Awaiting vehicle",
   "bulkRawSaleInvoice": "Draft sales invoice",
   "bulkRawSaleInvoiceHint": "Open the linked invoice to enter prices and post it with the accounting permissions.",
   "bulkRawSaleOpenInvoice": "Open invoice",
@@ -135,7 +154,7 @@
   "menuInventory": "Inventory",
   "menuQuality": "Quality",
   "menuProduction": "Production",
-  "menuCommercial": "Raw entry",
+  "menuCommercial": "Vehicle entry / exit",
   "menuSettings": "Settings",
   "notificationTitle": "Notifications",
   "notificationMarkAllRead": "Mark all read",
@@ -264,6 +283,49 @@
   "qualityRawMaterialsSubtitle": "Inspect received raw materials from sampling through quality decisions.",
   "qualityProductionTitle": "Production quality",
   "qualityProductionSubtitle": "Manage production samples, lab results, and quality decisions.",
+  "analysisApproval": "Sign-off",
+  "sampleSummary": "Sample details",
+  "batchFollowUp": "Hold and rework",
+  "sampleRepeat": "Take another sample",
+  "qualityMissingLog": "Not recorded",
+  "analysisLockNotice": "After sign-off, the results of this sample are locked.",
+  "qProduction": "Production",
+  "qHeld": "Held",
+  "qDifferences": "Differences",
+  "qScale": "Scale",
+  "qCount": "Bags",
+  "qOnHold": "On hold",
+  "qEmpty": "No cases in this queue",
+  "qExpected": "Planned kg",
+  "qActual": "Scale kg",
+  "qDifference": "Difference in kg",
+  "qProduced": "Bags produced",
+  "qAccepted": "Bags approved",
+  "qCountDiff": "Difference from approved",
+  "qRecount": "Verified count",
+  "qReviewCount": "Review count",
+  "qStop": "Stop dispatch",
+  "qStopped": "Dispatch stopped pending sample",
+  "qPackingIssue": "Packing issue, dispatch stopped",
+  "qWeighSample": "Record QC sample",
+  "qSampleBags": "Bags sampled",
+  "qSampleWeight": "Total sample weight (kg)",
+  "qSampleHint": "The average bag weight and tolerance determine whether dispatch is approved or remains blocked.",
+  "qNote": "Quality notes",
+  "qTolerance": "Within tolerance",
+  "qScaleIssue": "Sample within range. Check scale and tare. Dispatch approved.",
+  "qReviewFailed": "Could not save. Refresh and check quantities and permissions.",
+  "qRequired": "Required",
+  "qInvalid": "Enter a valid number",
+  "lineSamples": "Line samples",
+  "qualityRecords": "Quality records",
+  "replaceSample": "Invalidate sample",
+  "sampleReason": "Reason for invalidation",
+  "newLineSample": "Take line sample",
+  "sampleEdit": "Edit result",
+  "packingRelease": "Packing decision",
+  "lineAnalysisDone": "Line analysis complete",
+  "reviewResults": "Review analyses",
   "prodQualitySamplesTab": "Samples",
   "prodQualityResultsTab": "Results",
   "prodQualityChecksTab": "Decisions",
@@ -304,13 +366,17 @@
   "prodQualitySampleLabel": "Sample #{id}",
   "@prodQualitySampleLabel": {
     "placeholders": {
-      "id": { "type": "int" }
+      "id": {
+        "type": "int"
+      }
     }
   },
   "prodQualityCheckLabel": "Decision #{id}",
   "@prodQualityCheckLabel": {
     "placeholders": {
-      "id": { "type": "int" }
+      "id": {
+        "type": "int"
+      }
     }
   },
   "prodQualityProductionOrder": "Production order",
@@ -585,7 +651,7 @@
   "rawInventoryProductSuccess": "Finished product stock was added.",
   "rawInventoryProductEmpty": "No finished product stock is currently recorded.",
   "commonConfirm": "Confirm",
-  "entryTitle": "Raw material entry",
+  "entryTitle": "Vehicle entry / exit",
   "entrySubtitle": "Register received raw materials with API-backed parameter data.",
   "entryForm": "Entry details",
   "entryRawMaterial": "Raw material",
@@ -643,14 +709,20 @@
   "entryPoDetailSummary": "{supplier} • {available}",
   "@entryPoDetailSummary": {
     "placeholders": {
-      "supplier": { "type": "String" },
-      "available": { "type": "String" }
+      "supplier": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      }
     }
   },
   "entryQuantityExceedsAvailable": "Quantity exceeds the available purchase order quantity ({available}). Enter a quantity up to the available amount.",
   "@entryQuantityExceedsAvailable": {
     "placeholders": {
-      "available": { "type": "String" }
+      "available": {
+        "type": "String"
+      }
     }
   },
   "entryMeasuredQuantity": "Measured",
@@ -662,30 +734,48 @@
   "entryIdPrefix": "#{code}",
   "@entryIdPrefix": {
     "placeholders": {
-      "code": { "type": "String" }
+      "code": {
+        "type": "String"
+      }
     }
   },
   "entryDateFormat": "{label}{separator}{date}",
   "@entryDateFormat": {
     "placeholders": {
-      "label": { "type": "String" },
-      "separator": { "type": "String" },
-      "date": { "type": "String" }
+      "label": {
+        "type": "String"
+      },
+      "separator": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "entryIdFormat": "{label}{separator}#{code}",
   "@entryIdFormat": {
     "placeholders": {
-      "label": { "type": "String" },
-      "separator": { "type": "String" },
-      "code": { "type": "String" }
+      "label": {
+        "type": "String"
+      },
+      "separator": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
     }
   },
   "entryQuantityValue": "{value} {unit}",
   "@entryQuantityValue": {
     "placeholders": {
-      "value": { "type": "String" },
-      "unit": { "type": "String" }
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
     }
   },
   "cardStepperArrived": "Arrived",
@@ -702,13 +792,17 @@
   "cardStepperBy": "By: {name}",
   "@cardStepperBy": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "cardStepperDetailArrived": "By: {driver}",
   "@cardStepperDetailArrived": {
     "placeholders": {
-      "driver": { "type": "String" }
+      "driver": {
+        "type": "String"
+      }
     }
   },
   "inventoryLastLoaded": "Last loaded",
@@ -742,7 +836,7 @@
   "prodQualityNoParametersForProduct": "No analysis parameters match this sample's product. Cannot submit result.",
   "inventoryPdfExportError": "Failed to export PDF. Please try again.",
   "commercialHubSubtitle": "Manage purchases, sales, and raw material entry.",
-  "rawMaterialEntryTitle": "Raw material entry",
+  "rawMaterialEntryTitle": "Vehicle entry / exit",
   "rawMaterialEntrySubtitle": "Register received raw materials.",
   "purchaseOrdersTitle": "Purchase orders",
   "purchaseOrdersSubtitle": "Create and manage purchase orders.",
@@ -833,7 +927,9 @@
   "salesOrderStatusConfirm": "Change status to {status}?",
   "@salesOrderStatusConfirm": {
     "placeholders": {
-      "status": { "type": "String" }
+      "status": {
+        "type": "String"
+      }
     }
   },
   "salesOrderStatusSuccess": "Status updated.",
@@ -879,11 +975,12 @@
   "productionStatusConfirm": "Change status to {status}?",
   "@productionStatusConfirm": {
     "placeholders": {
-      "status": { "type": "String" }
+      "status": {
+        "type": "String"
+      }
     }
   },
   "productionStatusSuccess": "Status updated.",
-  "productionReserveMaterials": "Reserve materials",
   "productionReserveConfirm": "Confirm material reservation?",
   "productionReserveSuccess": "Materials reserved.",
   "productionCurrentEmpty": "No active production orders.",
@@ -895,8 +992,8 @@
   "inventoryRawWarehouseTab": "Raw warehouse",
   "inventoryProductWarehouseTab": "Product warehouse",
   "rawInventoryManualMovementTab": "Manual movement",
-  "productInventoryStockTab": "Product stock",
-  "productInventoryReceiveTab": "Receive from production",
+  "productInventoryStockTab": "Current stock",
+  "productInventoryReceiveTab": "Receive product",
   "productInventoryManualMovementTab": "Manual movement",
   "inventoryMovementHistoryTitle": "Stock movement history",
   "inventoryMovementManualTitle": "Manual stock movement",
@@ -919,14 +1016,18 @@
   "productReceiveConfirm": "Receive {quantity} into finished-goods stock?",
   "@productReceiveConfirm": {
     "placeholders": {
-      "quantity": { "type": "String" }
+      "quantity": {
+        "type": "String"
+      }
     }
   },
   "productReceiveSuccess": "Finished goods were received into stock.",
   "productReceiveRemaining": "Remaining to receive: {quantity}",
   "@productReceiveRemaining": {
     "placeholders": {
-      "quantity": { "type": "String" }
+      "quantity": {
+        "type": "String"
+      }
     }
   },
   "productReceiveWarehouseMissing": "Select a finished-goods warehouse before receiving.",
@@ -982,14 +1083,26 @@
   "catalogFormulaName": "Formula name",
   "catalogFormulaBatchSize": "Reference batch size (kg)",
   "catalogFormulaVersion": "Version {version}",
-  "@catalogFormulaVersion": {"placeholders": {"version": {"type": "int"}}},
+  "@catalogFormulaVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
   "catalogFormulaIngredients": "Formula ingredients",
   "catalogFormulaIngredientQuantity": "Ingredient quantity",
   "catalogFormulaIngredientAdd": "Add raw material",
   "catalogFormulaRawMaterial": "Raw material",
   "catalogFormulaPercentage": "Percentage",
   "catalogFormulaTotal": "Total: {total}",
-  "@catalogFormulaTotal": {"placeholders": {"total": {"type": "String"}}},
+  "@catalogFormulaTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "catalogFormulaDuplicateMaterial": "Each raw material may appear only once.",
   "catalogFormulaApprove": "Approve formula",
   "catalogFormulaNewVersion": "Create new version",
@@ -1018,19 +1131,55 @@
   "productionOrderCreated": "Production order created.",
   "productionRequirements": "Formula material requirements",
   "productionRequirementQuantity": "Required: {quantity} kg",
-  "@productionRequirementQuantity": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionRequirementQuantity": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionSiloBalances": "Production raw-material silo balances",
   "productionSiloBalance": "Available: {quantity} kg",
-  "@productionSiloBalance": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionSiloBalance": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionDeliveredTotal": "Delivered: {quantity} kg",
-  "@productionDeliveredTotal": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionDeliveredTotal": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionConsumedTotal": "Consumed: {quantity} kg",
-  "@productionConsumedTotal": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionConsumedTotal": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionRuntimeStatus": "Runtime: {status}",
-  "@productionRuntimeStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@productionRuntimeStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "productionEligibleSources": "Eligible material sources",
   "productionSourceAvailable": "Available: {quantity} kg",
-  "@productionSourceAvailable": {"placeholders": {"quantity": {"type": "String"}}},
+  "@productionSourceAvailable": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "productionSourcePackaged": "Packaged receipt",
   "productionSourceBulk": "Bulk warehouse (FIFO)",
   "productionSourceRework": "Rework lot",
@@ -1128,7 +1277,22 @@
   "qualityNoWorkspaceSamples": "No production sample is available for this order.",
   "qualityBlockers": "Decision blockers",
   "qualityBatchBagsSummary": "Total {total} • hold {hold} • undecided {undecided} • available {available}",
-  "@qualityBatchBagsSummary": {"placeholders": {"total": {"type": "int"}, "hold": {"type": "int"}, "undecided": {"type": "int"}, "available": {"type": "int"}}},
+  "@qualityBatchBagsSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "hold": {
+        "type": "int"
+      },
+      "undecided": {
+        "type": "int"
+      },
+      "available": {
+        "type": "int"
+      }
+    }
+  },
   "qualityCreateDecision": "Issue quality decision",
   "qualityReviseDecision": "Create decision revision",
   "qualityOverallDecision": "Overall decision",
@@ -1157,7 +1321,13 @@
   "qualityTraceDecisions": "Quality decisions",
   "qualityTraceAllocations": "Customer allocations",
   "qualityRevisionLabel": "Revision {revision}",
-  "@qualityRevisionLabel": {"placeholders": {"revision": {"type": "int"}}},
+  "@qualityRevisionLabel": {
+    "placeholders": {
+      "revision": {
+        "type": "int"
+      }
+    }
+  },
   "qualityOutOfSpec": "Outside specification",
   "qualityWithinSpec": "Within specification",
   "qualityDecisionValidation": "Complete every batch decision and make package totals match before saving.",
@@ -1430,6 +1600,8 @@
     }
   },
   "siloVisualStock": "Current stock",
+  "sharedSilo": "Shared silo",
+  "sharedSiloHint": "Show the same stock and allow consumption on all production lines.",
   "siloVisualCapacity": "Capacity",
   "dashboardLive": "Live",
   "dashboardLastSnapshot": "Last available data",
@@ -1509,5 +1681,52 @@
   "prodEvents": "Activity log",
   "prodNeedSilo": "Load this material into a silo on this line first",
   "prodLoss": "Loss",
-  "prodReversible": "Reversible amount"
+  "prodReversible": "Reversible amount",
+  "invFilterTitle": "Filter inventory",
+  "invClearAll": "Clear all",
+  "invSupplierItems": "Items supplied by (stock across all suppliers)",
+  "invWarehouseFilter": "Warehouse",
+  "invApplyFilters": "Apply",
+  "invRawSearch": "Search materials…",
+  "invProductSearch": "Search products…",
+  "viewApprovedFormula": "View approved formula",
+  "viewPreviousFormula": "View previous version",
+  "packQualityQueue": "Packing requests",
+  "packQualityEmpty": "No packed batches awaiting quality review",
+  "loadInvalidTons": "Enter a positive amount within the balance, in whole packages",
+  "loadInvalidKg": "Enter a positive weight with up to three decimal places",
+  "loadRemainingTons": "Remaining tons",
+  "whLoads": "Loads",
+  "gateRaw": "Raw materials",
+  "gateProducts": "Products",
+  "gateIncoming": "Deliveries",
+  "gateBulk": "Bulk sales",
+  "gateWaitStock": "Waiting for warehouse",
+  "gateWaitVehicle": "Waiting for gate entry or exit",
+  "whProducts": "Finished goods",
+  "whRaw": "Bulk materials",
+  "whHistory": "Receipt history",
+  "whPending": "Awaiting receipt",
+  "whNumber": "Receipt number",
+  "whLot": "Lot number",
+  "whAccepted": "Approved bags",
+  "whReceived": "Bags received",
+  "whEmpty": "No requests here",
+  "whArrive": "Arrival",
+  "whLoad": "Loading",
+  "whWeigh": "Scale",
+  "whExit": "Exit",
+  "whArriveAction": "Record arrival and confirm order",
+  "whSource": "Loading source",
+  "whLoadAction": "Confirm loading from this source",
+  "whExitAction": "Confirm exit and draft invoice",
+  "whSaveWeight": "Save weight and photo",
+  "whNet": "Net scale weight (kg)",
+  "whMore": "More",
+  "whWaiting": "Awaiting warehouse",
+  "whInvalidCount": "Enter a positive whole bag count",
+  "whComplete": "Vehicle dispatched",
+  "whAction": "Continue dispatch",
+  "whReceiveAction": "Confirm receipt",
+  "whFailed": "Check the details and refresh before retrying"
 }

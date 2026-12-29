@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_pernit/core/errors/api_result.dart';
 import 'package:flutter_pernit/core/errors/failure.dart';
@@ -13,6 +11,29 @@ import 'package:flutter_pernit/features/orders/presentation/bloc/bulk_raw_sale_c
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'bulk source compares available kilograms against exact localized quantities',
+    () {
+      final source = BulkStockSource(4, 'DDGS', ErpDecimal.parse('39.970'));
+      expect(source.covers(ErpDecimal.parse('39.97'), BulkSaleUnit.kg), isTrue);
+      expect(
+        source.covers(
+          ErpDecimal.tryParseLocalized('٠٫٠٣٩٩٧')!,
+          BulkSaleUnit.ton,
+        ),
+        isTrue,
+      );
+      expect(
+        source.covers(ErpDecimal.parse('0.04'), BulkSaleUnit.ton),
+        isFalse,
+      );
+      expect(
+        source.covers(ErpDecimal.parse('40.060'), BulkSaleUnit.kg),
+        isFalse,
+      );
+    },
+  );
+
   test(
     'the sale retains exact weights and silo setup converts localized tons',
     () {
@@ -59,19 +80,19 @@ void main() {
       expect(repository.keys, hasLength(2));
       expect(repository.keys.toSet(), hasLength(1));
       expect(repository.drafts, [same(draft), same(draft)]);
-      expect((cubit.state as BulkRawSaleCompleted).receipt.invoiceId, 22);
+      expect((cubit.state as BulkRawSaleCompleted).receipt.number, 'RMS-1');
     },
   );
 
   test(
-    'multipart request sends the chosen silo, photo and idempotency key',
+    'multipart request sends the chosen silo without a photo and idempotency key',
     () async {
       final dio = Dio(BaseOptions(baseUrl: 'https://fixture.invalid'))
         ..interceptors.add(IdempotencyInterceptor(IdempotencyKeyFactory()))
         ..interceptors.add(
           InterceptorsWrapper(
             onRequest: (request, handler) {
-              expect(request.path, ApiConstants.rawMaterialSales);
+              expect(request.path, '${ApiConstants.warehouseOps}request-raw/');
               expect(request.method, 'POST');
               expect(
                 request.headers[IdempotencyInterceptor.headerName],
@@ -89,13 +110,12 @@ void main() {
                 'driver_name': 'Driver',
                 'reason': 'Sale',
               });
-              expect(payload.files.single.key, 'weighbridge_image');
-              expect(payload.files.single.value.filename, 'scale.png');
+              expect(payload.files, isEmpty);
               handler.resolve(
                 Response(
                   requestOptions: request,
                   statusCode: 201,
-                  data: <String, dynamic>{'sale_no': 'RMS-1', 'invoice_id': 22},
+                  data: <String, dynamic>{'number': 'RMS-1'},
                 ),
               );
             },
@@ -105,7 +125,7 @@ void main() {
         dio,
       ).submit(_draft(), 'logical-sale');
       expect(result.number, 'RMS-1');
-      expect(result.invoiceId, 22);
+      expect(result.number, 'RMS-1');
     },
   );
 }
@@ -120,8 +140,6 @@ BulkRawSaleDraft _draft() => BulkRawSaleDraft(
   vehicle: 'TRK-1',
   driver: 'Driver',
   reason: 'Sale',
-  imageName: 'scale.png',
-  image: Uint8List.fromList([1, 2, 3]),
 );
 
 class _TimedOutOnce implements BulkRawSaleRepository {
@@ -139,6 +157,6 @@ class _TimedOutOnce implements BulkRawSaleRepository {
         ? const ApiFailure(
             Failure(code: FailureCode.timeout, messageKey: 'failureTimeout'),
           )
-        : const ApiSuccess(BulkRawSaleReceipt(number: 'RMS-1', invoiceId: 22));
+        : const ApiSuccess(BulkRawSaleReceipt(number: 'RMS-1'));
   }
 }

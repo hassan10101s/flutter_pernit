@@ -56,7 +56,11 @@ Future<void> main() async {
   pushService.onMessage.listen((message) {
     final payload = NotificationPayload.fromRemoteMessage(message);
     if (payload != null) {
-      localNotifications.showNotification(payload.id, payload.title, payload.message);
+      localNotifications.showNotification(
+        payload.id,
+        payload.title,
+        payload.message,
+      );
     }
   });
 
@@ -79,13 +83,16 @@ Future<void> main() async {
 
   // Auth lifecycle
   final authCubit = sl<AuthSessionCubit>();
+  var session = 0;
   authCubit.stream.listen((state) async {
     if (state is AuthSessionAuthenticated) {
+      final current = ++session;
       await coordinator.registerCurrentDevice();
+      if (current != session || authCubit.isClosed) return;
       coordinator.startTokenRefreshListener();
       sl<NotificationWebSocketService>().connect();
     } else if (state is AuthSessionUnauthenticated) {
-      coordinator.stopTokenRefreshListener();
+      session++;
       await coordinator.disconnectAndClearIntent();
     }
   });

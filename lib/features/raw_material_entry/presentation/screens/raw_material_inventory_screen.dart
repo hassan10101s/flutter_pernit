@@ -1,3 +1,6 @@
+import '../../../../design_system/forms/stock_date_field.dart';
+import '../../../production/presentation/plan_edit_sheet.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/errors/api_result.dart';
 import '../../../production/presentation/screens/widgets/silo_visual.dart';
@@ -58,7 +61,7 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
   final _searchController = TextEditingController();
   var _searchQuery = '';
   final _selectedSuppliers = <String>{};
-  final _selectedSilos = <String>{};
+  final _selectedWarehouses = <int>{};
 
   @override
   void dispose() {
@@ -75,14 +78,10 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
         if ((e.supplierName ?? '').trim().isNotEmpty)
           (e.supplierName ?? '').trim(),
     }.toList()..sort();
-    final silos = <String>{
-      for (final e in state.entries)
-        if ((e.storageSiloName ?? '').trim().isNotEmpty)
-          e.storageSiloName!.trim(),
-      for (final s in state.stockItems)
-        if (s.warehouseName.trim().isNotEmpty) s.warehouseName.trim(),
-    }.toList()..sort();
-
+    final l10n = AppLocalizations.of(context)!;
+    final warehouses = <int, String>{
+      for (final item in state.stockItems) item.warehouseId: item.warehouseName,
+    };
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -100,27 +99,30 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                   children: [
                     Expanded(
                       child: Text(
-                        'تصفية المخزن',
+                        l10n.invFilterTitle,
                         style: Theme.of(ctx).textTheme.titleMedium,
                       ),
                     ),
                     if (_selectedSuppliers.isNotEmpty ||
-                        _selectedSilos.isNotEmpty)
+                        _selectedWarehouses.isNotEmpty)
                       TextButton(
                         onPressed: () {
                           setState(() {
                             _selectedSuppliers.clear();
-                            _selectedSilos.clear();
+                            _selectedWarehouses.clear();
                           });
                           setSheetState(() {});
                         },
-                        child: const Text('مسح الكل'),
+                        child: Text(l10n.invClearAll),
                       ),
                   ],
                 ),
                 if (suppliers.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text('المورد', style: Theme.of(ctx).textTheme.labelLarge),
+                  Text(
+                    l10n.invSupplierItems,
+                    style: Theme.of(ctx).textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
@@ -144,10 +146,10 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                     ],
                   ),
                 ],
-                if (silos.isNotEmpty) ...[
+                if (warehouses.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'الصومعة / المخزن',
+                    l10n.invWarehouseFilter,
                     style: Theme.of(ctx).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 6),
@@ -155,16 +157,16 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      for (final silo in silos)
+                      for (final warehouseId in warehouses.keys)
                         FilterChip(
-                          label: Text(silo),
-                          selected: _selectedSilos.contains(silo),
+                          label: Text(warehouses[warehouseId]!),
+                          selected: _selectedWarehouses.contains(warehouseId),
                           onSelected: (v) {
                             setState(() {
                               if (v) {
-                                _selectedSilos.add(silo);
+                                _selectedWarehouses.add(warehouseId);
                               } else {
-                                _selectedSilos.remove(silo);
+                                _selectedWarehouses.remove(warehouseId);
                               }
                             });
                             setSheetState(() {});
@@ -175,7 +177,7 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                 ],
                 const SizedBox(height: 16),
                 PernitButton(
-                  label: 'تطبيق',
+                  label: l10n.invApplyFilters,
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
@@ -213,10 +215,10 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                     : null,
                 searchController: _searchController,
                 onSearchChanged: (v) => setState(() => _searchQuery = v),
-                searchHint: 'بحث في الخامات...',
+                searchHint: l10n.invRawSearch,
                 onFilterPressed: () => _openFilterSheet(context, state),
                 activeFilterCount:
-                    _selectedSuppliers.length + _selectedSilos.length,
+                    _selectedSuppliers.length + _selectedWarehouses.length,
               ),
             Expanded(
               child: Stack(
@@ -238,7 +240,7 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
                             state: state,
                             searchQuery: _searchQuery,
                             selectedSuppliers: _selectedSuppliers,
-                            selectedSilos: _selectedSilos,
+                            selectedWarehouses: _selectedWarehouses,
                           ),
                           1 => _RawMaterialReceivingTab(
                             state: state,
@@ -281,18 +283,25 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
     RawMaterialInventoryState state,
     AppLocalizations l10n,
   ) async {
-    final items = state.stockItems
-        .map(
-          (item) => PdfInventoryRow(
-            name: item.rawMaterialName,
-            warehouse: item.warehouseName,
-            quantity: item.quantity.toStringAsFixed(3),
-            available: item.availableQuantity.toStringAsFixed(3),
-            reserved: item.reservedQuantity.toStringAsFixed(3),
-            unit: item.unitName ?? '',
-          ),
-        )
-        .toList();
+    final isRtl = Directionality.of(context) == ui.TextDirection.rtl;
+    final items =
+        _visibleStock(
+              state,
+              _searchQuery,
+              _selectedWarehouses,
+              _selectedSuppliers,
+            )
+            .map(
+              (item) => PdfInventoryRow(
+                name: item.rawMaterialName,
+                warehouse: item.warehouseName,
+                quantity: item.quantity.toStringAsFixed(3),
+                available: item.availableQuantity.toStringAsFixed(3),
+                reserved: item.reservedQuantity.toStringAsFixed(3),
+                unit: item.unitName ?? '',
+              ),
+            )
+            .toList();
     try {
       ByteData? fontData;
       try {
@@ -321,7 +330,7 @@ class _RawMaterialContentViewState extends State<_RawMaterialContentView> {
         itemCount: items.length,
         rows: items,
         fontData: fontData,
-        isRtl: true,
+        isRtl: isRtl,
       );
       if (context.mounted) {
         await InventoryPdfExporter.sharePdf(
@@ -375,46 +384,24 @@ class _CurrentStockTab extends StatelessWidget {
   final RawMaterialInventoryState state;
   final String searchQuery;
   final Set<String> selectedSuppliers;
-  final Set<String> selectedSilos;
+  final Set<int> selectedWarehouses;
 
   const _CurrentStockTab({
     required this.state,
     this.searchQuery = '',
     this.selectedSuppliers = const {},
-    this.selectedSilos = const {},
+    this.selectedWarehouses = const {},
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final query = searchQuery.trim().toLowerCase();
-    final allowedMaterialIdsBySupplier = selectedSuppliers.isEmpty
-        ? null
-        : {
-            for (final e in state.entries)
-              if (selectedSuppliers.contains((e.supplierName ?? '').trim()))
-                e.rawMaterialId,
-          };
-
-    final filtered = state.stockItems.where((item) {
-      if (query.isNotEmpty) {
-        final matchesName = item.rawMaterialName.toLowerCase().contains(query);
-        final matchesWarehouse = item.warehouseName.toLowerCase().contains(
-          query,
-        );
-        if (!matchesName && !matchesWarehouse) return false;
-      }
-      if (allowedMaterialIdsBySupplier != null &&
-          !allowedMaterialIdsBySupplier.contains(item.rawMaterialId)) {
-        return false;
-      }
-      if (selectedSilos.isNotEmpty &&
-          !selectedSilos.contains(item.warehouseName.trim())) {
-        return false;
-      }
-      return true;
-    }).toList();
-
+    final filtered = _visibleStock(
+      state,
+      searchQuery,
+      selectedWarehouses,
+      selectedSuppliers,
+    );
     if (filtered.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -1022,7 +1009,8 @@ class _RawMaterialReceivingTab extends StatelessWidget {
         ? null
         : workflow?.action(actionCode);
     final isComplete = workflow != null && nextStep == null;
-    final canShowAction = selectedAction?.allowed == true;
+    final canShowAction =
+        actionCode != 'release_vehicle' && selectedAction?.allowed == true;
     final showStorage = actionCode == 'record_storage';
     final showWeight = actionCode == 'record_weight';
     final working =
@@ -1058,7 +1046,7 @@ class _RawMaterialReceivingTab extends StatelessWidget {
           ? l10n.rawReceivingRecordStorage
           : showWeight
           ? l10n.rawReceivingRecordWeight
-          : l10n.rawReceivingReleaseVehicle,
+          : null,
       actionIcon: actionCode == null || !canShowAction
           ? null
           : showStorage
@@ -1124,7 +1112,7 @@ class _RawMaterialReceivingTab extends StatelessWidget {
           ? () => _openStorageSheet(context, entry)
           : showWeight
           ? () => _openWeightSheet(context, entry)
-          : () => _confirmReleaseVehicle(context, entry),
+          : null,
     );
   }
 
@@ -1154,27 +1142,6 @@ class _RawMaterialReceivingTab extends StatelessWidget {
         context,
         AppLocalizations.of(context)!.rawReceivingStorageSuccess,
       );
-    }
-  }
-
-  Future<void> _confirmReleaseVehicle(
-    BuildContext context,
-    RawMaterialEntry entry,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showPernitConfirmationDialog(
-      context: context,
-      title: l10n.rawReceivingReleaseConfirmTitle,
-      message: l10n.rawReceivingReleaseConfirmMessage,
-      cancelLabel: l10n.screenCancelAction,
-      confirmLabel: l10n.commonConfirm,
-    );
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-    final succeeded = await cubit.releaseVehicle(entry.id);
-    if (succeeded && context.mounted) {
-      PernitFeedback.success(context, l10n.rawReceivingReleaseSuccess);
     }
   }
 
@@ -1293,7 +1260,7 @@ class _StorageSheetState extends State<_StorageSheet> {
             state.action == RawMaterialInventoryAction.recordingStorage &&
             state.activeBatchId == widget.entry.id;
         final bulk = widget.entry.handlingMode == RawMaterialHandlingMode.bulk;
-        final silosUnavailable =
+        final warehousesUnavailable =
             bulk &&
             !_loadingSilos &&
             _siloLookupError == null &&
@@ -1412,7 +1379,7 @@ class _StorageSheetState extends State<_StorageSheet> {
                             _error = null;
                           }),
                   ),
-                  if (_siloLookupError != null || silosUnavailable)
+                  if (_siloLookupError != null || warehousesUnavailable)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1445,15 +1412,10 @@ class _StorageSheetState extends State<_StorageSheet> {
                   onChanged: (_) => setState(() => _error = null),
                 ),
                 SizedBox(height: 10.h),
-                TextField(
+                StockDateField(
                   controller: _expiryController,
+                  label: l10n.entryExpiryDate,
                   enabled: !isSubmitting,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: l10n.entryExpiryDate,
-                    hintText: l10n.entryExpiryDateHint,
-                    prefixIcon: const Icon(Icons.event_outlined),
-                  ),
                 ),
                 if (_error != null) ...[
                   SizedBox(height: 7.h),
@@ -1472,7 +1434,7 @@ class _StorageSheetState extends State<_StorageSheet> {
                   onPressed:
                       isSubmitting ||
                           _loadingSilos ||
-                          silosUnavailable ||
+                          warehousesUnavailable ||
                           _siloLookupError != null
                       ? null
                       : _submit,
@@ -1908,6 +1870,10 @@ class _ScaleImagePicker extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Image.memory(
                 bytes!,
+                cacheWidth:
+                    (MediaQuery.sizeOf(context).width *
+                            MediaQuery.devicePixelRatioOf(context))
+                        .ceil(),
                 width: double.infinity,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => Center(
@@ -1974,6 +1940,8 @@ class _ScaleImagePicker extends StatelessWidget {
                   bytes!,
                   width: 52.r,
                   height: 52.r,
+                  cacheWidth: (52.r * MediaQuery.devicePixelRatioOf(context))
+                      .ceil(),
                   fit: BoxFit.cover,
                 ),
               )
@@ -2268,7 +2236,7 @@ class _StorageSilosTabState extends State<_StorageSilosTab> {
             separatorBuilder: (_, _) => const SizedBox(height: 14),
             itemBuilder: (context, index) => list.isEmpty
                 ? Center(child: Text(l.rawSilosEmpty))
-                : RawSiloCard(item: list[index]),
+                : RawSiloCard(item: list[index], onSaved: refresh),
           ),
         );
       },
@@ -2278,21 +2246,43 @@ class _StorageSilosTabState extends State<_StorageSilosTab> {
 
 class RawSiloCard extends StatelessWidget {
   final LookupOption item;
-  const RawSiloCard({super.key, required this.item});
+  final Future<void> Function()? onSaved;
+  const RawSiloCard({super.key, required this.item, this.onSaved});
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final available = double.tryParse(item.availableQuantity ?? '');
     final layers = item.layers;
     return Material(
-      color: Colors.white,
+      color: PernitColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(item.label, style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (onSaved != null &&
+                    hasPermission('erpsystem.change_inventoryrawmaterial'))
+                  TextButton.icon(
+                    onPressed: () async {
+                      if (await editPlanOrStorage(context, item.id) &&
+                          context.mounted) {
+                        await onSaved!();
+                      }
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(l.screenEditAction),
+                  ),
+              ],
+            ),
             if (item.subtitle != null) Text(item.subtitle!),
             const SizedBox(height: 8),
             SiloVisual.storage(
@@ -2366,3 +2356,36 @@ class RawSiloCard extends StatelessWidget {
 
 String _scaleNumber(double v) =>
     v.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+
+List<RawMaterialStockItem> _visibleStock(
+  RawMaterialInventoryState state,
+  String searchQuery,
+  Set<int> selectedWarehouses,
+  Set<String> selectedSuppliers,
+) {
+  final query = searchQuery.trim().toLowerCase();
+  final allowedMaterialIdsBySupplier = selectedSuppliers.isEmpty
+      ? null
+      : {
+          for (final e in state.entries)
+            if (selectedSuppliers.contains((e.supplierName ?? '').trim()))
+              e.rawMaterialId,
+        };
+
+  return state.stockItems.where((item) {
+    if (query.isNotEmpty) {
+      final matchesName = item.rawMaterialName.toLowerCase().contains(query);
+      final matchesWarehouse = item.warehouseName.toLowerCase().contains(query);
+      if (!matchesName && !matchesWarehouse) return false;
+    }
+    if (allowedMaterialIdsBySupplier != null &&
+        !allowedMaterialIdsBySupplier.contains(item.rawMaterialId)) {
+      return false;
+    }
+    if (selectedWarehouses.isNotEmpty &&
+        !selectedWarehouses.contains(item.warehouseId)) {
+      return false;
+    }
+    return true;
+  }).toList();
+}

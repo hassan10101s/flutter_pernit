@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'socket_connector.dart';
+
 import '../../auth/token_manager.dart';
 import '../../config/env_config.dart';
 import '../../notifications/notification_device_store.dart';
@@ -28,6 +30,7 @@ class NotificationWebSocketService {
   Timer? _degradedRetryTimer;
   Timer? _healthCheckTimer;
   int _reconnectAttempt = 0;
+  int _generation = 0;
   bool _disposed = false;
   bool _reconnectScheduled = false;
   WsConnectionStatus _connectionStatus = WsConnectionStatus.disconnected;
@@ -47,10 +50,14 @@ class NotificationWebSocketService {
         _connectionStatus == WsConnectionStatus.connected) {
       return;
     }
+    _cancelTimers();
+    _drainDegradedRetry();
+    final attempt = ++_generation;
     _setStatus(WsConnectionStatus.connecting);
 
     try {
       final token = await _tokenManager.readAccessToken();
+      if (attempt != _generation) return;
       if (token == null || token.isEmpty) {
         _setStatus(WsConnectionStatus.disconnected);
         return;
@@ -58,6 +65,7 @@ class NotificationWebSocketService {
 
       final baseUrl = _resolveBaseUrl();
       final deviceId = await _deviceStore.readDeviceId();
+      if (attempt != _generation) return;
       // Tokens in query params are a backend-side contract.
       // If the backend adds header/subprotocol support, move token out of the URI.
       final uri = Uri.parse('$baseUrl/ws/notifications/').replace(
@@ -67,13 +75,19 @@ class NotificationWebSocketService {
         },
       );
 
-      final channel = WebSocketChannel.connect(uri);
+      final channel = connectErpSocket(uri);
       _channel = channel;
 
       _socketSubscription = channel.stream.listen(
-        _onData,
-        onError: _onError,
-        onDone: _onDone,
+        (data) {
+          if (attempt == _generation) _onData(data);
+        },
+        onError: (Object error) {
+          if (attempt == _generation) _onDone();
+        },
+        onDone: () {
+          if (attempt == _generation) _onDone();
+        },
         cancelOnError: false,
       );
 
@@ -87,15 +101,16 @@ class NotificationWebSocketService {
       _drainQueue();
       _startHealthCheck();
     } catch (error) {
-      debugPrint('WS connect error: $error');
+      if (attempt != _generation) return;
+      debugPrint('WS connect error: ${error.runtimeType}');
       _closeSocket();
       _scheduleReconnect();
     }
   }
 
   void disconnect() {
+    _reconnectAttempt = 0;
     _cancelTimers();
-    _drainHealthCheck();
     _drainDegradedRetry();
     _closeSocket();
     _pendingQueue.clear();
@@ -103,8 +118,6 @@ class NotificationWebSocketService {
   }
 
   void manualReconnect() {
-    _drainDegradedRetry();
-    _reconnectAttempt = 0;
     disconnect();
     connect();
   }
@@ -130,9 +143,9 @@ class NotificationWebSocketService {
   }
 
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _cancelTimers();
-    _drainHealthCheck();
     _drainDegradedRetry();
     _closeSocket();
     _pendingQueue.clear();
@@ -208,11 +221,6 @@ class NotificationWebSocketService {
     return data.whereType<Map<String, dynamic>>().toList();
   }
 
-  void _onError(Object error) {
-    _closeSocket();
-    _scheduleReconnect();
-  }
-
   void _onDone() {
     _closeSocket();
     _scheduleReconnect();
@@ -246,7 +254,7 @@ class NotificationWebSocketService {
 
   void _startDegradedRetry() {
     _drainDegradedRetry();
-    _degradedRetryTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+    _degradedRetryTimer = Timer(const Duration(seconds: 60), () {
       if (_disposed) return;
       _reconnectAttempt = 0;
       connect();
@@ -258,16 +266,41 @@ class NotificationWebSocketService {
     _degradedRetryTimer = null;
   }
 
+  // REST persists read changes. Keep only bounded, best-effort socket updates.
+  void _enqueue(Map<String, dynamic> action) {
+    final kind = action['action'];
+    if (kind == 'ping') return;
+    if (kind == 'mark_all_read') {
+      _pendingQueue.removeWhere((item) => item['action'] == 'mark_read');
+    }
+    _pendingQueue.removeWhere((item) => mapEquals(item, action));
+    if (_pendingQueue.length >= 100) {
+      final query = _pendingQueue.indexWhere(
+        (item) =>
+            item['action'] == 'get_notifications' ||
+            item['action'] == 'get_unread_count',
+      );
+      if (query < 0 && kind != 'mark_read' && kind != 'mark_all_read') return;
+      _pendingQueue.removeAt(
+        query >= 0
+            ? query
+            : _pendingQueue.indexWhere((item) => item['action'] == 'mark_read'),
+      );
+    }
+    _pendingQueue.add(action);
+  }
+
   void _sendAction(Map<String, dynamic> action) {
+    if (_disposed) return;
     if (_channel != null && _connectionStatus == WsConnectionStatus.connected) {
       try {
         _channel!.sink.add(jsonEncode(action));
       } catch (error) {
         debugPrint('WS sendAction error: $error action=$action');
-        _pendingQueue.add(action);
+        _enqueue(action);
       }
     } else {
-      _pendingQueue.add(action);
+      _enqueue(action);
     }
   }
 
@@ -281,11 +314,13 @@ class NotificationWebSocketService {
       } catch (error) {
         failedCount++;
         debugPrint('WS drainQueue error: $error action=$action');
-        _pendingQueue.add(action);
+        _enqueue(action);
       }
     }
     if (failedCount > 0) {
-      debugPrint('WS drainQueue: $failedCount/${toDrain.length} actions re-queued');
+      debugPrint(
+        'WS drainQueue: $failedCount/${toDrain.length} actions re-queued',
+      );
     }
   }
 
@@ -342,9 +377,16 @@ class NotificationWebSocketService {
   }
 
   void _closeSocket() {
+    _generation++;
+    _drainHealthCheck();
     _socketSubscription?.cancel();
     _socketSubscription = null;
     _channel?.sink.close();
     _channel = null;
   }
+}
+
+@visibleForTesting
+extension NotificationQueueDiagnostics on NotificationWebSocketService {
+  int get pendingCount => _pendingQueue.length;
 }

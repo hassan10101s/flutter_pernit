@@ -1,3 +1,5 @@
+import 'package:flutter_pernit/features/quality/data/models/product_quality_workflow_mappers.dart'
+    as mapper;
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -12,6 +14,25 @@ import 'package:flutter_pernit/features/quality/domain/product_quality_workflow_
 
 void main() {
   group('product quality decision rules', () {
+    test(
+      'only the requested batch can be decided, even when both samples are complete',
+      () {
+        final workspace = mapper.workspaceFromJson({
+          'production_order': 1,
+          'batches': [
+            for (final id in [1, 2, 3]) {'id': id, 'undecided_bags': 4},
+          ],
+          'samples': [
+            for (final id in [1, 2])
+              {'id': id, 'finished_goods_batch': id, 'status': 'completed'},
+          ],
+        });
+        expect(workspace.readyBatches.map((b) => b.id), [1, 2]);
+        expect(workspace.decisionBatches(2).single.id, 2);
+        expect(workspace.decisionBatches(3), isEmpty);
+      },
+    );
+
     test('partial rejection requires exact positive bag split', () {
       const valid = QualityDecisionBatchDraft(
         batchId: 7,
@@ -65,7 +86,7 @@ void main() {
         ApiConstants.productionLabSamples,
         '${ApiConstants.productionLabSamples}12/complete/',
       ]);
-      expect(adapter.requests.first.data, {'production_order': 40});
+      expect(adapter.requests.first.data, {'production_order': 40, 'is_line_sample': true});
       expect(adapter.requests.last.data, isEmpty);
     });
 

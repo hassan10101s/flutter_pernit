@@ -152,6 +152,12 @@ class _PurchaseFormViewState extends State<_PurchaseFormView> {
                   initialValue: _status,
                   decoration: InputDecoration(
                     labelText: l10n.purchaseOrderStatus,
+                    helperMaxLines: 2,
+                    helperText: _status != 'draft'
+                        ? null
+                        : Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'المسودة لن تظهر في تسجيل الدخول حتى اعتماد أمر الشراء.'
+                        : 'Draft orders appear at the gate after approval.',
                     errorText: _fieldError(failure, 'status'),
                   ),
                   items: [

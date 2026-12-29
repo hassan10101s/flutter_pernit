@@ -92,11 +92,16 @@ class _SegmentItem<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: AnimatedContainer(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: selected ? PernitColors.primary : PernitColors.transparent,
+              color: selected && enabled
+                  ? PernitColors.primary
+                  : PernitColors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(

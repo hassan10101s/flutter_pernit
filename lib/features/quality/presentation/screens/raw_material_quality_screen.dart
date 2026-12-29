@@ -1,3 +1,5 @@
+import '../../../settings/presentation/screens/quality_limits_screen.dart';
+import '../inspection_report.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -72,6 +74,18 @@ class _QualityWorkflowViewState extends State<_QualityWorkflowView> {
                         ),
                       ),
                     ),
+                    if (canSeeLimits(true) || canSeeLimits(false))
+                      IconButton(
+                        tooltip: l10n.settingsAnalysisParameters,
+                        icon: const Icon(Icons.tune_rounded),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const QualityLimitsScreen(initialRaw: true),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -208,7 +222,10 @@ class _StrictQualityCard extends StatelessWidget {
     // A completed decision can still be edited (like lab analyses) until
     // the batch is posted to stock or the vehicle is released.
     final canEditDecision =
-        qcDone && !entry.isInStock && entry.vehicleExitedAt == null;
+        qcDone &&
+        !entry.isInStock &&
+        entry.measuredAt == null &&
+        entry.vehicleExitedAt == null;
     final actionLabel = qcDone
         ? canEditDecision
               ? l10n.rawQualityEditDecision
@@ -229,115 +246,126 @@ class _StrictQualityCard extends StatelessWidget {
         : l10n.rawQualitySampleCount(samples.length);
     final isWorking =
         state is RawMaterialQualityWorking && state.activeBatchId == entry.id;
-    return RawMaterialWorkflowCard(
-      entry: entry,
-      workflow: workflow,
-      statusLabel: statusLabel,
-      statusTone: qcDone
-          ? rejected
-                ? PernitStatusBadgeTone.danger
-                : PernitStatusBadgeTone.success
-          : PernitStatusBadgeTone.pending,
-      actionLabel: actionLabel,
-      actionIcon: qcDone
-          ? canEditDecision
-                ? Icons.edit_outlined
-                : null
-          : !hasSample
-          ? Icons.colorize_outlined
-          : testsComplete
-          ? Icons.fact_check_outlined
-          : Icons.science_outlined,
-      isWorking: isWorking,
-      blockers: qcDone || workflowAction?.allowed != false
-          ? const []
-          : workflowAction?.allowed == false
-          ? workflowAction!.blockers
-                .map(
-                  (blocker) =>
-                      FailureMessageLocalizer.messageForServerCode(
-                        l10n,
-                        blocker.code,
-                      ) ??
-                      blocker.message,
-                )
-                .toList(growable: false)
-          : const [],
-      tappableStepCodes: {
-        // Completed batches stay read-only, except that their analyses can
-        // still be opened from the laboratory step to review them.
-        if (!isWorking &&
-            !qcDone &&
-            (hasSample || sampleAction?.allowed == true))
-          'sample',
-        if (!isWorking && hasSample) 'laboratory_tests',
-        if (!isWorking &&
-            testsComplete &&
-            ((!qcDone && decisionAction?.allowed == true) || canEditDecision))
-          'quality_acceptance',
-      },
-      onAction:
-          isWorking ||
-              (qcDone && !canEditDecision) ||
-              (!qcDone && !hasSample && !workflowAllowsAction) ||
-              (!qcDone && testsComplete && !workflowAllowsAction)
-          ? null
-          : () async {
-              if (qcDone) {
-                await _openStrictDecision(context);
-                return;
-              }
-              if (!hasSample) {
-                await _takeSample(context);
-                return;
-              }
-              if (!testsComplete) {
-                final pendingSample = samples.firstWhere(
-                  (sample) => !sample.isCompleted,
-                  orElse: () => samples.first,
-                );
-                await _openStrictAnalysis(context, pendingSample);
-                return;
-              }
-              await _openStrictDecision(context);
-            },
-      onStepTap: isWorking
-          ? null
-          : (stepCode) async {
-              switch (stepCode) {
-                case 'sample':
-                  if (hasSample) {
-                    await _confirmAdditionalSample(context);
-                  } else if (sampleAction?.allowed == true) {
-                    await _takeSample(context);
-                  } else {
-                    final blockerMessages = [
-                      for (final blocker in sampleAction?.blockers ?? const [])
-                        FailureMessageLocalizer.messageForServerCode(
-                              l10n,
-                              blocker.code,
-                            ) ??
-                            blocker.message,
-                    ].where((message) => message.trim().isNotEmpty);
-                    PernitFeedback.error(
-                      context,
-                      blockerMessages.isEmpty
-                          ? l10n.failureForbidden
-                          : blockerMessages.join('\n'),
-                    );
-                  }
-                case 'laboratory_tests':
-                  if (hasSample) {
-                    await _openSampleAnalysisPicker(context);
-                  }
-                case 'quality_acceptance':
-                  if (testsComplete &&
-                      ((!qcDone && decisionAction?.allowed == true) ||
-                          canEditDecision)) {
+    return Column(
+      children: [
+        RawMaterialWorkflowCard(
+          entry: entry,
+          workflow: workflow,
+          statusLabel: statusLabel,
+          statusTone: qcDone
+              ? rejected
+                    ? PernitStatusBadgeTone.danger
+                    : PernitStatusBadgeTone.success
+              : PernitStatusBadgeTone.pending,
+          actionLabel: actionLabel,
+          actionIcon: qcDone
+              ? canEditDecision
+                    ? Icons.edit_outlined
+                    : null
+              : !hasSample
+              ? Icons.colorize_outlined
+              : testsComplete
+              ? Icons.fact_check_outlined
+              : Icons.science_outlined,
+          isWorking: isWorking,
+          blockers: qcDone || workflowAction?.allowed != false
+              ? const []
+              : workflowAction?.allowed == false
+              ? workflowAction!.blockers
+                    .map(
+                      (blocker) =>
+                          FailureMessageLocalizer.messageForServerCode(
+                            l10n,
+                            blocker.code,
+                          ) ??
+                          blocker.message,
+                    )
+                    .toList(growable: false)
+              : const [],
+          tappableStepCodes: {
+            // Completed batches stay read-only, except that their analyses can
+            // still be opened from the laboratory step to review them.
+            if (!isWorking &&
+                !qcDone &&
+                (hasSample || sampleAction?.allowed == true))
+              'sample',
+            if (!isWorking && hasSample) 'laboratory_tests',
+            if (!isWorking &&
+                testsComplete &&
+                ((!qcDone && decisionAction?.allowed == true) ||
+                    canEditDecision))
+              'quality_acceptance',
+          },
+          onAction:
+              isWorking ||
+                  (qcDone && !canEditDecision) ||
+                  (!qcDone && !hasSample && !workflowAllowsAction) ||
+                  (!qcDone && testsComplete && !workflowAllowsAction)
+              ? null
+              : () async {
+                  if (qcDone) {
                     await _openStrictDecision(context);
+                    return;
                   }
-              }
-            },
+                  if (!hasSample) {
+                    await _takeSample(context);
+                    return;
+                  }
+                  if (!testsComplete) {
+                    final pendingSample = samples.firstWhere(
+                      (sample) => !sample.isCompleted,
+                      orElse: () => samples.first,
+                    );
+                    await _openStrictAnalysis(context, pendingSample);
+                    return;
+                  }
+                  await _openStrictDecision(context);
+                },
+          onStepTap: isWorking
+              ? null
+              : (stepCode) async {
+                  switch (stepCode) {
+                    case 'sample':
+                      if (hasSample) {
+                        await _confirmAdditionalSample(context);
+                      } else if (sampleAction?.allowed == true) {
+                        await _takeSample(context);
+                      } else {
+                        final blockerMessages = [
+                          for (final blocker
+                              in sampleAction?.blockers ?? const [])
+                            FailureMessageLocalizer.messageForServerCode(
+                                  l10n,
+                                  blocker.code,
+                                ) ??
+                                blocker.message,
+                        ].where((message) => message.trim().isNotEmpty);
+                        PernitFeedback.error(
+                          context,
+                          blockerMessages.isEmpty
+                              ? l10n.failureForbidden
+                              : blockerMessages.join('\n'),
+                        );
+                      }
+                    case 'laboratory_tests':
+                      if (hasSample) {
+                        await _openSampleAnalysisPicker(context);
+                      }
+                    case 'quality_acceptance':
+                      if (testsComplete &&
+                          ((!qcDone && decisionAction?.allowed == true) ||
+                              canEditDecision)) {
+                        await _openStrictDecision(context);
+                      }
+                  }
+                },
+        ),
+        if (qcDone)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: InspectionButton(id: entry.id, raw: true),
+          ),
+      ],
     );
   }
 

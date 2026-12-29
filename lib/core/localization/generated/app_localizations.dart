@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkRawSaleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bulk raw-material sale'**
+  /// **'Bulk material order'**
   String get bulkRawSaleTitle;
 
   /// No description provided for @bulkRawSaleSource.
@@ -401,8 +401,14 @@ abstract class AppLocalizations {
   /// No description provided for @bulkRawSaleSilo.
   ///
   /// In en, this message translates to:
-  /// **'Source silo (optional)'**
+  /// **'Source silo'**
   String get bulkRawSaleSilo;
+
+  /// No description provided for @bulkSourceBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch blocked. Check the silo material and available warehouse and silo stock.'**
+  String get bulkSourceBlocked;
 
   /// No description provided for @bulkRawSaleWarehouseWide.
   ///
@@ -419,7 +425,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkRawSaleLoad.
   ///
   /// In en, this message translates to:
-  /// **'Weight and transport'**
+  /// **'Requested quantity and transport'**
   String get bulkRawSaleLoad;
 
   /// No description provided for @bulkRawSaleVehicle.
@@ -491,25 +497,25 @@ abstract class AppLocalizations {
   /// No description provided for @bulkRawSaleSubmit.
   ///
   /// In en, this message translates to:
-  /// **'Review sale'**
+  /// **'Review request'**
   String get bulkRawSaleSubmit;
 
   /// No description provided for @bulkRawSaleReview.
   ///
   /// In en, this message translates to:
-  /// **'Review stock withdrawal'**
+  /// **'Review sale request'**
   String get bulkRawSaleReview;
 
   /// No description provided for @bulkRawSaleConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Confirming withdraws this weight from stock and creates a draft sales invoice.'**
+  /// **'Send to the warehouse for arrival, loading, weighing and exit.'**
   String get bulkRawSaleConfirm;
 
   /// No description provided for @bulkRawSaleConfirmButton.
   ///
   /// In en, this message translates to:
-  /// **'Confirm sale'**
+  /// **'Send to warehouse'**
   String get bulkRawSaleConfirmButton;
 
   /// No description provided for @bulkRawSaleUncertain.
@@ -521,13 +527,13 @@ abstract class AppLocalizations {
   /// No description provided for @bulkRawSaleRecorded.
   ///
   /// In en, this message translates to:
-  /// **'Sale recorded'**
+  /// **'Sale request'**
   String get bulkRawSaleRecorded;
 
   /// No description provided for @bulkRawSaleCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Stock withdrawn'**
+  /// **'Awaiting vehicle'**
   String get bulkRawSaleCompleted;
 
   /// No description provided for @bulkRawSaleInvoice.
@@ -809,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuCommercial.
   ///
   /// In en, this message translates to:
-  /// **'Raw entry'**
+  /// **'Vehicle entry / exit'**
   String get menuCommercial;
 
   /// No description provided for @menuSettings.
@@ -1243,6 +1249,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage production samples, lab results, and quality decisions.'**
   String get qualityProductionSubtitle;
+
+  /// No description provided for @analysisApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-off'**
+  String get analysisApproval;
+
+  /// No description provided for @sampleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample details'**
+  String get sampleSummary;
+
+  /// No description provided for @batchFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and rework'**
+  String get batchFollowUp;
+
+  /// No description provided for @sampleRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Take another sample'**
+  String get sampleRepeat;
+
+  /// No description provided for @qualityMissingLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get qualityMissingLog;
+
+  /// No description provided for @analysisLockNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'After sign-off, the results of this sample are locked.'**
+  String get analysisLockNotice;
+
+  /// No description provided for @qProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Production'**
+  String get qProduction;
+
+  /// No description provided for @qHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get qHeld;
+
+  /// No description provided for @qDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences'**
+  String get qDifferences;
+
+  /// No description provided for @qScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get qScale;
+
+  /// No description provided for @qCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags'**
+  String get qCount;
+
+  /// No description provided for @qOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get qOnHold;
+
+  /// No description provided for @qEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No cases in this queue'**
+  String get qEmpty;
+
+  /// No description provided for @qExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned kg'**
+  String get qExpected;
+
+  /// No description provided for @qActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale kg'**
+  String get qActual;
+
+  /// No description provided for @qDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference in kg'**
+  String get qDifference;
+
+  /// No description provided for @qProduced.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags produced'**
+  String get qProduced;
+
+  /// No description provided for @qAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags approved'**
+  String get qAccepted;
+
+  /// No description provided for @qCountDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference from approved'**
+  String get qCountDiff;
+
+  /// No description provided for @qRecount.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified count'**
+  String get qRecount;
+
+  /// No description provided for @qReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Review count'**
+  String get qReviewCount;
+
+  /// No description provided for @qStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop dispatch'**
+  String get qStop;
+
+  /// No description provided for @qStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch stopped pending sample'**
+  String get qStopped;
+
+  /// No description provided for @qPackingIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing issue, dispatch stopped'**
+  String get qPackingIssue;
+
+  /// No description provided for @qWeighSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Record QC sample'**
+  String get qWeighSample;
+
+  /// No description provided for @qSampleBags.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags sampled'**
+  String get qSampleBags;
+
+  /// No description provided for @qSampleWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Total sample weight (kg)'**
+  String get qSampleWeight;
+
+  /// No description provided for @qSampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The average bag weight and tolerance determine whether dispatch is approved or remains blocked.'**
+  String get qSampleHint;
+
+  /// No description provided for @qNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality notes'**
+  String get qNote;
+
+  /// No description provided for @qTolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Within tolerance'**
+  String get qTolerance;
+
+  /// No description provided for @qScaleIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample within range. Check scale and tare. Dispatch approved.'**
+  String get qScaleIssue;
+
+  /// No description provided for @qReviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Refresh and check quantities and permissions.'**
+  String get qReviewFailed;
+
+  /// No description provided for @qRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get qRequired;
+
+  /// No description provided for @qInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get qInvalid;
+
+  /// No description provided for @lineSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Line samples'**
+  String get lineSamples;
+
+  /// No description provided for @qualityRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality records'**
+  String get qualityRecords;
+
+  /// No description provided for @replaceSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalidate sample'**
+  String get replaceSample;
+
+  /// No description provided for @sampleReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for invalidation'**
+  String get sampleReason;
+
+  /// No description provided for @newLineSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Take line sample'**
+  String get newLineSample;
+
+  /// No description provided for @sampleEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit result'**
+  String get sampleEdit;
+
+  /// No description provided for @packingRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing decision'**
+  String get packingRelease;
+
+  /// No description provided for @lineAnalysisDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Line analysis complete'**
+  String get lineAnalysisDone;
+
+  /// No description provided for @reviewResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Review analyses'**
+  String get reviewResults;
 
   /// No description provided for @prodQualitySamplesTab.
   ///
@@ -2255,7 +2519,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Raw material entry'**
+  /// **'Vehicle entry / exit'**
   String get entryTitle;
 
   /// No description provided for @entrySubtitle.
@@ -2861,7 +3125,7 @@ abstract class AppLocalizations {
   /// No description provided for @rawMaterialEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Raw material entry'**
+  /// **'Vehicle entry / exit'**
   String get rawMaterialEntryTitle;
 
   /// No description provided for @rawMaterialEntrySubtitle.
@@ -3713,13 +3977,13 @@ abstract class AppLocalizations {
   /// No description provided for @productInventoryStockTab.
   ///
   /// In en, this message translates to:
-  /// **'Product stock'**
+  /// **'Current stock'**
   String get productInventoryStockTab;
 
   /// No description provided for @productInventoryReceiveTab.
   ///
   /// In en, this message translates to:
-  /// **'Receive from production'**
+  /// **'Receive product'**
   String get productInventoryReceiveTab;
 
   /// No description provided for @productInventoryManualMovementTab.
@@ -6241,6 +6505,18 @@ abstract class AppLocalizations {
   /// **'Current stock'**
   String get siloVisualStock;
 
+  /// No description provided for @sharedSilo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared silo'**
+  String get sharedSilo;
+
+  /// No description provided for @sharedSiloHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the same stock and allow consumption on all production lines.'**
+  String get sharedSiloHint;
+
   /// No description provided for @siloVisualCapacity.
   ///
   /// In en, this message translates to:
@@ -6678,6 +6954,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reversible amount'**
   String get prodReversible;
+
+  /// No description provided for @invFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter inventory'**
+  String get invFilterTitle;
+
+  /// No description provided for @invClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get invClearAll;
+
+  /// No description provided for @invSupplierItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items supplied by (stock across all suppliers)'**
+  String get invSupplierItems;
+
+  /// No description provided for @invWarehouseFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get invWarehouseFilter;
+
+  /// No description provided for @invApplyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get invApplyFilters;
+
+  /// No description provided for @invRawSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search materials…'**
+  String get invRawSearch;
+
+  /// No description provided for @invProductSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products…'**
+  String get invProductSearch;
+
+  /// No description provided for @viewApprovedFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'View approved formula'**
+  String get viewApprovedFormula;
+
+  /// No description provided for @viewPreviousFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'View previous version'**
+  String get viewPreviousFormula;
+
+  /// No description provided for @packQualityQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing requests'**
+  String get packQualityQueue;
+
+  /// No description provided for @packQualityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No packed batches awaiting quality review'**
+  String get packQualityEmpty;
+
+  /// No description provided for @loadInvalidTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount within the balance, in whole packages'**
+  String get loadInvalidTons;
+
+  /// No description provided for @loadInvalidKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive weight with up to three decimal places'**
+  String get loadInvalidKg;
+
+  /// No description provided for @loadRemainingTons.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining tons'**
+  String get loadRemainingTons;
+
+  /// No description provided for @whLoads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loads'**
+  String get whLoads;
+
+  /// No description provided for @gateRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw materials'**
+  String get gateRaw;
+
+  /// No description provided for @gateProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get gateProducts;
+
+  /// No description provided for @gateIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get gateIncoming;
+
+  /// No description provided for @gateBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk sales'**
+  String get gateBulk;
+
+  /// No description provided for @gateWaitStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for warehouse'**
+  String get gateWaitStock;
+
+  /// No description provided for @gateWaitVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for gate entry or exit'**
+  String get gateWaitVehicle;
+
+  /// No description provided for @whProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished goods'**
+  String get whProducts;
+
+  /// No description provided for @whRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk materials'**
+  String get whRaw;
+
+  /// No description provided for @whHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt history'**
+  String get whHistory;
+
+  /// No description provided for @whPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting receipt'**
+  String get whPending;
+
+  /// No description provided for @whNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt number'**
+  String get whNumber;
+
+  /// No description provided for @whLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Lot number'**
+  String get whLot;
+
+  /// No description provided for @whAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved bags'**
+  String get whAccepted;
+
+  /// No description provided for @whReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Bags received'**
+  String get whReceived;
+
+  /// No description provided for @whEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests here'**
+  String get whEmpty;
+
+  /// No description provided for @whArrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival'**
+  String get whArrive;
+
+  /// No description provided for @whLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get whLoad;
+
+  /// No description provided for @whWeigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get whWeigh;
+
+  /// No description provided for @whExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get whExit;
+
+  /// No description provided for @whArriveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Record arrival and confirm order'**
+  String get whArriveAction;
+
+  /// No description provided for @whSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading source'**
+  String get whSource;
+
+  /// No description provided for @whLoadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm loading from this source'**
+  String get whLoadAction;
+
+  /// No description provided for @whExitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm exit and draft invoice'**
+  String get whExitAction;
+
+  /// No description provided for @whSaveWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Save weight and photo'**
+  String get whSaveWeight;
+
+  /// No description provided for @whNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net scale weight (kg)'**
+  String get whNet;
+
+  /// No description provided for @whMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get whMore;
+
+  /// No description provided for @whWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting warehouse'**
+  String get whWaiting;
+
+  /// No description provided for @whInvalidCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive whole bag count'**
+  String get whInvalidCount;
+
+  /// No description provided for @whComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle dispatched'**
+  String get whComplete;
+
+  /// No description provided for @whAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue dispatch'**
+  String get whAction;
+
+  /// No description provided for @whReceiveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm receipt'**
+  String get whReceiveAction;
+
+  /// No description provided for @whFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and refresh before retrying'**
+  String get whFailed;
 }
 
 class _AppLocalizationsDelegate

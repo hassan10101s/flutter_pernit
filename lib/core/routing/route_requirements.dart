@@ -110,7 +110,7 @@ const routeRequirements = <String, RouteRequirement>{
   Routes.bulkRawSale: RouteRequirement(
     routeName: Routes.bulkRawSale,
     requiresLogin: true,
-    requiredPermissions: [Permissions.completeRawMaterialSale],
+    requiredPermissions: [Permissions.addSalesOrder],
   ),
   Routes.salesOrderForm: RouteRequirement(
     routeName: Routes.salesOrderForm,

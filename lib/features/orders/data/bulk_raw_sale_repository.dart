@@ -1,3 +1,4 @@
+import '../../../core/value_objects/erp_decimal.dart';
 import 'package:dio/dio.dart';
 
 import '../../../core/config/env_config.dart';
@@ -15,6 +16,36 @@ class BulkRawSaleRemoteDataSource {
 
   const BulkRawSaleRemoteDataSource(this._dio);
 
+  Future<List<BulkStockSource>> sources(int material, int warehouse) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '${ApiConstants.warehouseOps}raw-sources/',
+      queryParameters: {'raw_material': material, 'warehouse': warehouse},
+    );
+    final rows = response.data?['results'];
+    if (rows is! List) throw const FormatException();
+    final sources = <BulkStockSource>[];
+    for (final item in rows.whereType<Map>()) {
+      final id = readInt(item['id']);
+      final kg = ErpDecimal.tryParse(item['available_quantity_kg']?.toString());
+      if (id == null ||
+          id <= 0 ||
+          kg == null ||
+          !kg.isPositive ||
+          readInt(item['warehouse']) != warehouse ||
+          readInt(item['material_id']) != material) {
+        continue;
+      }
+      sources.add(
+        BulkStockSource(
+          id,
+          [item['code'], item['name']].whereType<String>().join(' • '),
+          kg,
+        ),
+      );
+    }
+    return sources;
+  }
+
   Future<BulkRawSaleReceipt> submit(BulkRawSaleDraft draft, String key) async {
     final form = FormData.fromMap({
       'customer': draft.customerId,
@@ -26,13 +57,9 @@ class BulkRawSaleRemoteDataSource {
       'vehicle_no': draft.vehicle.trim(),
       'driver_name': draft.driver.trim(),
       'reason': draft.reason.trim(),
-      'weighbridge_image': MultipartFile.fromBytes(
-        draft.image,
-        filename: draft.imageName,
-      ),
     });
     final response = await _dio.post<Map<String, dynamic>>(
-      ApiConstants.rawMaterialSales,
+      '${ApiConstants.warehouseOps}request-raw/',
       data: form,
       options: Options(
         extra: {
@@ -41,17 +68,9 @@ class BulkRawSaleRemoteDataSource {
         },
       ),
     );
-    final number = readString(response.data?['sale_no']);
-    final invoiceId = readInt(response.data?['invoice_id']);
-    if (number == null ||
-        number.isEmpty ||
-        invoiceId == null ||
-        invoiceId <= 0) {
-      throw const FormatException(
-        'Bulk raw-material sale receipt is incomplete',
-      );
-    }
-    return BulkRawSaleReceipt(number: number, invoiceId: invoiceId);
+    final number = readString(response.data?['number']);
+    if (number == null || number.isEmpty) throw const FormatException();
+    return BulkRawSaleReceipt(number: number);
   }
 }
 

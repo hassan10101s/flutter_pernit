@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -121,22 +122,12 @@ class _ProductionSiloListViewState extends State<_ProductionSiloListView> {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 4.h),
             sliver: SliverToBoxAdapter(
-              child: TextField(
+              child: PernitSearchField(
                 controller: _searchController,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  labelText: l10n.commonSearch,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            _onSearchChanged('');
-                          },
-                          icon: const Icon(Icons.clear_rounded),
-                        ),
-                ),
+                onSearch: _onSearchChanged,
+                debounceDuration: Duration.zero,
+                padding: EdgeInsets.zero,
+                labelText: l10n.commonSearch,
               ),
             ),
           ),
@@ -297,7 +288,13 @@ class _ProductionSiloTile extends StatelessWidget {
               silo.name,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            subtitle: Text([silo.code, ?silo.productionLineName].join(' · ')),
+            subtitle: Text(
+              [
+                silo.code,
+                if (silo.isShared) AppLocalizations.of(context)!.sharedSilo,
+                ?silo.productionLineName,
+              ].join(' · '),
+            ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: onTap,
           ),

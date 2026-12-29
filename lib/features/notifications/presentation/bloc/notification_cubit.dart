@@ -34,20 +34,29 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     } catch (_) {}
   }
 
+  int _generation = 0;
   int _currentPage = 1;
   bool _hasMore = true;
 
   Future<void> load() async {
+    if (isClosed) return;
+    final generation = ++_generation;
     safeEmit(const NotificationLoading());
     _currentPage = 1;
     _hasMore = true;
     await _fetchNotifications();
-    await _fetchUnreadCount();
+    if (!isClosed && generation == _generation) await _fetchUnreadCount();
   }
 
   void loadMore() {
-    if (state is! NotificationLoaded || !_hasMore) return;
-    safeEmit((state as NotificationLoaded).copyWith(isLoadingMore: true));
+    final current = state;
+    if (isClosed ||
+        current is! NotificationLoaded ||
+        current.isLoadingMore ||
+        !_hasMore) {
+      return;
+    }
+    safeEmit(current.copyWith(isLoadingMore: true));
     _currentPage++;
     _fetchNotifications(append: true);
   }
@@ -69,7 +78,9 @@ class NotificationCubit extends SafeCubit<NotificationState> {
   void refresh() => load();
 
   Future<void> _fetchNotifications({bool append = false}) async {
+    final generation = _generation;
     final result = await _loadUseCase.call(page: _currentPage);
+    if (isClosed || generation != _generation) return;
     switch (result) {
       case ApiSuccess<NotificationPage>(data: final page):
         _hasMore = page.hasMore;
@@ -77,7 +88,10 @@ class NotificationCubit extends SafeCubit<NotificationState> {
         if (current is NotificationLoaded && append) {
           safeEmit(
             NotificationLoaded(
-              notifications: [...current.notifications, ...page.items],
+              notifications: _dedupeById([
+                ...current.notifications,
+                ...page.items,
+              ]),
               unreadCount: current.unreadCount,
               totalCount: page.totalCount,
             ),
@@ -109,7 +123,9 @@ class NotificationCubit extends SafeCubit<NotificationState> {
   }
 
   Future<void> _fetchUnreadCount() async {
+    final generation = _generation;
     final result = await _unreadCountUseCase.call();
+    if (isClosed || generation != _generation) return;
     if (result case ApiSuccess<int>(data: final count)) {
       final current = state;
       if (current is NotificationLoaded) {
@@ -155,7 +171,7 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     }
     if (current.notifications.any((n) => n.id == notification.id)) return;
     safeEmit(
-      NotificationLoaded(
+      current.copyWith(
         notifications: [notification, ...current.notifications],
         unreadCount: current.unreadCount + (notification.isRead ? 0 : 1),
         totalCount: current.totalCount + 1,
@@ -167,10 +183,7 @@ class NotificationCubit extends SafeCubit<NotificationState> {
     final notifications = e.notifications.map(_parseNotification).toList();
     final current = state;
     if (current is NotificationLoaded) {
-      final merged = _dedupeById([
-        ...notifications,
-        ...current.notifications,
-      ]);
+      final merged = _dedupeById([...notifications, ...current.notifications]);
       safeEmit(
         current.copyWith(
           notifications: merged,
@@ -268,7 +281,10 @@ class NotificationCubit extends SafeCubit<NotificationState> {
 
   @override
   Future<void> close() {
-    _eventSub?.cancel();
-    return super.close();
+    _generation++;
+    return Future.wait<void>([
+      if (_eventSub != null) _eventSub!.cancel(),
+      super.close(),
+    ]);
   }
 }

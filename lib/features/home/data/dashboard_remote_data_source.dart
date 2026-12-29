@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../../core/network/websocket/socket_connector.dart';
+
 import '../../../core/auth/token_manager.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/helpers/json_helpers.dart';
@@ -43,7 +45,7 @@ class DashboardRemoteDataSource {
           unawaited(output.close());
           return;
         }
-        final socket = WebSocketChannel.connect(_socketUri(token));
+        final socket = connectErpSocket(_socketUri(token));
         channel = socket;
         await socket.ready.timeout(const Duration(seconds: 10));
         if (cancelled) return;

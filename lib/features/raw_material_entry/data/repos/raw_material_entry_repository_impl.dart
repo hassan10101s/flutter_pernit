@@ -1,3 +1,4 @@
+import '../models/raw_material_entry_lookup_model.dart';
 import '../../../../core/config/env_config.dart';
 import '../../../../core/domain/entities/workflow_info.dart';
 import '../../../../core/errors/api_error_handler.dart';
@@ -107,18 +108,18 @@ class RawMaterialEntryRepositoryImpl
 
     try {
       final results = await Future.wait([
-        _remoteDataSource.fetchRawMaterials(),
-        _remoteDataSource.fetchWarehouses(),
         _remoteDataSource.fetchPurchaseOrderDetails(),
-        _remoteDataSource.fetchDrivers(),
+        // The driver directory is optional. A failed lookup must not hide order lines.
+        _remoteDataSource
+            .fetchDrivers()
+            .timeout(const Duration(seconds: 3))
+            .catchError((Object _) => <LookupOptionModel>[]),
       ]);
 
       return ApiSuccess(
         RawMaterialEntryLookups(
-          rawMaterials: results[0],
-          warehouses: results[1],
-          purchaseOrderDetails: results[2],
-          drivers: results[3],
+          purchaseOrderDetails: results[0],
+          drivers: results[1],
         ),
       );
     } on Object catch (error) {

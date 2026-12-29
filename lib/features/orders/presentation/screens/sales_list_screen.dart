@@ -1,6 +1,8 @@
+import '../../../../core/helpers/display_decimal.dart';
 import '../../../../design_system/status_indicators/order_status_label.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/di/dependency_injection.dart';
@@ -11,7 +13,6 @@ import '../../../../design_system/utils/permission_helpers.dart';
 import '../../../../core/routing/routes.dart';
 import '../../../../design_system/widgets/pernit_action_icon_button.dart';
 import '../../../../design_system/widgets/pernit_button.dart';
-import '../../../../design_system/widgets/pernit_floating_action_button.dart';
 import '../../domain/entities/sales_order.dart';
 import '../bloc/sales_list_cubit.dart';
 import '../bloc/orders_list_state.dart';
@@ -59,7 +60,24 @@ class _SalesListPanelState extends State<SalesListPanel> {
       children: [
         Column(
           children: [
-            if (hasPermission(Permissions.completeRawMaterialSale))
+            if (hasPermission(Permissions.addSalesOrder))
+              Padding(
+                padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 0),
+                child: PernitButton(
+                  label: Localizations.localeOf(context).languageCode == 'ar'
+                      ? 'بيع منتج نهائي'
+                      : 'Sell finished goods',
+                  icon: Icons.add_shopping_cart_rounded,
+                  onPressed: () async {
+                    final changed = await Navigator.pushNamed(
+                      context,
+                      Routes.salesOrderForm,
+                    );
+                    if (changed == true && mounted) cubit.refresh();
+                  },
+                ),
+              ),
+            if (hasPermission(Permissions.addSalesOrder))
               Padding(
                 padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 0),
                 child: PernitButton(
@@ -71,22 +89,12 @@ class _SalesListPanelState extends State<SalesListPanel> {
               ),
             Padding(
               padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 4.h),
-              child: TextField(
+              child: PernitSearchField(
                 controller: _searchController,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  labelText: l10n.commonSearch,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            _onSearchChanged('');
-                          },
-                          icon: const Icon(Icons.clear_rounded),
-                        ),
-                ),
+                onSearch: _onSearchChanged,
+                debounceDuration: Duration.zero,
+                padding: EdgeInsets.zero,
+                labelText: l10n.commonSearch,
               ),
             ),
             BlocBuilder<SalesListCubit, OrdersListState<SalesOrder>>(
@@ -112,6 +120,7 @@ class _SalesListPanelState extends State<SalesListPanel> {
                           ),
                           selected: _currentStatus == status,
                           onSelected: (_) {
+                            _searchDebounce?.cancel();
                             _currentStatus = status;
                             cubit.load(
                               search: _searchController.text.trim(),
@@ -135,7 +144,7 @@ class _SalesListPanelState extends State<SalesListPanel> {
                 builder: (context, state) => OrdersListBody<SalesOrder>(
                   state: state,
                   emptyText: l10n.salesOrderNoOrders,
-                  onRefresh: () => cubit.load(),
+                  onRefresh: () => cubit.refresh(),
                   onLoadMore: () => cubit.loadMore(),
                   itemBuilder: (order) => _SalesOrderTile(order: order),
                 ),
@@ -143,25 +152,6 @@ class _SalesListPanelState extends State<SalesListPanel> {
             ),
           ],
         ),
-        if (hasPermission(Permissions.addSalesOrder))
-          Positioned(
-            bottom: 16.r,
-            right: 16.r,
-            child: PernitFloatingActionButton(
-              heroTag: 'sales-list-create',
-              tooltip: l10n.salesOrderCreate,
-              onPressed: () async {
-                final changed = await Navigator.pushNamed(
-                  context,
-                  Routes.salesOrderForm,
-                );
-                if (changed == true && context.mounted) {
-                  cubit.load();
-                }
-              },
-              icon: Icons.add_rounded,
-            ),
-          ),
       ],
     );
   }
@@ -187,25 +177,8 @@ class _SalesListViewState extends State<_SalesListView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cubit = context.read<SalesListCubit>();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.salesOrdersTitle)),
-      floatingActionButton: hasPermission(Permissions.addSalesOrder)
-          ? PernitFloatingActionButton(
-              heroTag: 'sales-list-create',
-              tooltip: l10n.salesOrderCreate,
-              onPressed: () async {
-                final changed = await Navigator.pushNamed(
-                  context,
-                  Routes.salesOrderForm,
-                );
-                if (changed == true && context.mounted) {
-                  cubit.load();
-                }
-              },
-              icon: Icons.add_rounded,
-            )
-          : null,
       body: const SalesListPanel(),
     );
   }
@@ -222,24 +195,32 @@ class _SalesOrderTile extends StatelessWidget {
     final cubit = context.read<SalesListCubit>();
     return EntityCard(
       title: order.orderNo,
+      compactTitle: true,
       subtitle: order.customerName,
       leading: Icons.point_of_sale_outlined,
       badge: StatusBadge(status: order.status),
       footer: [
         if (order.deliveryDate != null) SmallInfo(dateText(order.deliveryDate)),
         if (order.totalOrdered != null)
-          SmallInfo('${l10n.salesOrderTotalOrdered}: ${order.totalOrdered}'),
+          SmallInfo(
+            '${l10n.salesOrderTotalOrdered}: ${displayCompactDecimal(order.totalOrdered!)} ${l10n.ton}',
+          ),
         if (order.totalLoaded != null)
-          SmallInfo('${l10n.salesOrderTotalLoaded}: ${order.totalLoaded}'),
+          SmallInfo(
+            '${l10n.salesOrderTotalLoaded}: ${displayCompactDecimal(order.totalLoaded!)} ${l10n.ton}',
+          ),
       ],
       trailing: [
         PernitActionIconButton(
           tooltip: l10n.salesOrderStatusTitle,
-          onPressed: () => Navigator.pushNamed(
-            context,
-            Routes.salesOrderStatus,
-            arguments: order.id,
-          ),
+          onPressed: () async {
+            await Navigator.pushNamed(
+              context,
+              Routes.salesOrderStatus,
+              arguments: order.id,
+            );
+            if (context.mounted) await cubit.refresh();
+          },
           icon: Icons.tune_outlined,
         ),
         if (hasPermission(Permissions.changeSalesOrder))
@@ -252,7 +233,7 @@ class _SalesOrderTile extends StatelessWidget {
                 arguments: order.id,
               );
               if (changed == true && context.mounted) {
-                cubit.load();
+                cubit.refresh();
               }
             },
             icon: Icons.edit_outlined,
@@ -268,11 +249,14 @@ class _SalesOrderTile extends StatelessWidget {
             icon: Icons.delete_outline,
           ),
       ],
-      onTap: () => Navigator.pushNamed(
-        context,
-        Routes.salesOrderDetail,
-        arguments: order.id,
-      ),
+      onTap: () async {
+        await Navigator.pushNamed(
+          context,
+          Routes.salesOrderDetail,
+          arguments: order.id,
+        );
+        if (context.mounted) await cubit.refresh();
+      },
     );
   }
 }

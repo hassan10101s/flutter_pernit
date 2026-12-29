@@ -13,6 +13,7 @@ class ProductionSiloModel extends ProductionSilo {
     super.productionLineName,
     super.warehouseName,
     super.maxCapacityKg,
+    super.isShared,
     super.inputUnit,
     super.stockLayers,
     super.totalQuantityKg,
@@ -38,6 +39,7 @@ class ProductionSiloModel extends ProductionSilo {
       ),
       warehouseName: readString((json['warehouse_detail'] as Map?)?['name']),
       maxCapacityKg: readDouble(json['max_capacity_kg']),
+      isShared: json['is_shared'] == true,
       inputUnit: readString(json['input_unit']) ?? 'ton',
       stockLayers: List.unmodifiable(
         listFromPayload(json['stock_layers']).map(SiloStockLayerModel.fromJson),
@@ -55,6 +57,7 @@ class ProductionSiloModel extends ProductionSilo {
       id: 0,
       code: draft.code,
       maxCapacityKg: draft.maxCapacityKg,
+      isShared: draft.isShared,
       inputUnit: draft.inputUnit,
       name: draft.name,
       productionLine: draft.productionLine,
@@ -65,6 +68,7 @@ class ProductionSiloModel extends ProductionSilo {
   Map<String, dynamic> toJson() => {
     'code': code,
     'name': name,
+    'is_shared': isShared,
     'input_unit': inputUnit,
     'production_line': productionLine,
     'production_wip_warehouse': productionWipWarehouse,

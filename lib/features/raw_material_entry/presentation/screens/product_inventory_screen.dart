@@ -1,8 +1,11 @@
-import '../../../production/presentation/production_presentation.dart';
+import '../../../../core/value_objects/erp_decimal.dart';
+import '../../../production/presentation/production_workflow_presentation.dart';
+import '../../../orders/presentation/screens/warehouse_tasks.dart';
+import '../../../../design_system/utils/permission_helpers.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import '../../../../core/routing/routes.dart';
+
 import '../../../../design_system/widgets/pernit_icon_disc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,7 +58,7 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
   var _selectedTab = 0;
   final _searchController = TextEditingController();
   var _searchQuery = '';
-  final _selectedSilos = <String>{};
+  final _selectedWarehouses = <int>{};
 
   @override
   void dispose() {
@@ -67,11 +70,11 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
     BuildContext context,
     ProductInventoryState state,
   ) async {
-    final silos = <String>{
-      for (final s in state.productStock)
-        if (s.warehouseName.trim().isNotEmpty) s.warehouseName.trim(),
-    }.toList()..sort();
-
+    final l10n = AppLocalizations.of(context)!;
+    final warehouses = <int, String>{
+      for (final item in state.productStock)
+        item.warehouseId: item.warehouseName,
+    };
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -89,39 +92,41 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
                   children: [
                     Expanded(
                       child: Text(
-                        'تصفية المخزن',
+                        l10n.invFilterTitle,
                         style: Theme.of(ctx).textTheme.titleMedium,
                       ),
                     ),
-                    if (_selectedSilos.isNotEmpty)
+                    if (_selectedWarehouses.isNotEmpty)
                       TextButton(
                         onPressed: () {
-                          setState(() => _selectedSilos.clear());
+                          setState(() => _selectedWarehouses.clear());
                           setSheetState(() {});
                         },
-                        child: const Text('مسح الكل'),
+                        child: Text(l10n.invClearAll),
                       ),
                   ],
                 ),
-                if (silos.isNotEmpty) ...[
+                if (warehouses.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text('الصومعة / المخزن',
-                      style: Theme.of(ctx).textTheme.labelLarge),
+                  Text(
+                    l10n.invWarehouseFilter,
+                    style: Theme.of(ctx).textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      for (final silo in silos)
+                      for (final warehouseId in warehouses.keys)
                         FilterChip(
-                          label: Text(silo),
-                          selected: _selectedSilos.contains(silo),
+                          label: Text(warehouses[warehouseId]!),
+                          selected: _selectedWarehouses.contains(warehouseId),
                           onSelected: (v) {
                             setState(() {
                               if (v) {
-                                _selectedSilos.add(silo);
+                                _selectedWarehouses.add(warehouseId);
                               } else {
-                                _selectedSilos.remove(silo);
+                                _selectedWarehouses.remove(warehouseId);
                               }
                             });
                             setSheetState(() {});
@@ -132,7 +137,7 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
                 ],
                 const SizedBox(height: 16),
                 PernitButton(
-                  label: 'تطبيق',
+                  label: l10n.invApplyFilters,
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
@@ -161,44 +166,86 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InventorySummary(
-              count: l10n.rawInventoryProductCount(state.stockTotalCount),
-              lastLoaded: state.lastLoadedAt,
-              warning: state.stockWasTruncated
-                  ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
-                  : null,
-              searchController: _searchController,
-              onSearchChanged: (v) => setState(() => _searchQuery = v),
-              searchHint: 'بحث في المنتجات...',
-              onFilterPressed: () => _openFilterSheet(context, state),
-              activeFilterCount: _selectedSilos.length,
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  RefreshIndicator(
-                    onRefresh: cubit.load,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child:
-                          state is ProductInventoryLoading &&
-                              state.productStock.isEmpty
-                          ? const _ProductInventoryLoadingList()
-                          : switch (_selectedTab) {
-                              0 => _ProductStockTab(
+            if (_selectedTab == 0) ...[
+              InventorySummary(
+                trailing: PopupMenuButton<int>(
+                  icon: const Icon(Icons.more_vert),
+                  tooltip: l10n.whMore,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 0, child: Text(l10n.rawSilosTab)),
+                    if (hasPermission('erpsystem.change_inventoryproduct'))
+                      PopupMenuItem(
+                        value: 1,
+                        child: Text(l10n.productInventoryManualMovementTab),
+                      ),
+                  ],
+                  onSelected: (value) async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => value == 0
+                            ? const PackingScreen(readOnly: true)
+                            : BlocProvider.value(
+                                value: cubit,
+                                child: Scaffold(
+                                  appBar: AppBar(
+                                    title: Text(
+                                      l10n.productInventoryManualMovementTab,
+                                    ),
+                                  ),
+                                  body: SafeArea(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child:
+                                          BlocBuilder<
+                                            ProductInventoryCubit,
+                                            ProductInventoryState
+                                          >(
+                                            builder: (_, current) =>
+                                                _ProductManualMovementTab(
+                                                  state: current,
+                                                  cubit: cubit,
+                                                ),
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    );
+                    if (context.mounted && value == 1) await cubit.load();
+                  },
+                ),
+                count: l10n.rawInventoryProductCount(state.stockTotalCount),
+                lastLoaded: state.lastLoadedAt,
+                warning: state.stockWasTruncated
+                    ? l10n.inventoryTruncatedWarning(state.stockTotalCount)
+                    : null,
+                searchController: _searchController,
+                onSearchChanged: (v) => setState(() => _searchQuery = v),
+                searchHint: l10n.invProductSearch,
+                onFilterPressed: () => _openFilterSheet(context, state),
+                activeFilterCount: _selectedWarehouses.length,
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: cubit.load,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child:
+                            state is ProductInventoryLoading &&
+                                state.productStock.isEmpty
+                            ? const _ProductInventoryLoadingList()
+                            : _ProductStockTab(
                                 state: state,
                                 searchQuery: _searchQuery,
-                                selectedSilos: _selectedSilos,
+                                selectedWarehouses: _selectedWarehouses,
                               ),
-                              1 => const ProductionCurrentScreen(),
-                              _ => _ProductManualMovementTab(
-                                state: state,
-                                cubit: cubit,
-                              ),
-                            },
+                      ),
                     ),
-                  ),
-                  if (_selectedTab == 0)
+
                     PositionedDirectional(
                       end: 16.w,
                       bottom: 16.h,
@@ -210,21 +257,15 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
                             : () => _exportProductPdf(context, state, l10n),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ] else
+              Expanded(child: WarehouseTasksPanel(loads: _selectedTab == 2)),
             _ProductBottomBar(
               selectedIndex: _selectedTab,
               onSelected: (index) {
-                if (index == 3) {
-                  Navigator.pushNamed(context, Routes.packingSilos).then((_) {
-                    if (context.mounted) {
-                      cubit.load();
-                    }
-                  });
-                  return;
-                }
-                if (_selectedTab == 1 && index == 0) cubit.load();
+                if (_selectedTab != 0 && index == 0) cubit.load();
                 setState(() => _selectedTab = index);
               },
             ),
@@ -239,7 +280,8 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
     ProductInventoryState state,
     AppLocalizations l10n,
   ) async {
-    final rows = state.productStock
+    final isRtl = Directionality.of(context) == ui.TextDirection.rtl;
+    final rows = _visibleStock(state, _searchQuery, _selectedWarehouses)
         .map(
           (item) => PdfInventoryRow(
             name: item.productName,
@@ -279,7 +321,7 @@ class _ProductInventoryPanelState extends State<ProductInventoryPanel> {
         itemCount: rows.length,
         rows: rows,
         fontData: fontData,
-        isRtl: true,
+        isRtl: isRtl,
       );
       if (context.mounted) {
         await InventoryPdfExporter.sharePdf(
@@ -320,12 +362,8 @@ class _ProductBottomBar extends StatelessWidget {
           label: l10n.productInventoryReceiveTab,
         ),
         PernitBottomSegmentedBarItem(
-          icon: Icons.swap_horiz_rounded,
-          label: l10n.productInventoryManualMovementTab,
-        ),
-        PernitBottomSegmentedBarItem(
-          icon: Icons.warehouse_outlined,
-          label: l10n.rawSilosTab,
+          icon: Icons.local_shipping_outlined,
+          label: l10n.whLoads,
         ),
       ],
     );
@@ -350,33 +388,18 @@ class _ProductInventoryLoadingList extends StatelessWidget {
 class _ProductStockTab extends StatelessWidget {
   final ProductInventoryState state;
   final String searchQuery;
-  final Set<String> selectedSilos;
+  final Set<int> selectedWarehouses;
 
   const _ProductStockTab({
     required this.state,
     this.searchQuery = '',
-    this.selectedSilos = const {},
+    this.selectedWarehouses = const {},
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final query = searchQuery.trim().toLowerCase();
-    final filtered = state.productStock.where((item) {
-      if (query.isNotEmpty) {
-        final matchesName = item.productName.toLowerCase().contains(query);
-        final matchesWarehouse = item.warehouseName.toLowerCase().contains(
-          query,
-        );
-        if (!matchesName && !matchesWarehouse) return false;
-      }
-      if (selectedSilos.isNotEmpty &&
-          !selectedSilos.contains(item.warehouseName.trim())) {
-        return false;
-      }
-      return true;
-    }).toList();
-
+    final filtered = _visibleStock(state, searchQuery, selectedWarehouses);
     if (filtered.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -572,7 +595,9 @@ class _ProductManualMovementTabState extends State<_ProductManualMovementTab> {
                   decimal: true,
                 ),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,6}')),
+                  FilteringTextInputFormatter.allow(
+                    RegExp(r'^[0-9٠-٩۰-۹]*[.,٫]?[0-9٠-٩۰-۹]{0,6}'),
+                  ),
                 ],
                 decoration: InputDecoration(
                   labelText: l10n.inventoryMovementQuantity,
@@ -630,7 +655,9 @@ class _ProductManualMovementTabState extends State<_ProductManualMovementTab> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
-    final quantity = double.tryParse(_quantityController.text.trim());
+    final quantity = double.tryParse(
+      ErpDecimal.tryParseLocalized(_quantityController.text)?.value ?? '',
+    );
     if (_stockItemId == null || quantity == null || quantity <= 0) {
       setState(() => _error = l10n.inventoryMovementRequired);
       return;
@@ -911,4 +938,24 @@ T? _validDropdownValue<T>(T? value, Iterable<T> allowedValues) {
     }
   }
   return matches == 1 ? value : null;
+}
+
+List<ProductStockItem> _visibleStock(
+  ProductInventoryState state,
+  String searchQuery,
+  Set<int> selectedWarehouses,
+) {
+  final query = searchQuery.trim().toLowerCase();
+  return state.productStock.where((item) {
+    if (query.isNotEmpty) {
+      final matchesName = item.productName.toLowerCase().contains(query);
+      final matchesWarehouse = item.warehouseName.toLowerCase().contains(query);
+      if (!matchesName && !matchesWarehouse) return false;
+    }
+    if (selectedWarehouses.isNotEmpty &&
+        !selectedWarehouses.contains(item.warehouseId)) {
+      return false;
+    }
+    return true;
+  }).toList();
 }

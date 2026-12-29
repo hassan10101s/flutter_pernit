@@ -142,7 +142,7 @@ class _MaterialOriginScreenState extends State<MaterialOriginScreen> {
                 }
                 final item = items[index];
                 return Card(
-                  color: Colors.white,
+                  color: PernitColors.surface,
                   child: ListTile(
                     leading: Icon(
                       widget.returned

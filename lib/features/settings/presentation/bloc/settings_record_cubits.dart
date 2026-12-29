@@ -26,7 +26,7 @@ class UnitsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class UnitsRecordsCubit extends ScreenRecordsCubit {
-  UnitsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  UnitsRecordsCubit(super.bundle);
 }
 
 class SopRecordsRepository extends EndpointScreenRecordRepository {
@@ -41,7 +41,7 @@ class SopRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class SopRecordsCubit extends ScreenRecordsCubit {
-  SopRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  SopRecordsCubit(super.bundle);
 }
 
 class SopDetailsRecordsRepository extends EndpointScreenRecordRepository {
@@ -56,7 +56,7 @@ class SopDetailsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class SopDetailsRecordsCubit extends ScreenRecordsCubit {
-  SopDetailsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  SopDetailsRecordsCubit(super.bundle);
 }
 
 class WarehousesRecordsRepository extends EndpointScreenRecordRepository {
@@ -71,7 +71,7 @@ class WarehousesRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class WarehousesRecordsCubit extends ScreenRecordsCubit {
-  WarehousesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  WarehousesRecordsCubit(super.bundle);
 }
 
 class ProductsRecordsRepository extends EndpointScreenRecordRepository {
@@ -86,7 +86,7 @@ class ProductsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class ProductsRecordsCubit extends ScreenRecordsCubit {
-  ProductsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  ProductsRecordsCubit(super.bundle);
 }
 
 class RawMaterialsRecordsRepository extends EndpointScreenRecordRepository {
@@ -101,7 +101,7 @@ class RawMaterialsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class RawMaterialsRecordsCubit extends ScreenRecordsCubit {
-  RawMaterialsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  RawMaterialsRecordsCubit(super.bundle);
 }
 
 class ProductCategoriesRecordsRepository
@@ -117,7 +117,7 @@ class ProductCategoriesRecordsRepository
 }
 
 class ProductCategoriesRecordsCubit extends ScreenRecordsCubit {
-  ProductCategoriesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  ProductCategoriesRecordsCubit(super.bundle);
 }
 
 class RawMaterialCategoriesRecordsRepository
@@ -133,7 +133,7 @@ class RawMaterialCategoriesRecordsRepository
 }
 
 class RawMaterialCategoriesRecordsCubit extends ScreenRecordsCubit {
-  RawMaterialCategoriesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  RawMaterialCategoriesRecordsCubit(super.bundle);
 }
 
 class FormulasRecordsRepository extends EndpointScreenRecordRepository {
@@ -148,7 +148,7 @@ class FormulasRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class FormulasRecordsCubit extends ScreenRecordsCubit {
-  FormulasRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  FormulasRecordsCubit(super.bundle);
 }
 
 class ProductionRulesRecordsRepository extends EndpointScreenRecordRepository {
@@ -163,7 +163,7 @@ class ProductionRulesRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class ProductionRulesRecordsCubit extends ScreenRecordsCubit {
-  ProductionRulesRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  ProductionRulesRecordsCubit(super.bundle);
 }
 
 class LabParametersRecordsRepository extends EndpointScreenRecordRepository {
@@ -178,7 +178,7 @@ class LabParametersRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class LabParametersRecordsCubit extends ScreenRecordsCubit {
-  LabParametersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  LabParametersRecordsCubit(super.bundle);
 }
 
 class PhysicalLabsRecordsRepository extends EndpointScreenRecordRepository {
@@ -193,7 +193,7 @@ class PhysicalLabsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class PhysicalLabsRecordsCubit extends ScreenRecordsCubit {
-  PhysicalLabsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  PhysicalLabsRecordsCubit(super.bundle);
 }
 
 class AnalysisParametersRecordsRepository
@@ -209,7 +209,7 @@ class AnalysisParametersRecordsRepository
 }
 
 class AnalysisParametersRecordsCubit extends ScreenRecordsCubit {
-  AnalysisParametersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  AnalysisParametersRecordsCubit(super.bundle);
 }
 
 class ReferenceMethodsRecordsRepository extends EndpointScreenRecordRepository {
@@ -224,7 +224,7 @@ class ReferenceMethodsRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class ReferenceMethodsRecordsCubit extends ScreenRecordsCubit {
-  ReferenceMethodsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  ReferenceMethodsRecordsCubit(super.bundle);
 }
 
 class PredictiveResultsRecordsRepository
@@ -240,7 +240,7 @@ class PredictiveResultsRecordsRepository
 }
 
 class PredictiveResultsRecordsCubit extends ScreenRecordsCubit {
-  PredictiveResultsRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  PredictiveResultsRecordsCubit(super.bundle);
 }
 
 class SuppliersRecordsRepository extends EndpointScreenRecordRepository {
@@ -255,7 +255,7 @@ class SuppliersRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class SuppliersRecordsCubit extends ScreenRecordsCubit {
-  SuppliersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  SuppliersRecordsCubit(super.bundle);
 }
 
 class CustomersRecordsRepository extends EndpointScreenRecordRepository {
@@ -270,5 +270,5 @@ class CustomersRecordsRepository extends EndpointScreenRecordRepository {
 }
 
 class CustomersRecordsCubit extends ScreenRecordsCubit {
-  CustomersRecordsCubit(ScreenRecordUseCaseBundle bundle) : super(bundle);
+  CustomersRecordsCubit(super.bundle);
 }

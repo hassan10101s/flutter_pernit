@@ -45,6 +45,20 @@ void main() {
     await cubit.close();
   });
 
+  test('rapid scroll requests only one next page', () async {
+    loadUseCase.page = const NotificationPage(
+      items: [],
+      totalCount: 50,
+      hasMore: true,
+    );
+    await cubit.load();
+    loadUseCase.calls.clear();
+    cubit.loadMore();
+    cubit.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    expect(loadUseCase.calls, [2]);
+  });
+
   group('load', () {
     test('loads notifications and emits loaded state', () async {
       final notification = Notification(
@@ -386,6 +400,7 @@ Future<List<NotificationState>> _collectStates(
 class _FakeLoadNotificationsUseCase extends LoadNotificationsUseCase {
   _FakeLoadNotificationsUseCase() : super(_FakeNotificationsRepository());
 
+  final calls = <int>[];
   NotificationPage page = const NotificationPage(
     items: [],
     totalCount: 0,
@@ -403,6 +418,7 @@ class _FakeLoadNotificationsUseCase extends LoadNotificationsUseCase {
         Failure(code: FailureCode.server, messageKey: 'failureServer'),
       );
     }
+    calls.add(page);
     return ApiSuccess(this.page);
   }
 }

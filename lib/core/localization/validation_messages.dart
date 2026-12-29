@@ -478,8 +478,8 @@ const _domainMessages = <String, (String, String)>{
     "There is no remaining quantity for this action.",
   ),
   'quality.decision_locked': (
-    "قرار الجودة مقفل بعد بدء الاستلام.",
-    "The quality decision is locked after receiving begins.",
+    "لا يمكن تغيير قرار الجودة بعد الوزن أو خروج السيارة.",
+    "The quality decision is locked after weighing or vehicle exit.",
   ),
   'quality.pending_sample_exclusion_reason_required': (
     "أدخل سبب استبعاد العينة التي لم يكتمل تحليلها.",

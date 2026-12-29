@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/localization/generated/app_localizations.dart';
@@ -27,22 +28,12 @@ class PurchaseFilterBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          PernitSearchField(
             controller: searchController,
-            onChanged: onSearchChanged,
-            decoration: InputDecoration(
-              labelText: l10n.commonSearch,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        searchController.clear();
-                        onSearchChanged('');
-                      },
-                      icon: const Icon(Icons.clear_rounded),
-                    ),
-            ),
+            onSearch: onSearchChanged,
+            debounceDuration: Duration.zero,
+            padding: EdgeInsets.zero,
+            labelText: l10n.commonSearch,
           ),
           SizedBox(height: 8.h),
           BlocBuilder<PurchaseListCubit, OrdersListState<PurchaseOrder>>(

@@ -170,7 +170,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No raw-material silos are registered. Add a silo in Settings and retry.';
 
   @override
-  String get bulkRawSaleTitle => 'Bulk raw-material sale';
+  String get bulkRawSaleTitle => 'Bulk material order';
 
   @override
   String get bulkRawSaleSource => 'Customer and stock source';
@@ -179,7 +179,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkRawSaleMaterial => 'Raw material';
 
   @override
-  String get bulkRawSaleSilo => 'Source silo (optional)';
+  String get bulkRawSaleSilo => 'Source silo';
+
+  @override
+  String get bulkSourceBlocked =>
+      'Dispatch blocked. Check the silo material and available warehouse and silo stock.';
 
   @override
   String get bulkRawSaleWarehouseWide => 'Entire warehouse';
@@ -188,7 +192,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkRawSaleSilosRetry => 'Reload source silos';
 
   @override
-  String get bulkRawSaleLoad => 'Weight and transport';
+  String get bulkRawSaleLoad => 'Requested quantity and transport';
 
   @override
   String get bulkRawSaleVehicle => 'Vehicle plate number';
@@ -226,27 +230,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkRawSaleCheckFields => 'Review the required sale details.';
 
   @override
-  String get bulkRawSaleSubmit => 'Review sale';
+  String get bulkRawSaleSubmit => 'Review request';
 
   @override
-  String get bulkRawSaleReview => 'Review stock withdrawal';
+  String get bulkRawSaleReview => 'Review sale request';
 
   @override
   String get bulkRawSaleConfirm =>
-      'Confirming withdraws this weight from stock and creates a draft sales invoice.';
+      'Send to the warehouse for arrival, loading, weighing and exit.';
 
   @override
-  String get bulkRawSaleConfirmButton => 'Confirm sale';
+  String get bulkRawSaleConfirmButton => 'Send to warehouse';
 
   @override
   String get bulkRawSaleUncertain =>
       'The sale may have been recorded. Retry this same submission to confirm its status before entering a new sale.';
 
   @override
-  String get bulkRawSaleRecorded => 'Sale recorded';
+  String get bulkRawSaleRecorded => 'Sale request';
 
   @override
-  String get bulkRawSaleCompleted => 'Stock withdrawn';
+  String get bulkRawSaleCompleted => 'Awaiting vehicle';
 
   @override
   String get bulkRawSaleInvoice => 'Draft sales invoice';
@@ -401,7 +405,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuProduction => 'Production';
 
   @override
-  String get menuCommercial => 'Raw entry';
+  String get menuCommercial => 'Vehicle entry / exit';
 
   @override
   String get menuSettings => 'Settings';
@@ -644,6 +648,139 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qualityProductionSubtitle =>
       'Manage production samples, lab results, and quality decisions.';
+
+  @override
+  String get analysisApproval => 'Sign-off';
+
+  @override
+  String get sampleSummary => 'Sample details';
+
+  @override
+  String get batchFollowUp => 'Hold and rework';
+
+  @override
+  String get sampleRepeat => 'Take another sample';
+
+  @override
+  String get qualityMissingLog => 'Not recorded';
+
+  @override
+  String get analysisLockNotice =>
+      'After sign-off, the results of this sample are locked.';
+
+  @override
+  String get qProduction => 'Production';
+
+  @override
+  String get qHeld => 'Held';
+
+  @override
+  String get qDifferences => 'Differences';
+
+  @override
+  String get qScale => 'Scale';
+
+  @override
+  String get qCount => 'Bags';
+
+  @override
+  String get qOnHold => 'On hold';
+
+  @override
+  String get qEmpty => 'No cases in this queue';
+
+  @override
+  String get qExpected => 'Planned kg';
+
+  @override
+  String get qActual => 'Scale kg';
+
+  @override
+  String get qDifference => 'Difference in kg';
+
+  @override
+  String get qProduced => 'Bags produced';
+
+  @override
+  String get qAccepted => 'Bags approved';
+
+  @override
+  String get qCountDiff => 'Difference from approved';
+
+  @override
+  String get qRecount => 'Verified count';
+
+  @override
+  String get qReviewCount => 'Review count';
+
+  @override
+  String get qStop => 'Stop dispatch';
+
+  @override
+  String get qStopped => 'Dispatch stopped pending sample';
+
+  @override
+  String get qPackingIssue => 'Packing issue, dispatch stopped';
+
+  @override
+  String get qWeighSample => 'Record QC sample';
+
+  @override
+  String get qSampleBags => 'Bags sampled';
+
+  @override
+  String get qSampleWeight => 'Total sample weight (kg)';
+
+  @override
+  String get qSampleHint =>
+      'The average bag weight and tolerance determine whether dispatch is approved or remains blocked.';
+
+  @override
+  String get qNote => 'Quality notes';
+
+  @override
+  String get qTolerance => 'Within tolerance';
+
+  @override
+  String get qScaleIssue =>
+      'Sample within range. Check scale and tare. Dispatch approved.';
+
+  @override
+  String get qReviewFailed =>
+      'Could not save. Refresh and check quantities and permissions.';
+
+  @override
+  String get qRequired => 'Required';
+
+  @override
+  String get qInvalid => 'Enter a valid number';
+
+  @override
+  String get lineSamples => 'Line samples';
+
+  @override
+  String get qualityRecords => 'Quality records';
+
+  @override
+  String get replaceSample => 'Invalidate sample';
+
+  @override
+  String get sampleReason => 'Reason for invalidation';
+
+  @override
+  String get newLineSample => 'Take line sample';
+
+  @override
+  String get sampleEdit => 'Edit result';
+
+  @override
+  String get packingRelease => 'Packing decision';
+
+  @override
+  String get lineAnalysisDone => 'Line analysis complete';
+
+  @override
+  String get reviewResults => 'Review analyses';
 
   @override
   String get prodQualitySamplesTab => 'Samples';
@@ -1227,7 +1364,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonConfirm => 'Confirm';
 
   @override
-  String get entryTitle => 'Raw material entry';
+  String get entryTitle => 'Vehicle entry / exit';
 
   @override
   String get entrySubtitle =>
@@ -1555,7 +1692,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manage purchases, sales, and raw material entry.';
 
   @override
-  String get rawMaterialEntryTitle => 'Raw material entry';
+  String get rawMaterialEntryTitle => 'Vehicle entry / exit';
 
   @override
   String get rawMaterialEntrySubtitle => 'Register received raw materials.';
@@ -1989,10 +2126,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rawInventoryManualMovementTab => 'Manual movement';
 
   @override
-  String get productInventoryStockTab => 'Product stock';
+  String get productInventoryStockTab => 'Current stock';
 
   @override
-  String get productInventoryReceiveTab => 'Receive from production';
+  String get productInventoryReceiveTab => 'Receive product';
 
   @override
   String get productInventoryManualMovementTab => 'Manual movement';
@@ -3365,6 +3502,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get siloVisualStock => 'Current stock';
 
   @override
+  String get sharedSilo => 'Shared silo';
+
+  @override
+  String get sharedSiloHint =>
+      'Show the same stock and allow consumption on all production lines.';
+
+  @override
   String get siloVisualCapacity => 'Capacity';
 
   @override
@@ -3589,4 +3733,148 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prodReversible => 'Reversible amount';
+
+  @override
+  String get invFilterTitle => 'Filter inventory';
+
+  @override
+  String get invClearAll => 'Clear all';
+
+  @override
+  String get invSupplierItems =>
+      'Items supplied by (stock across all suppliers)';
+
+  @override
+  String get invWarehouseFilter => 'Warehouse';
+
+  @override
+  String get invApplyFilters => 'Apply';
+
+  @override
+  String get invRawSearch => 'Search materials…';
+
+  @override
+  String get invProductSearch => 'Search products…';
+
+  @override
+  String get viewApprovedFormula => 'View approved formula';
+
+  @override
+  String get viewPreviousFormula => 'View previous version';
+
+  @override
+  String get packQualityQueue => 'Packing requests';
+
+  @override
+  String get packQualityEmpty => 'No packed batches awaiting quality review';
+
+  @override
+  String get loadInvalidTons =>
+      'Enter a positive amount within the balance, in whole packages';
+
+  @override
+  String get loadInvalidKg =>
+      'Enter a positive weight with up to three decimal places';
+
+  @override
+  String get loadRemainingTons => 'Remaining tons';
+
+  @override
+  String get whLoads => 'Loads';
+
+  @override
+  String get gateRaw => 'Raw materials';
+
+  @override
+  String get gateProducts => 'Products';
+
+  @override
+  String get gateIncoming => 'Deliveries';
+
+  @override
+  String get gateBulk => 'Bulk sales';
+
+  @override
+  String get gateWaitStock => 'Waiting for warehouse';
+
+  @override
+  String get gateWaitVehicle => 'Waiting for gate entry or exit';
+
+  @override
+  String get whProducts => 'Finished goods';
+
+  @override
+  String get whRaw => 'Bulk materials';
+
+  @override
+  String get whHistory => 'Receipt history';
+
+  @override
+  String get whPending => 'Awaiting receipt';
+
+  @override
+  String get whNumber => 'Receipt number';
+
+  @override
+  String get whLot => 'Lot number';
+
+  @override
+  String get whAccepted => 'Approved bags';
+
+  @override
+  String get whReceived => 'Bags received';
+
+  @override
+  String get whEmpty => 'No requests here';
+
+  @override
+  String get whArrive => 'Arrival';
+
+  @override
+  String get whLoad => 'Loading';
+
+  @override
+  String get whWeigh => 'Scale';
+
+  @override
+  String get whExit => 'Exit';
+
+  @override
+  String get whArriveAction => 'Record arrival and confirm order';
+
+  @override
+  String get whSource => 'Loading source';
+
+  @override
+  String get whLoadAction => 'Confirm loading from this source';
+
+  @override
+  String get whExitAction => 'Confirm exit and draft invoice';
+
+  @override
+  String get whSaveWeight => 'Save weight and photo';
+
+  @override
+  String get whNet => 'Net scale weight (kg)';
+
+  @override
+  String get whMore => 'More';
+
+  @override
+  String get whWaiting => 'Awaiting warehouse';
+
+  @override
+  String get whInvalidCount => 'Enter a positive whole bag count';
+
+  @override
+  String get whComplete => 'Vehicle dispatched';
+
+  @override
+  String get whAction => 'Continue dispatch';
+
+  @override
+  String get whReceiveAction => 'Confirm receipt';
+
+  @override
+  String get whFailed => 'Check the details and refresh before retrying';
 }

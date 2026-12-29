@@ -72,51 +72,60 @@ class _BarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = isSelected && item.enabled;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
-        decoration: BoxDecoration(
-          color: isActive ? PernitColors.primary : PernitColors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Badge.count(
-              count: item.badgeCount,
-              isLabelVisible: item.badgeCount > 0,
-              backgroundColor: PernitColors.danger,
-              textColor: PernitColors.textInverse,
-              alignment: AlignmentDirectional.topEnd,
-              offset: Offset(10.w, -8.h),
-              child: Icon(
-                item.icon,
-                size: 20,
-                color: !item.enabled
-                    ? PernitColors.textSubtle
-                    : isActive
-                    ? PernitColors.textInverse
-                    : PernitColors.textMuted,
+    return Semantics(
+      button: true,
+      enabled: item.enabled,
+      selected: isSelected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
+          decoration: BoxDecoration(
+            color: isActive ? PernitColors.primary : PernitColors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Badge.count(
+                count: item.badgeCount,
+                isLabelVisible: item.badgeCount > 0,
+                backgroundColor: PernitColors.danger,
+                textColor: PernitColors.textInverse,
+                alignment: AlignmentDirectional.topEnd,
+                offset: Offset(10.w, -8.h),
+                child: Icon(
+                  item.icon,
+                  size: 20,
+                  color: !item.enabled
+                      ? PernitColors.textSubtle
+                      : isActive
+                      ? PernitColors.textInverse
+                      : PernitColors.textMuted,
+                ),
               ),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              item.label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: !item.enabled
-                    ? PernitColors.textSubtle
-                    : isActive
-                    ? PernitColors.textInverse
-                    : PernitColors.textStrong,
+              SizedBox(height: 2.h),
+              Text(
+                item.label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: !item.enabled
+                      ? PernitColors.textSubtle
+                      : isActive
+                      ? PernitColors.textInverse
+                      : PernitColors.textStrong,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

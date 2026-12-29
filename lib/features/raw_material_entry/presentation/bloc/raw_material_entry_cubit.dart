@@ -18,7 +18,9 @@ class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState>
   RawMaterialEntryCubit(this._loadEntries, this._loadLookups, this._createEntry)
     : super(const RawMaterialEntryInitial());
 
+  int _loadVersion = 0;
   Future<void> load({RawMaterialEntryStatus? status}) async {
+    final version = ++_loadVersion;
     if (status != null) {
       _displayStatus = status;
       _pendingFilter = false;
@@ -42,6 +44,7 @@ class RawMaterialEntryCubit extends SafeCubit<RawMaterialEntryState>
 
     final entriesResult = await entriesFuture;
     final lookupsResult = await lookupsFuture;
+    if (isClosed || version != _loadVersion) return;
 
     switch ((entriesResult, lookupsResult)) {
       case (

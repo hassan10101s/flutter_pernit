@@ -48,23 +48,12 @@ class _SalesFormView extends StatefulWidget {
 }
 
 class _SalesFormViewState extends State<_SalesFormView> {
-  static const _statuses = [
-    'draft',
-    'confirmed',
-    'loading',
-    'completed',
-    'partial',
-    'cancelled',
-  ];
-
   final _orderNoController = TextEditingController();
   final _deliveryDateController = TextEditingController();
   final _totalOrderedController = TextEditingController();
-  final _totalLoadedController = TextEditingController();
   final _notesController = TextEditingController();
   OrderLookup? _customer;
   OrderLookup? _warehouse;
-  String _status = 'draft';
   bool _initialized = false;
 
   @override
@@ -72,7 +61,6 @@ class _SalesFormViewState extends State<_SalesFormView> {
     _orderNoController.dispose();
     _deliveryDateController.dispose();
     _totalOrderedController.dispose();
-    _totalLoadedController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -85,9 +73,7 @@ class _SalesFormViewState extends State<_SalesFormView> {
     _orderNoController.text = order.orderNo;
     _deliveryDateController.text = dateText(order.deliveryDate);
     _totalOrderedController.text = order.totalOrdered ?? '';
-    _totalLoadedController.text = order.totalLoaded ?? '';
     _notesController.text = order.notes ?? '';
-    _status = order.status;
     _customer = OrderLookup(id: order.customerId, label: order.customerName);
     _warehouse = OrderLookup(
       id: order.warehouseSourceId,
@@ -208,21 +194,6 @@ class _SalesFormViewState extends State<_SalesFormView> {
                   retryText: l10n.commonRetry,
                 ),
                 SizedBox(height: 12.h),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: _statuses.contains(_status) ? _status : 'draft',
-                  decoration: InputDecoration(
-                    labelText: l10n.salesOrderStatusTitle,
-                    errorText: _fieldError(failure, 'status'),
-                  ),
-                  items: [
-                    for (final status in _statuses)
-                      DropdownMenuItem(value: status, child: Text(status)),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _status = value ?? 'draft'),
-                ),
-                SizedBox(height: 12.h),
                 TextField(
                   controller: _deliveryDateController,
                   decoration: InputDecoration(
@@ -238,22 +209,6 @@ class _SalesFormViewState extends State<_SalesFormView> {
                   decoration: InputDecoration(
                     labelText: l10n.salesOrderTotalOrdered,
                     errorText: _fieldError(failure, 'total_ordered'),
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d*\.?\d{0,6}'),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-                TextField(
-                  controller: _totalLoadedController,
-                  decoration: InputDecoration(
-                    labelText: l10n.salesOrderTotalLoaded,
-                    errorText: _fieldError(failure, 'total_loaded'),
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -328,10 +283,8 @@ class _SalesFormViewState extends State<_SalesFormView> {
         orderNo: _orderNoController.text,
         customerId: customer.id,
         warehouseSourceId: warehouse.id,
-        status: _status,
         deliveryDate: readDate(_deliveryDateController.text),
         totalOrdered: _totalOrderedController.text,
-        totalLoaded: _totalLoadedController.text,
         notes: _notesController.text,
       ),
     );

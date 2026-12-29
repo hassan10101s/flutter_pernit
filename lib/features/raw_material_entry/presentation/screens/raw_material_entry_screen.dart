@@ -1,3 +1,6 @@
+import '../../../../design_system/widgets/pernit_segmented_control.dart';
+import '../../../orders/domain/warehouse.dart';
+import '../../../orders/presentation/screens/warehouse_tasks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,8 +17,75 @@ import '../widgets/raw_material_entry_content.dart';
 import '../widgets/raw_material_entry_form.dart';
 import '../widgets/raw_material_entry_status_filter_bar.dart';
 
-class RawMaterialEntryScreen extends StatelessWidget {
+class RawMaterialEntryScreen extends StatefulWidget {
   const RawMaterialEntryScreen({super.key});
+  @override
+  State<RawMaterialEntryScreen> createState() => _GateState();
+}
+
+class _GateState extends State<RawMaterialEntryScreen> {
+  bool products = false, bulk = false;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.r, 12.r, 16.r, 8.r),
+          child: PernitSegmentedControl<bool>(
+            value: products,
+            items: [
+              PernitSegmentedControlItem(
+                value: false,
+                icon: Icons.grain_rounded,
+                label: l.gateRaw,
+              ),
+              PernitSegmentedControlItem(
+                value: true,
+                icon: Icons.inventory_2_outlined,
+                label: l.gateProducts,
+              ),
+            ],
+            onChanged: (v) => setState(() => products = v),
+          ),
+        ),
+        if (!products)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.r),
+            child: PernitSegmentedControl<bool>(
+              value: bulk,
+              items: [
+                PernitSegmentedControlItem(
+                  value: false,
+                  icon: Icons.local_shipping_outlined,
+                  label: l.gateIncoming,
+                ),
+                PernitSegmentedControlItem(
+                  value: true,
+                  icon: Icons.outbox_outlined,
+                  label: l.gateBulk,
+                ),
+              ],
+              onChanged: (v) => setState(() => bulk = v),
+            ),
+          ),
+        Expanded(
+          child: products || bulk
+              ? WarehouseTasksPanel(
+                  loads: true,
+                  gateList: products
+                      ? WarehouseList.products
+                      : WarehouseList.raw,
+                )
+              : const _Incoming(),
+        ),
+      ],
+    );
+  }
+}
+
+class _Incoming extends StatelessWidget {
+  const _Incoming();
 
   @override
   Widget build(BuildContext context) {

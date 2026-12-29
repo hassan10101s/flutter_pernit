@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
@@ -542,25 +543,12 @@ class _AccountsSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return PernitSearchField(
       controller: controller,
-      onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: hintText,
-        prefixIcon: const Icon(Icons.search_rounded),
-        filled: true,
-        fillColor: PernitColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: PernitColors.borderMuted),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: PernitColors.borderMuted),
-        ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-      ),
+      onSearch: onChanged,
+      debounceDuration: Duration.zero,
+      padding: EdgeInsets.zero,
+      hintText: hintText,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'plan_edit_sheet.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,8 +34,10 @@ import 'screens/production_silo_detail_screen.dart';
 import 'screens/widgets/silo_transfer_dialog.dart';
 import 'screens/widgets/silo_action_buttons.dart';
 import '../../../core/constants/permissions.dart';
+import '../../../design_system/utils/permission_helpers.dart';
 import 'silo_mass_formatter.dart';
 
+import '../../../design_system/widgets/pernit_segmented_control.dart';
 import 'screens/widgets/silo_visual.dart';
 part 'screens/packing_screen.dart';
 part 'screens/material_origin_screen.dart';
@@ -215,7 +218,8 @@ class ProductionWorkflowCubit extends SafeCubit<ProductionWorkflowState> {
             .map(
               (silo) => ProductionLookup(
                 id: silo.id,
-                label: '${silo.code} — ${silo.name}',
+                label:
+                    '${silo.productionLineName ?? silo.productionLine} • ${silo.code} — ${silo.name}',
               ),
             )
             .toList(growable: false),
@@ -512,7 +516,7 @@ enum SiloOrderAction { fill, consume }
 
 typedef SiloOrderTarget = ({
   int siloId,
-  int productionLine,
+  int? productionLine,
   SiloOrderAction action,
 });
 
@@ -625,7 +629,7 @@ class _ProductionWorkflowView extends StatelessWidget {
                   const SizedBox(height: 12),
                   if (target == null && order.outputMode == 'silo') ...[
                     Material(
-                      color: Colors.white,
+                      color: PernitColors.surface,
                       borderRadius: BorderRadius.circular(18),
                       child: ListTile(
                         leading: Icon(
@@ -718,7 +722,11 @@ class _OrderSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final planned = double.tryParse(order.plannedMaterialConsumptionKg ?? order.plannedQuantityKg) ?? 0;
+    final planned =
+        double.tryParse(
+          order.plannedMaterialConsumptionKg ?? order.plannedQuantityKg,
+        ) ??
+        0;
     final consumed = double.tryParse(order.totalConsumedKg) ?? 0;
     final ratio = planned > 0 ? consumed / planned : 0.0;
     final output = _outputKg(order);
@@ -735,13 +743,13 @@ class _OrderSummary extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xff0A2049), Color(0xff124994)],
+          colors: [PernitColors.primaryDark, PernitColors.primary],
         ),
       ),
       child: DefaultTextStyle(
         style: DefaultTextStyle.of(
           context,
-        ).style.copyWith(color: Colors.white, fontSize: 13),
+        ).style.copyWith(color: PernitColors.textInverse, fontSize: 13),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -762,7 +770,7 @@ class _OrderSummary extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .15),
+                    color: PernitColors.textInverse.withValues(alpha: .15),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Text(_stateLabel(order, l)),
@@ -776,7 +784,7 @@ class _OrderSummary extends StatelessWidget {
                 order.formulaName,
                 mode,
               ].where((t) => t.isNotEmpty).join('  •  '),
-              style: const TextStyle(color: Color(0xffD6E6FF)),
+              style: const TextStyle(color: PernitColors.primarySurface),
             ),
             const SizedBox(height: 18),
             Row(
@@ -794,7 +802,7 @@ class _OrderSummary extends StatelessWidget {
                           item.$1,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xffD6E6FF),
+                            color: PernitColors.primarySurface,
                           ),
                         ),
                         Text(
@@ -814,15 +822,15 @@ class _OrderSummary extends StatelessWidget {
               value: ratio.clamp(0.0, 1.0),
               minHeight: 6,
               borderRadius: BorderRadius.circular(8),
-              color: const Color(0xff61DABC),
-              backgroundColor: Colors.white24,
+              color: PernitColors.liveDot,
+              backgroundColor: PernitColors.inverseTrack,
             ),
             const SizedBox(height: 9),
             Row(
               children: [
                 const Icon(
                   Icons.warehouse_outlined,
-                  color: Colors.white70,
+                  color: PernitColors.inverseMuted,
                   size: 17,
                 ),
                 const SizedBox(width: 6),
@@ -925,7 +933,7 @@ class _RequirementCard extends StatelessWidget {
                   const Icon(
                     Icons.check_circle_rounded,
                     size: 19,
-                    color: Color(0xff16805E),
+                    color: PernitColors.successInk,
                   ),
               ],
             ),
@@ -1035,6 +1043,8 @@ class _WorkflowActions extends StatelessWidget {
     final visible = definitions
         .where((d) => _action(workflow, d.$1)?.allowed == true)
         .toList();
+    final ar = l10n.localeName.startsWith('ar');
+    final cubit = context.read<ProductionWorkflowCubit>();
     final more = visible
         .where((d) => ['abort', 'cancel', 'change_formula'].contains(d.$1))
         .toList();
@@ -1061,6 +1071,86 @@ class _WorkflowActions extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
+            if (order.status == 'planned' &&
+                hasPermission('erpsystem.change_productionorder'))
+              OutlinedButton.icon(
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(ar ? 'تعديل الأمر' : 'Edit plan'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final saved = await editPlanOrStorage(
+                          context,
+                          order.id,
+                          lineName: order.productionLineName,
+                          lineField: (id, name, select) =>
+                              PernitLookupAutocompleteField<int>(
+                                key: ValueKey(id),
+                                selectedItem: PernitLookupItem(
+                                  value: id,
+                                  label: name,
+                                ),
+                                fetchItems: (query) async =>
+                                    (await cubit.search(
+                                          ProductionWorkflowLookupType
+                                              .productionLines,
+                                          query,
+                                        ))
+                                        .map(
+                                          (r) => PernitLookupItem(
+                                            value: r.id,
+                                            label: r.label,
+                                          ),
+                                        )
+                                        .toList(),
+                                onSelected: (r) => select(r.value, r.label),
+                                labelText: l10n.productionLine,
+                                hintText: l10n.catalogLookupHint,
+                                emptyText: l10n.catalogLookupEmpty,
+                                errorText: l10n.catalogLookupError,
+                                loadingText: l10n.commonLoading,
+                                retryText: l10n.commonRetry,
+                              ),
+                        );
+                        if (saved && context.mounted) {
+                          await cubit.load(order.id);
+                        }
+                      },
+              ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: Text(ar ? 'حالة الأمر' : 'Order status'),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final selected = await _showProductionSheet<String>(
+                        context: context,
+                        title:
+                            '${ar ? "حالة الأمر" : "Order status"} • ${_stateLabel(order, l10n)}',
+                        builder: (ctx) => Column(
+                          children: [
+                            if (visible.isEmpty)
+                              Text(
+                                ar
+                                    ? 'لا توجد إجراءات متاحة لهذه الحالة بصلاحياتك الحالية'
+                                    : 'No actions available for this state and role',
+                              ),
+                            for (final d in visible)
+                              ListTile(
+                                leading: Icon(d.$3),
+                                title: Text(d.$2),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.pop(ctx, d.$1),
+                              ),
+                          ],
+                        ),
+                      );
+                      if (selected != null && context.mounted) {
+                        final d = visible.firstWhere((a) => a.$1 == selected);
+                        await _runWorkflowAction(context, order, d.$1, d.$4);
+                      }
+                    },
+            ),
             for (final d in primary)
               FilledButton.tonalIcon(
                 onPressed: busy
@@ -1068,19 +1158,6 @@ class _WorkflowActions extends StatelessWidget {
                     : () => _runWorkflowAction(context, order, d.$1, d.$4),
                 icon: Icon(d.$3, size: 18),
                 label: Text(d.$2),
-              ),
-            if (more.isNotEmpty)
-              PopupMenuButton<String>(
-                enabled: !busy,
-                icon: const Icon(Icons.more_horiz),
-                onSelected: (value) {
-                  final d = more.firstWhere((item) => item.$1 == value);
-                  _runWorkflowAction(context, order, d.$1, d.$4);
-                },
-                itemBuilder: (_) => [
-                  for (final d in more)
-                    PopupMenuItem(value: d.$1, child: Text(d.$2)),
-                ],
               ),
           ],
         ),
@@ -1106,10 +1183,13 @@ class _OrderSections extends StatelessWidget {
   final ProductionWorkflowOrder order;
   const _OrderSections({required this.order});
 
-  List<ProductionRequirement> _visibleRequirements(ProductionWorkflowOrder value) =>
-      value.status == 'completed'
-          ? value.phases.expand((phase) => phase.requirements).toList(growable: false)
-          : value.currentRequirements;
+  List<ProductionRequirement> _visibleRequirements(
+    ProductionWorkflowOrder value,
+  ) => value.status == 'completed'
+      ? value.phases
+            .expand((phase) => phase.requirements)
+            .toList(growable: false)
+      : value.currentRequirements;
 
   @override
   Widget build(BuildContext context) {
@@ -1166,7 +1246,9 @@ class _OrderSections extends StatelessWidget {
                                 icon: Icons.list_alt_rounded,
                                 message: l10n.productionNoItems,
                               ),
-                            for (final requirement in _visibleRequirements(order))
+                            for (final requirement in _visibleRequirements(
+                              order,
+                            ))
                               _RequirementCard(
                                 order: order,
                                 requirement: requirement,
@@ -1265,7 +1347,7 @@ class _OrderSections extends StatelessWidget {
       },
     );
     return Material(
-      color: Colors.white,
+      color: PernitColors.surface,
       clipBehavior: Clip.antiAlias,
       borderRadius: BorderRadius.circular(18),
       child: Column(
@@ -1578,7 +1660,7 @@ Future<T?> _showProductionSheet<T>({
     useSafeArea: true,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: Colors.white,
+    backgroundColor: PernitColors.surface,
     builder: (sheetContext) {
       route = ModalRoute.of(sheetContext);
       return SafeArea(
@@ -2199,7 +2281,9 @@ class _DeliverySheetState extends State<_DeliverySheet> {
                       value: source,
                       child: Text(
                         _sourceDropdownLabel(l10n, source),
-                        style: source.isExpired ? const TextStyle(color: PernitColors.danger) : null,
+                        style: source.isExpired
+                            ? const TextStyle(color: PernitColors.danger)
+                            : null,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -2435,16 +2519,8 @@ Future<void> _transferSiloAction(
     siloId: source.id,
     inputUnit: source.inputUnit,
     currentQuantityKg: double.tryParse(source.availableQuantityKg) ?? 0,
-    searchSilos: (q) async => order.silos
-        .where(
-          (s) =>
-              s.id != source.id &&
-              (s.rawMaterialId == null ||
-                  s.rawMaterialId == source.rawMaterialId) &&
-              '${s.code} ${s.name}'.toLowerCase().contains(q.toLowerCase()),
-        )
-        .map((s) => ProductionLookup(id: s.id, label: '${s.code} • ${s.name}'))
-        .toList(),
+    searchSilos: (q) async =>
+        (await cubit.searchSilos(q)).where((s) => s.id != source.id).toList(),
     submitting: false,
   );
   if (result == null || !context.mounted) return;
@@ -2626,7 +2702,9 @@ Future<Map<String, dynamic>?> _receiveOutput(
     PernitFeedback.warning(context, l.prodNoPacks);
     return null;
   }
-  ProductionLookup? selected = bulk ? null : choices.first;
+  ProductionLookup? selected = bulk || choices.length != 1
+      ? null
+      : choices.first;
   final values = List.generate(3, (_) => TextEditingController());
   final result = await _showProductionSheet<Map<String, dynamic>>(
     context: context,
@@ -2654,7 +2732,15 @@ Future<Map<String, dynamic>?> _receiveOutput(
                 ),
                 items: [
                   for (final c in choices)
-                    DropdownMenuItem(value: c, child: Text(c.label)),
+                    DropdownMenuItem(
+                      value: c,
+                      child: Text(
+                        bulk
+                            ? c.label
+                            : '${c.label} • ${c.subtitle} ${l.bulkRawSaleKg}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 ],
                 onChanged: (v) => update(() => selected = v),
               ),
@@ -2673,7 +2759,11 @@ Future<Map<String, dynamic>?> _receiveOutput(
                         : i == 0
                         ? l.productionBagCount
                         : l.prodMeasured,
-                    suffixText: bulk ? l.ton : null,
+                    suffixText: bulk
+                        ? l.ton
+                        : i == 1
+                        ? l.bulkRawSaleKg
+                        : null,
                   ),
                 ),
               ),
@@ -2696,7 +2786,16 @@ Future<Map<String, dynamic>?> _receiveOutput(
                     (bulk
                         ? (!List.generate(3, value).any((v) => v!.isPositive) ||
                               held && selected == null)
-                        : (count <= 0 || raw(1).isNotEmpty && actual <= 0))) {
+                        : (selected == null ||
+                              count <= 0 ||
+                              weight <= 0 ||
+                              !nominal.isFinite ||
+                              raw(1).isNotEmpty &&
+                                  (actual <= 0 ||
+                                      !actual.isFinite ||
+                                      !RegExp(
+                                        r'^\d{1,12}(?:\.\d{1,6})?$',
+                                      ).hasMatch(value(1)!.value))))) {
                   PernitFeedback.warning(ctx, l.prodInvalid);
                   return;
                 }
@@ -2821,14 +2920,27 @@ void _success(BuildContext context) {
 
 Widget _expiryAlert(AppLocalizations l10n) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 6),
-  child: Row(children: [
-    const Icon(Icons.warning_amber_rounded, color: PernitColors.danger, size: 20),
-    const SizedBox(width: 6),
-    Expanded(child: Text(l10n.productionExpired, style: const TextStyle(color: PernitColors.danger))),
-  ]),
+  child: Row(
+    children: [
+      const Icon(
+        Icons.warning_amber_rounded,
+        color: PernitColors.danger,
+        size: 20,
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          l10n.productionExpired,
+          style: const TextStyle(color: PernitColors.danger),
+        ),
+      ),
+    ],
+  ),
 );
 
 String _balanceText(ProductionSiloBalance silo, AppLocalizations l10n) => [
+  if (silo.isShared) l10n.sharedSilo,
+  ?silo.rawMaterialName,
   if (silo.isExpired) l10n.productionExpired,
   '${l10n.prodAvailable}  ${_mass(silo.availableQuantityKg, l10n)}',
   if (silo.physicalKg != silo.availableQuantityKg)

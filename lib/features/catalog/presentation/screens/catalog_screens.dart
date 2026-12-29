@@ -1,6 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import '../../../../design_system/forms/pernit_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/dependency_injection.dart';
@@ -41,11 +40,9 @@ class _ProductListView extends StatefulWidget {
 
 class _ProductListViewState extends State<_ProductListView> {
   final _search = TextEditingController();
-  Timer? _debounce;
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -76,21 +73,14 @@ class _ProductListViewState extends State<_ProductListView> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
+            child: PernitSearchField(
               controller: _search,
-              onChanged: (value) {
-                _debounce?.cancel();
-                _debounce = Timer(const Duration(milliseconds: 400), () {
-                  if (mounted) {
-                    context.read<ProductListCubit>().load(search: value);
-                  }
-                });
-              },
-              decoration: InputDecoration(
-                labelText: l10n.commonSearch,
-                hintText: l10n.catalogProductName,
-                prefixIcon: const Icon(Icons.search_rounded),
-              ),
+              padding: EdgeInsets.zero,
+              debounceDuration: const Duration(milliseconds: 400),
+              labelText: l10n.commonSearch,
+              hintText: l10n.catalogProductName,
+              onSearch: (value) =>
+                  context.read<ProductListCubit>().load(search: value),
             ),
           ),
           Expanded(
@@ -748,12 +738,10 @@ class _FormulaListView extends StatefulWidget {
 
 class _FormulaListViewState extends State<_FormulaListView> {
   final _search = TextEditingController();
-  Timer? _debounce;
   String? _status;
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -775,30 +763,20 @@ class _FormulaListViewState extends State<_FormulaListView> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _search,
-                    onChanged: (value) {
-                      _debounce?.cancel();
-                      _debounce = Timer(const Duration(milliseconds: 400), () {
-                        if (mounted) {
-                          context.read<FormulaListCubit>().load(
-                            search: value,
-                            status: _status,
-                          );
-                        }
-                      });
-                    },
-                    decoration: InputDecoration(
-                      labelText: l10n.commonSearch,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                    ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final search = PernitSearchField(
+                  controller: _search,
+                  padding: EdgeInsets.zero,
+                  debounceDuration: const Duration(milliseconds: 400),
+                  labelText: l10n.commonSearch,
+
+                  onSearch: (value) => context.read<FormulaListCubit>().load(
+                    search: value,
+                    status: _status,
                   ),
-                ),
-                const SizedBox(width: 10),
-                DropdownButton<String?>(
+                );
+                final status = DropdownButton<String?>(
                   value: _status,
                   hint: Text(l10n.commonAllStatuses),
                   items: [
@@ -826,8 +804,21 @@ class _FormulaListViewState extends State<_FormulaListView> {
                       status: value,
                     );
                   },
-                ),
-              ],
+                );
+                if (constraints.maxWidth < 360) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [search, status],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: search),
+                    const SizedBox(width: 10),
+                    status,
+                  ],
+                );
+              },
             ),
           ),
           Expanded(
@@ -1004,16 +995,21 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
   }
 
   double get _totalKg => _ingredients.fold<double>(
-    0, (sum,item)=>sum+(double.tryParse(item.quantityKg?.value??'')??0),
+    0,
+    (sum, item) => sum + (double.tryParse(item.quantityKg?.value ?? '') ?? 0),
   );
-  String _quantityText(double value, {int decimals = 6}) => value.toStringAsFixed(decimals).replaceFirst(RegExp(r'\.?0+$'), '');
+  String _quantityText(double value, {int decimals = 6}) =>
+      value.toStringAsFixed(decimals).replaceFirst(RegExp(r'\.?0+$'), '');
 
   void _addIngredient() {
-    setState(()=>_ingredients.add(_IngredientInput()));
+    setState(() => _ingredients.add(_IngredientInput()));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if(mounted && _scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds:260),curve: Curves.easeOutCubic);
+      if (mounted && _scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
       }
     });
   }
@@ -1044,13 +1040,17 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
             title: Text(
               widget.formulaId == null
                   ? l10n.catalogFormulaCreate
-                  : l10n.catalogFormulaEdit,
+                  : editable
+                  ? l10n.catalogFormulaEdit
+                  : formula.isApproved
+                  ? l10n.viewApprovedFormula
+                  : l10n.viewPreviousFormula,
             ),
           ),
           body: Form(
             key: _formKey,
             child: ListView(
-              controller:_scroll,
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
                 if (formula != null)
@@ -1112,77 +1112,150 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
                   decoration: InputDecoration(
                     labelText: l10n.catalogFormulaBatchSize,
                   ),
-                  validator: (value)=> (ErpDecimal.tryParseLocalized(value)?.isPositive??false)?null:l10n.catalogFormInvalid,
+                  validator: (value) =>
+                      (ErpDecimal.tryParseLocalized(value)?.isPositive ?? false)
+                      ? null
+                      : l10n.catalogFormInvalid,
                 ),
                 const SizedBox(height: 24),
                 _SectionTitle(l10n.catalogFormulaIngredients),
                 ...List.generate(_ingredients.length, (index) {
                   final input = _ingredients[index];
-                  final kg = double.tryParse(input.quantityKg?.value ?? '')??0;
-                  final percentage = FormulaDraft.displayPercentage(kg, _totalKg);
+                  final kg =
+                      double.tryParse(input.quantityKg?.value ?? '') ?? 0;
+                  final percentage = FormulaDraft.displayPercentage(
+                    kg,
+                    _totalKg,
+                  );
                   return Card(
                     key: ObjectKey(input),
                     margin: const EdgeInsets.symmetric(vertical: 6),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                        Row(children:[
-                          Expanded(child:_LookupField(
-                            type:CatalogLookupType.rawMaterials,
-                            label:l10n.catalogFormulaRawMaterial,
-                            selected:input.selected,
-                            enabled:editable,
-                            onSelected:(value)=>setState(()=>input.selected=value),
-                          )),
-                          if(editable && _ingredients.length>1)
-                            IconButton(tooltip:l10n.commonDelete,onPressed:(){
-                              setState((){_ingredients.removeAt(index).dispose();});
-                            },icon:const Icon(Icons.remove_circle_outline_rounded)),
-                        ]),
-                        const SizedBox(height:10),
-                        Row(children:[
-                          Expanded(child:TextFormField(
-                            controller:input.quantity,enabled:editable,
-                            onChanged:(_)=>setState((){}),
-                            keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                            textDirection:TextDirection.ltr,
-                            decoration:InputDecoration(labelText:l10n.catalogFormulaIngredientQuantity),
-                            validator:(_)=>input.quantityKg?.isPositive==true?null:l10n.catalogFormInvalid,
-                          )),
-                          const SizedBox(width:8),
-                          DropdownButton<String>(
-                            value:input.unit, underline:const SizedBox.shrink(),
-                            items:[
-                              DropdownMenuItem(value:'kg',child:Text(l10n.bulkRawSaleKg)),
-                              DropdownMenuItem(value:'ton',child:Text(l10n.ton)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _LookupField(
+                                  type: CatalogLookupType.rawMaterials,
+                                  label: l10n.catalogFormulaRawMaterial,
+                                  selected: input.selected,
+                                  enabled: editable,
+                                  onSelected: (value) =>
+                                      setState(() => input.selected = value),
+                                ),
+                              ),
+                              if (editable && _ingredients.length > 1)
+                                IconButton(
+                                  tooltip: l10n.commonDelete,
+                                  onPressed: () {
+                                    setState(() {
+                                      _ingredients.removeAt(index).dispose();
+                                    });
+                                  },
+                                  icon: const Icon(
+                                    Icons.remove_circle_outline_rounded,
+                                  ),
+                                ),
                             ],
-                            onChanged:editable?(value){
-                              if(value==null || value==input.unit)return;
-                              final previous=input.quantityKg;
-                              setState((){
-                                input.unit=value;
-                                if(previous!=null){
-                                  input.quantity.text=_quantityText(double.parse(previous.value)/(value=='ton'?1000:1), decimals: value=='ton'?9:6);
-                                }
-                              });
-                            }:null,
                           ),
-                          const SizedBox(width:12),
-                          Container(
-                            padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
-                            decoration:BoxDecoration(color:PernitColors.primary.withValues(alpha:.08),borderRadius:BorderRadius.circular(10)),
-                            child:Text('$percentage%',textDirection:TextDirection.ltr,
-                              style:TextStyle(color:PernitColors.primary,fontWeight:FontWeight.bold)),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: input.quantity,
+                                  enabled: editable,
+                                  onChanged: (_) => setState(() {}),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textDirection: TextDirection.ltr,
+                                  decoration: InputDecoration(
+                                    labelText:
+                                        l10n.catalogFormulaIngredientQuantity,
+                                  ),
+                                  validator: (_) =>
+                                      input.quantityKg?.isPositive == true
+                                      ? null
+                                      : l10n.catalogFormInvalid,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              DropdownButton<String>(
+                                value: input.unit,
+                                underline: const SizedBox.shrink(),
+                                items: [
+                                  DropdownMenuItem(
+                                    value: 'kg',
+                                    child: Text(l10n.bulkRawSaleKg),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'ton',
+                                    child: Text(l10n.ton),
+                                  ),
+                                ],
+                                onChanged: editable
+                                    ? (value) {
+                                        if (value == null ||
+                                            value == input.unit) {
+                                          return;
+                                        }
+                                        final previous = input.quantityKg;
+                                        setState(() {
+                                          input.unit = value;
+                                          if (previous != null) {
+                                            input.quantity.text = _quantityText(
+                                              double.parse(previous.value) /
+                                                  (value == 'ton' ? 1000 : 1),
+                                              decimals: value == 'ton' ? 9 : 6,
+                                            );
+                                          }
+                                        });
+                                      }
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: PernitColors.primary.withValues(
+                                    alpha: .08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '$percentage%',
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    color: PernitColors.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ]),
-                      ]),
+                        ],
+                      ),
                     ),
                   );
                 }),
-                if(!editable) Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(
-                  l10n.catalogFormulaTotal('${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}'),
-                  style:Theme.of(context).textTheme.titleMedium,
-                )),
+                if (!editable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      l10n.catalogFormulaTotal(
+                        '${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}',
+                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
                 if (formula != null) ...[
                   const SizedBox(height: 24),
                   _FormulaActions(formula: formula),
@@ -1191,25 +1264,41 @@ class _FormulaFormViewState extends State<_FormulaFormView> {
             ),
           ),
           bottomNavigationBar: editable
-              ? Material(color:Colors.white,elevation:8,child:SafeArea(
-                  minimum:const EdgeInsets.fromLTRB(16,10,16,12),
-                  child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                    Text(
-                      l10n.catalogFormulaTotal('${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}'),
-                      style: Theme.of(context).textTheme.titleMedium,
+              ? Material(
+                  color: PernitColors.surface,
+                  shape: const Border(top: BorderSide(color: PernitColors.borderMuted)),
+                  child: SafeArea(
+                    minimum: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.catalogFormulaTotal(
+                            '${_quantityText(_totalKg)} ${l10n.bulkRawSaleKg}',
+                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const ValueKey('formula-add-ingredient'),
+                          onPressed: canSave && !state.isSubmitting
+                              ? _addIngredient
+                              : null,
+                          icon: const Icon(Icons.add_circle_outline),
+                          label: Text(l10n.catalogFormulaIngredientAdd),
+                        ),
+                        const SizedBox(height: 8),
+                        PernitButton(
+                          label: l10n.commonSave,
+                          icon: Icons.save_outlined,
+                          isLoading: state.isSubmitting,
+                          onPressed: canSave ? _save : null,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height:10),
-                    OutlinedButton.icon(
-                      key:const ValueKey('formula-add-ingredient'),
-                      onPressed:canSave&&!state.isSubmitting?_addIngredient:null,
-                      icon:const Icon(Icons.add_circle_outline),
-                      label:Text(l10n.catalogFormulaIngredientAdd),
-                    ),
-                    const SizedBox(height:8),
-                    PernitButton(label:l10n.commonSave,icon:Icons.save_outlined,
-                      isLoading:state.isSubmitting,onPressed:canSave?_save:null),
-                  ]),
-                ))
+                  ),
+                )
               : null,
         );
       },
@@ -1416,14 +1505,20 @@ class _IngredientInput {
   final TextEditingController quantity;
   String unit = 'kg';
 
-  _IngredientInput({this.selected,String quantity = ''})
-      : quantity = TextEditingController(text: quantity.contains('.') ? quantity.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '') : quantity);
+  _IngredientInput({this.selected, String quantity = ''})
+    : quantity = TextEditingController(
+        text: quantity.contains('.')
+            ? quantity
+                  .replaceFirst(RegExp(r'0+$'), '')
+                  .replaceFirst(RegExp(r'\.$'), '')
+            : quantity,
+      );
 
-  ErpDecimal? get quantityKg => unit=='ton'
+  ErpDecimal? get quantityKg => unit == 'ton'
       ? ErpDecimal.tryParseLocalizedTonsAsKg(quantity.text)
       : ErpDecimal.tryParseLocalized(quantity.text);
 
-  void dispose()=>quantity.dispose();
+  void dispose() => quantity.dispose();
 }
 
 class _SectionTitle extends StatelessWidget {

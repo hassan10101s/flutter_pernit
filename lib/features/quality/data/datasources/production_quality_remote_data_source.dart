@@ -117,6 +117,7 @@ class DioProductionQualityRemoteDataSource
       data: {
         'production_order': productionOrderId,
         'finished_goods_batch': ?finishedGoodsBatchId,
+        if (finishedGoodsBatchId == null) 'is_line_sample': true,
       },
       options: Options(
         extra: const {IdempotencyInterceptor.requiredExtraKey: true},

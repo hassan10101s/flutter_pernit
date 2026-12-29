@@ -24,6 +24,7 @@ class ProductionSilo extends Equatable {
   final String? rawMaterialName;
   final String? productionLineName;
   final String? warehouseName;
+  final bool isShared;
   final String inputUnit;
   final double? maxCapacityKg;
   final List<SiloStockLayer> stockLayers;
@@ -46,6 +47,7 @@ class ProductionSilo extends Equatable {
     this.productionLineName,
     this.warehouseName,
     this.maxCapacityKg,
+    this.isShared = false,
     this.inputUnit = "ton",
     this.stockLayers = const [],
     this.totalQuantityKg,
@@ -67,6 +69,7 @@ class ProductionSilo extends Equatable {
     productionLineName,
     warehouseName,
     maxCapacityKg,
+    isShared,
     inputUnit,
     stockLayers,
     totalQuantityKg,
@@ -78,6 +81,7 @@ class ProductionSilo extends Equatable {
 }
 
 class ProductionSiloDraft {
+  final bool isShared;
   final String inputUnit;
   final double? maxCapacityKg;
   final String code;
@@ -86,6 +90,7 @@ class ProductionSiloDraft {
   final int productionWipWarehouse;
 
   const ProductionSiloDraft({
+    this.isShared = false,
     this.inputUnit = "ton",
     this.maxCapacityKg,
     required this.code,
@@ -200,12 +205,14 @@ class SiloTransferDraft {
 class SiloWarehouseReturnDraft {
   final String weightImagePath;
   final int warehouse;
+  final int? storageSilo;
   final double quantity;
   final MassUnit unit;
   final String? reason;
 
   const SiloWarehouseReturnDraft({
     required this.warehouse,
+    this.storageSilo,
     required this.weightImagePath,
     required this.quantity,
     required this.unit,

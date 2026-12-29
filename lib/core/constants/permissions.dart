@@ -11,10 +11,14 @@ class Permissions {
       'erpsystem.record_weight_receivedrawmaterial';
 
   // Quality
+  static const changePackingSilo = 'erpsystem.change_packingsilo';
+  static const printInspectionReport = 'erpsystem.print_inspection_report';
   static const viewProductQualityDecision =
       'erpsystem.view_productqualitydecision';
   static const addLabSampleOfProduct = 'erpsystem.add_labsampleofproduct';
   static const changeLabSampleOfProduct = 'erpsystem.change_labsampleofproduct';
+  static const changeLabResultProduct = 'erpsystem.change_labresultproduct';
+  static const changePhysicalLabResultProduct = 'erpsystem.change_physicallabresultproduct';
   static const addLabResultProduct = 'erpsystem.add_labresultproduct';
   static const addPhysicalLabResultProduct =
       'erpsystem.add_physicallabresultproduct';
